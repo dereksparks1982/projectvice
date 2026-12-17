@@ -1,0 +1,13 @@
+{
+ "project":"Project Vice",
+ "version":"0.0.1",
+ "status":"playtest candidate",
+ "base":"e8cb7b355929170b8c2d6d29673e299feadd0cfc",
+ "platform":"Linux x86_64",
+ "program":"ProjectVice",
+ "art":"original procedural pixel graphics",
+ "runtime":["lib/libSDL2-2.0.so.0","lib/libsamplerate.so.0"],
+ "notices":["licenses/SDL2.txt","licenses/libsamplerate.txt"],
+ "source":["build.sh","src/main.cpp","src/game.hpp","src/paint.hpp","src/platform.hpp","src/world.hpp","src/ui.hpp","src/tests.hpp"],
+ "notes":["README.md","CHANGELOG.md"]
+}

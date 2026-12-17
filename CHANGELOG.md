@@ -1,0 +1,2 @@
+# v0.0.1 — Pen City, 1976
+First review candidate. Adds a native custom C++20 renderer, game clock and local simulation. Adds Ray, Kit, switching, private wallets, side work, two towns and a middle island, two narrow road crossings, vehicles, simple police pursuit, delivery and taxi work, Last Frame, bowling, a brick phone, a payphone mystery, day/night color, sounds, a map, pause menu and local saves. The repository's historical roadmap remains a future plan. This candidate targets Linux x86-64 and uses SDL2 only as a platform layer.
