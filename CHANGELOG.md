@@ -1,2 +1,19 @@
+# v0.0.3 — The Road South
+
+- Expanded Cypress County and Grand Palm. Added Tank Farm, Coral Key, Kestrel Naval Air Station, Nettle Key, Spoonbill Key, Port Lucero, Radio Cay and Shell Bank. Two southern routes and ten spans connect the road network.
+- Replaced edge wrapping with lane navigation, junction turns and U-turns. Added a zoomable atlas, pins, driving minimap, regional dispatch stops and a timed County Run.
+- Added 15 gas stations, a tank per car, distance and speed-based consumption, refuelling, emergency reserve, repairs, hold-ups, alarms, armed clerks and register cooldowns.
+- Expanded the cast to 160 street characters including clerks. Armed locals return fire and some initiate fights. Defeated pedestrians drop cash and any handgun they carried.
+- Added 12 docks with boats, ferry transfers, storms, five salvage sites, a hidden fort reward and the two endings of Missing Freight.
+- Reads VICE001 and VICE002, backs up an older slot on startup and writes VICE003. Verified prior saves, driving routes, station interactions, combat, pickups, navigation, story branches, traffic continuity and SDL input.
+- Includes the v0.0.2 workspace playtest described below. This release follows v0.0.1 on GitHub.
+
+# v0.0.2 — Mouse aim and combat
+- Aim while walking or driving. Scroll through 43 slots or pick a group and item with Q. Left-click attacks. Right-click actions depend on the equipped item.
+- Added separate ammunition, reloading, armour, health, dodges, clinic returns and loadouts for Ray and Kit.
+- Added 50 street pedestrians, conversations, reactions, pickups, police return fire, supply counters, vehicle damage, fire and explosions.
+- E handles vehicles. F handles conversations and nearby interactions. G retains its original shortcuts.
+- Added combat checks and SDL mouse input coverage. Loads the previous save format and writes VICE002 on the next save or exit.
+
 # v0.0.1 — Pen City, 1976
 First review candidate. Adds a native custom C++20 renderer, game clock and local simulation. Adds Ray, Kit, switching, private wallets, side work, two towns and a middle island, two narrow road crossings, vehicles, simple police pursuit, delivery and taxi work, Last Frame, bowling, a brick phone, a payphone mystery, day/night color, sounds, a map, pause menu and local saves. The repository's historical roadmap remains a future plan. This candidate targets Linux x86-64 and uses SDL2 only as a platform layer.

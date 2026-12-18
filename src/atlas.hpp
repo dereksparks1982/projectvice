@@ -1,0 +1,97 @@
+#pragma once
+struct Atlas {
+ double scale;
+ V centre;
+ Atlas(Game &g):scale(.035*(1<<g.mapScale)),centre(g.me().p){
+  if(!g.mapScale)centre={MX/2.,MY/2.};
+  else{centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
+ }
+ V point(V p){return (p-centre)*scale+V{334,273};}
+ bool inside(V q,int d=0){return q.x>34+d&&q.y>65+d&&q.x<634-d&&q.y<481-d;}
+};
+void pinMap(Game &g,int button){
+ Atlas m(g);V p=g.mouse.at;
+ if(button==3){g.trip().pin={};return;}
+ if(button!=1||!m.inside(p))return;
+ V q=m.centre+(p-V{334,273})*(1/m.scale);
+ if(q.x>=1&&q.x<MX&&q.y>0&&q.y<MY){
+  g.trip().pin=q;g.view=0;g.mouse.cancel();g.note("WAYPOINT SET",1);
+ }
+}
+void atlasRoads(Atlas m,bool detail=true){
+ auto patch=[&](double x,double y,double w,double h,U color){
+  V a=m.point({x,y}),d=m.point({x+w,y+h});
+  int l=max(34,int(a.x)),t=max(65,int(a.y));
+  b(l,t,min(634,int(ceil(d.x)))-l,min(481,int(ceil(d.y)))-t,color);
+ };
+ b(34,65,600,416,0x10536a);
+ for(auto r:spans)patch(r.x,r.y,r.w,r.h,0xf1c684);
+ for(int i=0;i<int(size(zones));i++){
+  auto [r,title,turf,roof]=zones[i];auto [x,y,w,h]=r;
+  patch(x-22,y,w+44,h,0x76cdb4);
+  patch(x,y,w,h,mix(turf,deep,71));
+  if(i>=9)continue;
+  for(int a:cols)if(a>x&&a<x+w&&(i!=5||a<14000))patch(a-53,y,106,h,0x354155);
+  for(int a:rows)if(a>y&&a<y+h)patch(x,a-53,i==5?1780:w,106,0x354155);
+ }
+ for(int id=0;id<int(size(zones));id++){
+  auto r=zones[id].r;int h=max(1,int(1/m.scale));
+  for(int y=0;y<r.h;y+=h)for(int k:{0,1}){
+   int cut=trimEdge(id,y,k);if(!cut)continue;
+   int edge=k?r.x+r.w-cut:r.x+cut;
+   patch(k?edge:r.x-26,r.y+y,cut+26,h,0x10536a);
+   patch(edge-17,r.y+y,35,h,0x76cdb4);
+  }
+ }
+ if(detail&&m.scale>.05)for(auto &s:sites){auto r=s.r;patch(r.x,r.y,r.w,r.h,0xefd092);}
+}
+void mapScreen(Game &g){
+ auto &s=g.s;Atlas m(g);
+ b(16,12,928,516,ink);b(16,12,928,4,mint);
+ txt("THE ROAD SOUTH",35,41,3,cream,-1,true);txt("PENINSULA COUNTY   /   1976",921,42,2,gold,1);
+ atlasRoads(m);
+ auto mark=[&](V p,string label,U color,int z=1){
+  V q=m.point(p);if(!m.inside(q,7))return;
+  int size=width(label,z)/2+3;
+  b(q.x-size,q.y-6*z,size*2+1,12*z,ink);txt(label,q.x,q.y,z,color);
+ };
+ for(auto a:stations)mark(a.pump(),"G",gold);
+ for(auto p:ports)mark(p.quay(),"D",ice);
+ for(int j=0;j<int(size(wrecks));j++)if(!(s.coast.finds&(1u<<j)))mark(wrecks[j],"+",cream);
+ for(auto &p:storePos)mark(p,"$",mint);
+ if(g.mapScale)for(auto p:hospital)mark(p,"+",pink);
+ if(s.fare>=0&&s.guest<0)mark(targets[s.fare],"F",white);
+ if(s.coast.stage==4)mark(cargo[4],"B",pink,2);
+ if(s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
+ if(!g.trip().race)mark(racePath[0],"T",gold);
+ if(!g.mapScale){
+  for(auto [x,y,name]:{tuple{78,150,"CYPRESS"}, {180,79,"PEARL"},{340,145,"GRAND PALM"},
+    {179,175,"TANK FARM"},{495,95,"CORAL"},{540,203,"KESTREL"},
+    {289,347,"NETTLE"},{93,457,"SPOONBILL"},{282,475,"PORT LUCERO"},
+    {459,369,"RADIO CAY"},{538,440,"SHELL BANK"}}){
+   b(x-width(name,1)/2-3,y-6,width(name,1)+6,13,deep);txt(name,x,y,1,cream);
+  }
+ }
+ if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){
+  for(int k:{-1,1}){b(q.x-9,q.y+k*9,19,2,gold);b(q.x+k*9,q.y-9,2,19,gold);}
+ }}
+ for(int i:{1-s.active,s.active}){
+  auto q=m.point(s.h[i].p);
+  if(m.inside(q,7)){disk(q.x,q.y,7,ink);disk(q.x,q.y,5,colors[i]);}
+ }
+ int x=660;
+ txt(region(g.me().p),x,84,2,mint,-1);
+ b(x,104,255,2,road);
+ txt("RAY",x,127,2,mint,-1);txt("KIT",x+70,127,2,pink,-1);
+ txt("G  GAS   T  TIME TRIAL",x,161,2,gold,-1);
+ txt("D  DOCK  +  WRECK",x,190,2,ice,-1);
+ txt("$  SUPPLY   F  FARE",x,219,2,cream,-1);
+ txt(s.fare>=0&&s.guest<0?"F  "+places[s.fare]:"H  NEAREST GAS",x,268,2,ice,-1);
+ txt(string("GAS   ")+stations[g.closestPump()].name,x,295,2,gold,-1);
+ txt(s.coast.stage?"MISSING FREIGHT":s.coast.ending?"FREIGHT RESOLVED":"P THEN 5 FOR FREIGHT",x,342,2,pink,-1);
+ if(s.coast.stage)txt(s.coast.stage==4?"A SELL   B EXPOSE":string("A  ")+storyName[s.coast.stage-1],x,370,2,white,-1);
+ txt("WHEEL  ZOOM "+to_string(1<<g.mapScale)+"X",x,418,2,mint,-1);
+ txt("M  RETURN",x,456,2,cream,-1);
+ txt("CLICK  PIN     RIGHT CLICK  CLEAR     H  NEAREST GAS     GOLD  TARGET",35,505,2,cream,-1);
+ cursor(g);
+}

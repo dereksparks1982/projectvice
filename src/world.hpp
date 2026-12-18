@@ -1,18 +1,17 @@
 #pragma once
-constexpr int MX=8320, MY=1920;
+constexpr int MX=16640, MY=11520;
 struct Rect {
  int x,y,w,h;
  bool covers(V p,int k=0)const{return p.x>x-k&&p.x<x+w+k&&p.y>y-k&&p.y<y+h+k;}
 };
 struct Building{Rect r;U roof;string name;bool top;};
 vector<Building> sites;
-const int cols[]={320,960,1600,2240,4160,6080,6720,7360,8000};
-const int rows[]={320,960,1600};
-const array<Rect,3> regions={Rect{20,20,2520,1880},Rect{3830,570,660,780},Rect{5780,20,2520,1880}};
+#include "coast.hpp"
 V lanes{1280,872}, dock{6400,1045};
 void setup(){
+ sites.clear();
  const U roofs[]={0xe08273,0x74aead,0xbf7183,0xcb985b,0xe8b878,0x7894aa};
- string signs[]={"VISTA","PALMS","GAS","POLAR","TIKI","DISCO","RADIO","BANK","AUTO","CAPRI","HOTEL","VINYL","SUNSET","BAIT","POOL","TACOS"};
+ string signs[]={"VISTA","PALMS","SURF","POLAR","TIKI","DISCO","RADIO","BANK","AUTO","CAPRI","HOTEL","VINYL","SUNSET","BAIT","POOL","TACOS"};
  for(int i:{0,1,2,3,9,10,11,12})for(int j=0;j<4;j++){
   int x=i*640,y=j*640;
   int a=x+(i==0||i==9?60:-180), e=x+(i==3||i==12?-28:180);
@@ -31,21 +30,35 @@ void setup(){
   if(d-c>300)sites.push_back({{e-w,d-h,w,h},roofs[(n+3)%6],signs[(n+9)%16],false});
  }
  sites.push_back({{3890,681,150,142},0xd9837d,"PEARL",false});
- sites.push_back({{4270,1090,158,160},0xc1986d,"FUEL",true});
+ sites.push_back({{4270,1090,158,160},0xc1986d,"ICE",true});
+ expandCoast();
+ // The petrol sign replaces the old advertising on the shop behind it.
+ for(auto &s:sites)for(auto a:stations){
+  auto [x,y,w,h]=s.r;
+  if(abs(x+w/2-a.x)<220&&abs(y+(s.top?16:h-16)-a.y-153)<48)s.name.clear();
+ }
 }
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 bool land(V p,int k=0){
- for(auto r:regions)if(r.covers(p,-k))return true;
- return abs(p.y-960)<66-k&&p.x>2300&&p.x<6000;
+ if(inland(p,k))return true;
+ for(auto r:spans)if(r.covers(p,-k))return true;
+ return false;
 }
-bool openAt(V p,int k=8){if(!land(p,k))return false;
+bool openAt(V p,int k=8){
+ if(!land(p,k))return false;
  for(auto &s:sites)if(s.r.covers(p,k))return false;
- return true;}
-string region(V p){if(p.x<2540)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
- if(p.x<3830)return "NORTH SPAN";
- if(p.x<4490)return "PEARL KEY";
- if(p.x<5780)return "SOUTH SPAN";
- return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";}
+ return true;
+}
+string region(V p){
+ for(auto &zone:zones)if(zone.r.covers(p)){
+  if(zone.r.x==20&&p.y<1920)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
+  if(zone.r.x==5780&&p.y<1920&&p.x<8320)return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";
+  if(zone.r.x==5780&&p.y>3780)return "MANGROVE BIGHT";
+  return zone.name;
+ }
+ if(land(p))return "OLD CAUSEWAY";
+ return "FLORIDA STRAIT";
+}
 void palm(int x,int y,int r){
  if(!visible({double(x),double(y)},70))return;
  disk(x+6,y+7,r*2/3,0x456e53);
@@ -73,7 +86,7 @@ void building(const Building&s,double night){
   banner(s.name,cx,cy-13,pink,4);
   for(int i:{cx-137,cx+137}){box(i-15,cy-34,30,42,ink);disk(i,cy-8,7,cream);b(i-3,cy-26,6,16,cream);b(i-4,cy-21,8,4,red);}
   b(cx-89,cy+13,178,26,ink);txt("B O W L I N G",cx,cy+25,2,mint);
- }else banner(s.name,cx,cy,neon,width(s.name,3)<w-30?3:2);
+ }else if(!s.name.empty())banner(s.name,cx,cy,neon,width(s.name,3)<w-30?3:2);
  if(night>.1)glow({double(cx),double(cy)},100,neon,int(night*50));
 }
 void street(int x,int y,int w,bool island){
@@ -82,7 +95,7 @@ void street(int x,int y,int w,bool island){
  b(x,y-76,w,152,ink);b(x,y-72,w,144,road);
  for(int k:{-64,62})b(x,y+k,w,2,0xa6a7b5);
  for(int k:{-5,2})b(x,y+k,w,3,gold);
- for(int a:cols)if(a>x&&a<x+w){
+ for(int a:cols)if(a>x&&a<x+w&&junction(a,y)){
  b(a-75,y-116,150,232,road);
  for(int j:{-1,1})for(int i=-61;i<=62;i+=12){
   b(a+(j<0?-113:88),y+i,24,7,cream);b(a+i,y+(j<0?-113:88),7,24,cream);
@@ -91,28 +104,14 @@ void street(int x,int y,int w,bool island){
  }
  (void)island;
 }
+#include "coast_art.hpp"
 void scenery(V cam,double t,double night){
  origin({W*.5-cam.x,H*.5-cam.y});
  fill(buf.begin(),buf.end(),0x158aa6);
  for(int j=int(cam.y/18)-17;j<=int(cam.y/18)+16;j++)for(int i=int(cam.x/60)-10;i<int(cam.x/60)+10;i++){
  unsigned n=unsigned(i)*43123u+unsigned(j)*32989u;n^=n>>5;
  b(i*60+int(n%35)+int(6*sin(t+j)),j*18+int(n%11),10+n%26,2+n%2,n%4==0?0x65d2c9:0x249fb0);}
- for(auto [x,y,w,h]:regions){
- b(x-20,y-20,w+40,h+40,0x4fd4c0);b(x-9,y-9,w+18,h+18,cream);
- b(x,y,w,h,0x77b079);
- for(int i=x+12;i<x+w;i+=46)for(int j=y+9;j<y+h;j+=38)if(visible({double(i),double(j)},40))
- b(i+(j%19),j+(i%13),9,4,0x88bd7d);
- for(int a:cols)if(a>x&&a<x+w){
- b(a-108,y+4,216,h-8,paper);b(a-76,y+6,152,h-12,ink);b(a-72,y+8,144,h-16,road);
- for(int k=-1;k<=1;k+=2)b(a+k*63,y+19,2,h-38,0xa6a7b5);
- for(int j=y+30;j<y+h-30;j+=44)b(a-2,j,4,23,gold);
- }
- for(int a:rows)if(a>y&&a<y+h)street(x+5,a,w-10,h<1400);
- for(int a:cols)if(a>x&&a<x+w)for(int j:rows)if(j>y&&j<y+h){
- for(int k:{-1,1})for(int l:{-1,1})palm(a+k*132,j+l*135,26+(a%7));
- }
- for(int a:{x+20,x+w-20})for(int j=y+38;j<y+h;j+=77)if(abs(j-960)>112)palm(a,j,22);
- }
+ coastArt(cam,t,night);
  for(int x:{2540,4490}){
  b(x-20,901,1330,147,0x116283);b(x-14,879,1318,162,ink);b(x-11,883,1312,154,0xb5b3a9);
  b(x-11,893,1312,134,road);
@@ -126,6 +125,7 @@ void scenery(V cam,double t,double night){
  line({double(a+40),double(y+(y<960?20:-20))},{double(a+80),double(y)},6,deep);}
  }
  for(auto &s:sites)building(s,night);
+ shoreline(cam);
  for(auto x : {1362,6528}){
   b(x-22,1092,154,169,0xebcd9e);
   for(int j=x-15;j<x+130;j+=23)b(j,1094,2,164,0xd4ad86);

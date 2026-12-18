@@ -1,0 +1,201 @@
+Trip& trip(){return s.coast.trip[s.active];}
+bool afloat(){return trip().boat>=0;}
+Boat& boat(){return s.coast.boats[trip().boat];}
+bool wet()const{return s.time>=s.coast.squall&&s.time<s.coast.squall+38;}
+bool armed(){auto group=gear[belt().weapon].group;return group>=Pistols&&group<=Heavy;}
+int pier(){
+ if(me().car>=0)return -1;
+ for(int i=0;i<docks;i++)if(samePlace(me().p,afloat()?ports[i].berth():ports[i].quay(),afloat()?132:83))return i;
+ return -1;
+}
+int tiedUp(int k){
+ for(int j=0;j<docks;j++)if(j!=s.coast.trip[0].boat&&j!=s.coast.trip[1].boat&&samePlace(s.coast.boats[j].p,ports[k].berth(),130))return j;
+ return -1;
+}
+bool board(){
+ int k=pier();
+ if(afloat()){
+  if(k<0){note("MOOR AT A BLUE DOCK");return true;}
+  if(abs(boat().v)>48){note("BRAKE FIRST   /   SPACE");return true;}
+  auto p=ports[k].quay();
+  for(int j:{0,38,-38,73,-73}){
+   V q=p+V{0,double(j)};
+   if(walk(q)){
+    boat().v=0;trip().boat=-1;me().p=q;tone=2;return true;
+   }
+  }
+  note("PIER BLOCKED");return true;
+ }
+ if(k<0)return false;
+ int id=tiedUp(k);
+ if(id<0){note("NO BOAT   /   F FOR FERRY");return true;}
+ trip().boat=id;boat().owner=s.active;me().p=boat().p;me().a=boat().a;tone=2;
+ note("WASD   /   SPACE BRAKE   /   E AT BLUE DOCK");return true;
+}
+void sail(Controls c,double dt){
+ auto &a=boat();
+ if(c.fast)a.v*=pow(.002,dt);
+ else if(c.y)a.v=clamp(a.v-c.y*189*dt,-104.,wet()?235.:343.);
+ else a.v*=pow(.35,dt);
+ a.a+=c.x*2.17*dt*(a.v<0?-1:1);
+ V q=a.p+dir(a.a)*(dt*a.v);
+ if(navigable(q))a.p=q;
+ else a.v*=-.18;
+ me().p=a.p;me().a=a.a;
+}
+int ferryTarget(int k){
+ constexpr int to[]={1,0,8,2,9,6,5,9,2,4,7,9};
+ return to[k];
+}
+void ferry(int k){
+ if(me().heat>0){note("FERRY   /   LOSE THE PATROL FIRST");return;}
+ if(wet()){note("SQUALL   /   FERRY RESUMES IN "+to_string(int(s.coast.squall+39-s.time))+"S");return;}
+ int price=k>=10?0:8;
+ if(me().money<price){note("FERRY COSTS $8");return;}
+ V q=ports[ferryTarget(k)].quay();
+ if(!walk(q)){note("FERRY SLIP BLOCKED");return;}
+ me().money-=price;me().p=q;camera=focus();note("FERRY   /   "+region(q));
+}
+int station(){
+ if(afloat())return -1;
+ for(int i=0;i<pumps;i++){
+  V p=me().car<0?stations[i].till():stations[i].pump();
+  if(samePlace(p,me().p,me().car<0?72:105))return i;
+ }return -1;
+}
+int closestPump(){
+ int k=0;
+ for(int i=1;i<pumps;i++)if((stations[i].pump()-me().p).len()<(stations[k].pump()-me().p).len())k=i;
+ return k;
+}
+void roadside(){
+ bool empty=me().car>=0&&s.coast.fuel[me().car]<=0;
+ if(empty){
+  int cost=min(12,me().money);
+  me().money-=cost;s.coast.fuel[me().car]=28;
+  note("ROAD SERVICE   /   RESERVE GAS   -"+money(cost));
+ }
+ int i=closestPump();trip().pin=stations[i].pump();
+ if(!empty)note(string("GAS   /   ")+stations[i].name+"   /   PIN SET");
+}
+void repair(){
+ if(me().car<0||station()<0)return;
+ auto &body=s.fight.body[me().car];
+ if(abs(car().v)>12){note("STOP AT THE PUMP FIRST");return;}
+ if(body.hp==145&&!body.flat&&!body.glass){note("NO REPAIRS NEEDED");return;}
+ if(body.hp<=0||body.burn>0){note("GET CLEAR OF THE FIRE");return;}
+ if(me().money<35){note("REPAIR COSTS $35");return;}
+ body={};me().money-=35;note("REPAIRED   /   -$35");tone=3;
+}
+int fuelPrice(){return int(ceil(max(0.,100.-s.coast.fuel[me().car])/5));}
+int clerk(int i){return crowd-pumps+i;}
+bool locked(int i){return s.time<s.coast.opens[i];}
+void cancelHold(){trip().rob=-1;trip().hold=0;}
+void news(int id){s.coast.news=id;s.coast.bulletin=s.time+9;}
+void stationAction(int i){
+ if(me().car>=0){
+  if(abs(car().v)>12){note("STOP NEXT TO THE PUMP");return;}
+  int price=min(me().money,fuelPrice());
+  if(!price){note(fuelPrice()?"NO CASH   /   H IF STRANDED":"TANK FULL");return;}
+  auto &fuel=s.coast.fuel[me().car];fuel=min(100.,fuel+5*price);me().money-=price;
+  note(string(stations[i].name)+"   /   GAS -"+money(price));tone=3;return;
+ }
+ if(trip().rob==i){cancelHold();note("YOU BACKED OUT");return;}
+ if(locked(i)){note("TILL EMPTY   /   PUMPS STILL OPEN");return;}
+ if(!armed()){note("ON FOOT WITH A GUN   /   F TO ROB");return;}
+ trip().rob=i;trip().hold=3;
+ int id=clerk(i);
+ agitate(id,s.active,true);
+ raiseHeat(s.active,24);
+ note(s.coast.local[id].gun?"CLERK HAS A GUN!":"ALARM   /   STAY CLOSE TO THE TILL",2);
+ tone=3;
+}
+void robberyTick(double dt){
+ int i=trip().rob;if(i<0)return;
+ if(station()!=i||me().car>=0||me().heat<=0||belt().dead>0||!armed()||locked(i)){
+  cancelHold();note("HOLDUP INTERRUPTED");return;
+ }
+ trip().hold-=dt;
+ if(trip().hold>0)return;
+ int take=65+roll(146);me().money+=take;
+ s.coast.opens[i]=s.time+180;cancelHold();news(1);raiseHeat(s.active,24);
+ note("REGISTER   +"+money(take)+"   /   LOSE THE PATROL");tone=3;
+}
+int salvage(){
+ if(afloat())for(int i=0;i<int(size(wrecks));i++)
+  if(!(s.coast.finds&(1u<<i))&&samePlace(me().p,wrecks[i],105))return i;
+ return -1;
+}
+bool atStory(){
+ int stage=s.coast.stage;
+ return stage>0&&stage<=4&&!afloat()&&me().car<0&&
+ (samePlace(me().p,cargo[stage-1],86)||(stage==4&&samePlace(me().p,cargo[4],86)));
+}
+void dispatch(){
+ view=0;
+ if(s.coast.ending){note(s.coast.ending==1?"CASA LUNA OWNS THE WATERFRONT":"COUNTY BOSS INDICTED   /   FRONT PAGE");return;}
+ if(!s.coast.stage)s.coast.stage=1;
+ trip().pin={};
+ const char* tips[]={"","A TRUCK VANISHED. CHECK TANK FARM ON FOOT.",
+  "ASK THE FISHERMAN ON NETTLE KEY.","TAKE A BOAT EAST TO RADIO CAY. CHECK THE MAST.",
+  "SELL TO CASA LUNA OR TELL THE GAZETTE. M FOR MAP."};
+ note(tips[s.coast.stage],6);
+}
+void investigate(){
+ auto &c=s.coast;
+ if(c.stage==4){
+  bool press=samePlace(me().p,cargo[4],86);
+  me().money+=press?480:900;c.ending=press?2:1;c.stage=0;
+  if(!press)raiseHeat(s.active,24);
+  news(press?3:2);
+  note(press?"GAZETTE EXPOSES COUNTY BOSS   /   +$480":"CASA LUNA PAYS $900. THE SHERIFF KNOWS.",7);
+ }else{
+  c.stage++;
+  if(c.stage==2)note("MANIFEST   /   NETTLE PIER. ASK FOR MARA.",6);
+  if(c.stage==3)note("MARA   /   BOAT EAST TO RADIO CAY. FIND THE LOG.",7);
+  if(c.stage==4)note("SIGNED LEDGER   /   SELL AT LUNA OR GO TO PRESS.",7);
+ }
+ trip().pin={};tone=3;
+}
+void raceAction(){
+ if(trip().race){trip().race=0;note("RUN CANCELLED");return;}
+ if(me().car<0){note("BRING A CAR TO CYPRESS COUNTY");return;}
+ if(!samePlace(me().p,racePath[0],110)){trip().pin=racePath[0];note("RACE START PINNED   /   PRESS T THERE");return;}
+ trip().race=1;trip().pin={};trip().deadline=s.time+105;note("COUNTY RUN   /   BEAT 105 SECONDS");tone=3;
+}
+bool regionalAction(){
+ int i=station(),k=pier(),j=salvage();
+ if(atStory()){investigate();return true;}
+ if(i>=0){stationAction(i);return true;}
+ if(j>=0){s.coast.finds|=1u<<j;me().money+=175;note("WRECK SALVAGE   /   +$175");return true;}
+ if(!afloat()&&k>=0){ferry(k);return true;}
+ if(afloat()){note("F AT WRECK   /   E AT A DOCK");return true;}
+ if(me().car<0&&samePlace(me().p,fort,84)){
+  if(!(s.coast.finds&32)){s.coast.finds|=32;me().money+=440;note("FORT PAY CHEST   /   +$440");}
+  else note("JUST AN OLD RECEIPT FOR RUM.");
+  return true;
+ }
+ return false;
+}
+void journeyTick(double dt){
+ if(s.time>=s.coast.squall+38)s.coast.squall+=260+roll(140);
+ if(s.time>=s.coast.squall&&s.time-dt<s.coast.squall)news(4);
+ robberyTick(dt);
+ auto &a=trip();
+ if(a.pin.x&&samePlace(me().p,a.pin,82))a.pin={};
+ if(a.race){
+  if(s.time>a.deadline||me().car<0){a.race=0;note("COUNTY RUN ENDED");}
+  else if(samePlace(me().p,racePath[a.race],139)){
+   if(++a.race==int(size(racePath))){a.race=0;me().money+=350;note("COUNTY RUN   +$350");}
+   else note("CHECKPOINT   /   "+to_string(a.race-1)+" OF 5",1);
+   tone=3;
+  }
+ }
+}
+V goal(){
+ if(trip().race)return racePath[trip().race];
+ if(trip().pin.x)return trip().pin;
+ if(destination()>=0)return s.tow==2&&s.rider==s.active?towPos():targets[destination()];
+ if(s.coast.stage)return cargo[s.coast.stage-1];
+ return {};
+}

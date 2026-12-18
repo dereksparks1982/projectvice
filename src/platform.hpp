@@ -19,5 +19,9 @@ void SDL_RenderPresent(Renderer*);int SDL_PollEvent(Event*);
 const uint8_t* SDL_GetKeyboardState(int*); void SDL_Delay(U);
 int SDL_InitSubSystem(U);int SDL_OpenAudio(Audio*,Audio*);void SDL_PauseAudio(int);void SDL_CloseAudio();
 void SDL_DestroyWindow(Window*);void SDL_DestroyRenderer(Renderer*);void SDL_DestroyTexture(Texture*);
+U SDL_GetWindowID(Window*);
 int SDL_ShowCursor(int);
+U SDL_GetMouseState(int*,int*);
+void SDL_RenderWindowToLogical(Renderer*,int,int,float*,float*);
+int SDL_PushEvent(Event*);
 }

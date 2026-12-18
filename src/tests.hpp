@@ -1,16 +1,23 @@
 int tests(bool images){
  Game g;g.init();
  if(images){
+  g.wheel();capture(g,"wheel");g.equip(Assault);capture(g,"arms");g.init();g.view=7;capture(g,"supplies");g.init();
   capture(g,"start");g.s.time=1.2;g.update({},step);capture(g,"alley");
   for(int i=1;i<=4;i++){g.view=i;capture(g,"screen"+to_string(i));}
   g.view=0;g.switchTo();capture(g,"kit");g.camera={3210,960};g.s.time=235;capture(g,"bridge");
   g.camera={4050,960};capture(g,"pearl");
+  g.init();g.enter();g.me().p=g.car().p={1910,997};g.camera=g.focus();capture(g,"pump");
+  g.enter();g.me().p=stations[0].till()-V{58,0};g.equip(Pistol);g.secondaryAction();g.camera=g.focus();capture(g,"alarm");
+  g.init();g.me().p=ports[7].quay();g.enter();g.camera=g.focus();capture(g,"nettle");
+  g.s.time=163;g.camera=g.me().p={1535,6580};capture(g,"wet");
+  g.init();g.me().p={7040,9906};g.camera=g.focus();g.dispatch();capture(g,"port");
+  g.view=3;g.mapScale=2;capture(g,"detail");
   return 0;
  }
  int count=0,failed=0;
  auto check=[&](bool ok,string t){count++;if(!ok){cout<<"FAIL: "<<t<<endl;failed++;}};
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
- check(g.s.count>20&&g.s.count<=64,"vehicle capacity");
+ check(g.s.count>20&&g.s.count<=fleet,"vehicle capacity");
  check(keys.size()==size(chars),"font");
  for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),"valid parked vehicle "+to_string(i));
  check(g.walk(g.me().p)&&g.walk(g.other().p),"spawn on pavement");
@@ -58,5 +65,52 @@ int tests(bool images){
   run(.38,{int(r%3)-1,int((r>>6)%3)-1,(r%5)==0});
   for(auto &h:g.s.h)check(openAt(h.p,6),"no escape from playable map");
  }
+ // Exercise the same SDL mouse event layout as live gameplay.
+ auto point=[&](int type,int button,V at){
+  Event e{};e.type=type;e.scan=button;e.key=int(at.x);int y=int(at.y);memcpy(e.tail,&y,4);pointerEvent(g,e);
+ };
+ auto scroll=[&](int y,bool flipped=false){Event e{};e.type=0x403;e.key=y;e.tail[0]=flipped;pointerEvent(g,e);};
+ g.init();
+ for(int i=1;i<=Arms;i++){scroll(-1);check(g.belt().weapon==i%Arms,"cycle "+to_string(i));}
+ scroll(1);check(g.belt().weapon==Binocs,"reverse wrap");scroll(1,true);check(g.belt().weapon==Fists,"natural scroll");
+ action(g,'q');point(0x401,1,wedge(Rifles));point(0x400,0,wedge(Autos));
+ check(g.category==Rifles,"group stays selected while crossing wheel");
+ point(0x401,1,{640,197});check(!g.view&&g.belt().weapon==Assault&&g.belt().shots==0,"click to equip without firing");
+ auto east=[&](){return center+g.me().p-g.camera+V{200,0};};
+ point(0x401,1,east());run(.35);check(g.belt().shots>=3&&g.s.fight.body[0].hp<145,"automatic fire into vehicle");
+ action(g,27);int fired=g.belt().shots;scroll(-1);action(g,27);run(.3);
+ check(g.belt().weapon==Assault&&g.belt().shots==fired&&!g.mouse.held,"pause releases trigger");
+ action(g,'r');run(1.1);check(g.belt().rounds[Assault]==30&&g.belt().reserve[Assault]==90-fired,"reload accounting");
+ point(0x401,1,east());action(g,9);check(!g.mouse.held&&g.belt().shots==0&&g.belt().weapon==Fists,"switch releases trigger and separates loadouts");
+ action(g,9);check(g.belt().weapon==Assault&&g.belt().rounds[Assault]==29,"return to original inventory");
+ check(save(g,file)&&loadSave(copy,file)&&copy.belt().rounds[Assault]==29&&copy.s.fight.body[0].hp==g.s.fight.body[0].hp,"combat persistence");
+ fs::remove(file);fs::remove(tmp);
+ g.init();g.equip(Pistol);point(0x401,1,east());run(.6);
+ check(g.belt().shots==1,"semi automatic needs another press");
+ point(0x401,3,east());check(g.belt().heavy&&g.belt().shots==1,"pistol bash");
+ g.init();g.equip(Double);point(0x401,3,east());check(g.belt().rounds[Double]==0,"both barrels");
+ g.init();g.equip(Sniper);point(0x401,3,east());check(g.zoom()>1&&g.belt().shots==0,"scope");action(g,'q');check(!g.mouse.zoom,"wheel resets scope");
+ g.init();g.s.fight.people[1].p=g.me().p-V{25,0};V west=east()-V{400,0};
+ point(0x401,1,west);check(g.s.fight.people[1].hp==43,"punch toward cursor");
+ run(.35);g.s.fight.people[1].p=g.me().p-V{25,0};point(0x401,3,west);point(0x402,3,west);
+ check(g.s.fight.people[1].hp==9,"tap to kick");
+ point(0x401,3,west);run(.4);g.hurt(0,20);
+ check(g.mouse.block&&g.belt().armour==45&&g.belt().hp==100,"hold block and absorb damage");
+ point(0x402,3,west);check(!g.mouse.block,"stop blocking");
+ g.hurt(0,200);run(2.8);check(g.belt().hp==100&&g.me().money==200,"clinic return");
+ g.init();g.me().p={960,960};g.s.fight.people[1].p={977,960};action(g,'f');
+ check(g.s.fight.people[1].wait>0&&g.me().car<0,"F speaks to a pedestrian");
+ g.me().p=storePos[0];g.equip(Pistol);action(g,'f');action(g,'1');
+ check(g.belt().reserve[Pistol]==72&&g.me().money==225,"buy ammunition");
+ g.init();action(g,'e');g.equip(Bat);point(0x401,1,east());check(g.belt().swing==0,"no melee in car");
+ g.equip(SMG);point(0x401,1,east());check(g.belt().shots==1&&g.s.fight.body[0].hp==145,"drive-by clears own vehicle");
+ g.init();g.equip(Remote);point(0x401,1,east());run(.6);
+ check(g.s.fight.effects[0].kind==Remote&&g.s.fight.effects[0].ttl>0,"charge persists");
+ point(0x401,3,east());check(g.s.fight.body[0].hp<145,"remote detonation");
+ for(int i=0;i<Arms;i++){
+  g.init();g.equip(i);point(0x401,1,east());point(0x402,1,east());run(1.2);
+  check(g.belt().rounds[i]==max(0,gear[i].mag-1),"primary "+string(gear[i].name));
+ }
+ #include "region_tests.inc"
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }
