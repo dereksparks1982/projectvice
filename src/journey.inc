@@ -106,7 +106,7 @@ void stationAction(int i){
  trip().rob=i;trip().hold=3;
  int id=clerk(i);
  agitate(id,s.active,true);
- raiseHeat(s.active,24);
+ report(s.active,2,me().p);air(s.active,Alarm);
  note(s.coast.local[id].gun?"CLERK HAS A GUN!":"ALARM   /   STAY CLOSE TO THE TILL",2);
  tone=3;
 }
@@ -118,7 +118,7 @@ void robberyTick(double dt){
  trip().hold-=dt;
  if(trip().hold>0)return;
  int take=65+roll(146);me().money+=take;
- s.coast.opens[i]=s.time+180;cancelHold();news(1);raiseHeat(s.active,24);
+ s.coast.opens[i]=s.time+180;cancelHold();news(1);
  note("REGISTER   +"+money(take)+"   /   LOSE THE PATROL");tone=3;
 }
 int salvage(){
@@ -146,7 +146,7 @@ void investigate(){
  if(c.stage==4){
   bool press=samePlace(me().p,cargo[4],86);
   me().money+=press?480:900;c.ending=press?2:1;c.stage=0;
-  if(!press)raiseHeat(s.active,24);
+  if(!press)report(s.active,2,me().p);
   news(press?3:2);
   note(press?"GAZETTE EXPOSES COUNTY BOSS   /   +$480":"CASA LUNA PAYS $900. THE SHERIFF KNOWS.",7);
  }else{

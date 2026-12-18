@@ -1,13 +1,13 @@
 {
  "project":"Project Vice",
- "version":"0.0.3",
+ "version":"0.0.4",
  "status":"playtest candidate",
- "base":"7e3ffe98d1035d6e7aeff7b0f2382ec8246721ea",
+ "base":"368bd0c145053ed9b22c0de312284aa83a094dae",
  "platform":"Linux x86_64",
  "program":"ProjectVice",
  "art":"original procedural pixel graphics",
- "runtime":["lib/libSDL2-2.0.so.0","lib/libsamplerate.so.0"],
+ "runtime":["voices.pvs","lib/libSDL2-2.0.so.0","lib/libsamplerate.so.0"],
  "notices":["licenses/SDL2.txt","licenses/libsamplerate.txt"],
- "source":["build.sh","src/arsenal.hpp","src/atlas.hpp","src/coast.hpp","src/coast_art.hpp","src/combat.inc","src/fight_ui.hpp","src/game.hpp","src/journey.inc","src/journey_ui.hpp","src/locals.inc","src/main.cpp","src/paint.hpp","src/platform.hpp","src/region.hpp","src/region_tests.inc","src/tests.hpp","src/traffic.inc","src/ui.hpp","src/world.hpp"],
- "notes":["README.md","CHANGELOG.md"]
+ "source":["build.sh","src/arsenal.hpp","src/atlas.hpp","src/audio.hpp","src/coast.hpp","src/coast_art.hpp","src/combat.inc","src/county_tests.inc","src/dialogue.hpp","src/dispatch.hpp","src/fight_ui.hpp","src/game.hpp","src/gold.hpp","src/jeweller.inc","src/journey.inc","src/journey_ui.hpp","src/lines.inc","src/locals.inc","src/main.cpp","src/paint.hpp","src/platform.hpp","src/police.inc","src/police_ui.hpp","src/region.hpp","src/region_tests.inc","src/search.inc","src/slots.hpp","src/tests.hpp","src/traffic.inc","src/ui.hpp","src/undercover.inc","src/world.hpp","tools/voices.mjs"],
+ "notes":["README.md","CHANGELOG.md","ROADMAP.md","docs/UNDERCOVER.md","docs/COUNTY.md"]
 }

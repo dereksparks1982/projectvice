@@ -60,9 +60,11 @@ void mapScreen(Game &g){
  for(int j=0;j<int(size(wrecks));j++)if(!(s.coast.finds&(1u<<j)))mark(wrecks[j],"+",cream);
  for(auto &p:storePos)mark(p,"$",mint);
  if(g.mapScale)for(auto p:hospital)mark(p,"+",pink);
+ if(g.bag().diamonds){mark(precinct,"A",ice,2);mark(fence,"B",gold,2);}
+ else mark(jewels,"J",gold);
  if(s.fare>=0&&s.guest<0)mark(targets[s.fare],"F",white);
- if(s.coast.stage==4)mark(cargo[4],"B",pink,2);
- if(s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
+ if(!g.bag().diamonds&&s.coast.stage==4)mark(cargo[4],"B",pink,2);
+ if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
   for(auto [x,y,name]:{tuple{78,150,"CYPRESS"}, {180,79,"PEARL"},{340,145,"GRAND PALM"},
@@ -88,8 +90,13 @@ void mapScreen(Game &g){
  txt("$  SUPPLY   F  FARE",x,219,2,cream,-1);
  txt(s.fare>=0&&s.guest<0?"F  "+places[s.fare]:"H  NEAREST GAS",x,268,2,ice,-1);
  txt(string("GAS   ")+stations[g.closestPump()].name,x,295,2,gold,-1);
+ if(g.bag().diamonds){
+  txt("A  EVIDENCE   $300",x,342,2,ice,-1);txt("B  FENCE      $750",x,370,2,gold,-1);
+ }else{
  txt(s.coast.stage?"MISSING FREIGHT":s.coast.ending?"FREIGHT RESOLVED":"P THEN 5 FOR FREIGHT",x,342,2,pink,-1);
  if(s.coast.stage)txt(s.coast.stage==4?"A SELL   B EXPOSE":string("A  ")+storyName[s.coast.stage-1],x,370,2,white,-1);
+ }
+ if(!g.bag().diamonds&&!s.coast.stage)txt("J  MERCER JEWELS",x,370,2,gold,-1);
  txt("WHEEL  ZOOM "+to_string(1<<g.mapScale)+"X",x,418,2,mint,-1);
  txt("M  RETURN",x,456,2,cream,-1);
  txt("CLICK  PIN     RIGHT CLICK  CLEAR     H  NEAREST GAS     GOLD  TARGET",35,505,2,cream,-1);

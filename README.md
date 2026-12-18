@@ -1,17 +1,26 @@
-# projectvice
-A spiritual successor
+# Project Vice
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
-## Project Vice v0.0.3 • The Road South
+## v0.0.4 • Plain Clothes
 
-Ray and Kit can drive from Cypress County to Port Lucero through Spoonbill Key, or take the eastern route across Grand Palm and Nettle Key. The region has 10 road spans, 12 docks and 15 gas stations. Radio Cay and Shell Bank can only be reached by water. This release includes the earlier mouse-aim playtest and 43-slot loadout.
+It's 1976. Ray sells used cars. At least, that's what he tells people. On a new game he starts outside Last Frame with a blue Marlin, his service pistol and a police baton. **Tab** switches to Kit, who has his own money, car, revolver and bat.
+
+**Walk over money to collect it. Press F to take the named weapon.** Taking cash leaves the weapon where it fell. Cars, bikes and boats collect neither.
+
+For a first outing, walk one block west of Last Frame to **Mercer Jewels**, marked **J**. Enter from the south. The left case triggers a silent alarm. Try the back-room door, watch the search and decide who gets the bag. The [field guide](docs/UNDERCOVER.md) covers the police, hiding, the car boot, health and the two buyers.
+
+Returning players keep their playtest gear. **Esc, N, Enter** starts Undercover. **Esc, N, S** starts Sandbox with all equipment. The game uses one save slot and saves on exit. Back up a run you want to keep before starting another.
+
+### The Road South
+
+Ray and Kit can drive from Cypress County to Port Lucero through Spoonbill Key, or take the eastern route across Grand Palm and Nettle Key. The region has 10 road spans, 12 docks and 15 gas stations. Radio Cay and Shell Bank can only be reached by water. This release includes the earlier mouse-aim playtest and an expanded 44-slot equipment list.
 
 ### First trip south
 
-* **Try the nearest pump.** From Ray's starting spot, press **E** for the turquoise car and **H** for a gas waypoint. Drive east a block to Gulf Star on the right. Stop next to the pumps and press **F** for gas or **B** for repairs. Every car has a separate tank. Each $1 buys up to five points of fuel. An empty tank cuts the throttle. **H** then delivers a reserve for up to $12, even if you're broke.
+* **Try the nearest pump.** From Ray's starting spot, press **E** for the blue Marlin and **H** for a gas waypoint. Drive east a block to Gulf Star on the right. Stop next to the pumps and press **F** for gas or **B** for repairs. Every car has a separate tank. Each $1 buys up to five points of fuel. An empty tank cuts the throttle. **H** then delivers a reserve for up to $12, even if you're broke.
 * **Hold up a station.** Walk up to the clerk with a gun equipped and press **F**. Stay close for three seconds while the alarm sounds. Press **F** again or move away to cancel. Some clerks shoot back. A successful robbery pays $65–$210 and the register stays empty for three minutes. Pumps keep working.
-* **Watch the street.** Most people scatter when shots start. Some fight back with their fists or a handgun. A few will warn you off their turf and start shooting if you stay. Cars and walls can shield you. Press **F** near a green cash bundle to collect it. If the person was armed, you also get the gun and a magazine. Drops last 45 seconds.
+* **Watch the street.** Most people scatter when shots start. Some fight back with their fists or a handgun. A few will warn you off their turf and start shooting if you stay. Cars and walls can shield you. On foot, walk over a green bundle for cash. Use **F** to take the nearest dropped weapon and a spare magazine. Drops last 45 seconds.
 * **Explore.** Press **M**, use the mouse wheel to zoom around your position, click to drop a pin or right-click to clear it. Gold G marks gas, blue D a dock, T the start of the County Run. Your driving minimap shows the direction of the active target. Bearings point straight to the target. Check the bridges on the full map before setting off.
 * **Take to the water.** Walk to a blue dock. Press **E** to board a moored boat. Use WASD and brake with Space. Press **E** by another dock to go ashore. Press **F** at a wreck for salvage or at a dock on foot for the ferry. Storms temporarily delay ferries, slow boats and increase stopping distance on the road.
 * **Find the missing freight.** Press **P**, then **5**. Investigate on foot with **F**. Follow the manifest from Tank Farm to Nettle Key, take a boat east to Radio Cay and choose what to do with the evidence in Port Lucero. The two protagonists share this case. Use the phone again to repeat the clue.
@@ -33,11 +42,11 @@ To play, run this separately.
 cd "$HOME/DKLab/Projects/Project Vice" && ./ProjectVice
 ```
 
-Keep `lib/` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
+Keep `lib/` and `voices.pvs` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
 
 ### First night
 
-Ray starts at Bayfront by a turquoise car. Press **E** to enter. Press **F** to offer a lift while the man in blue is still there, then hold **W** east and follow the yellow truck. Or just watch. If you miss it, use Esc, N, Enter to start over. An unattended encounter resolves on its own.
+Ray starts at Bayfront by a blue Marlin. Press **E** to enter. Press **F** to offer a lift while the man in blue is still there, then hold **W** east and follow the yellow truck. Or just watch. If you miss it, use Esc, N, Enter to start over. An unattended encounter resolves on its own.
 
 **Tab** switches to Kit at East Quay. Both people have separate wallets, locations, jobs, friendships and heat in one city. The inactive character can walk a short shift and earn money on a neighborhood sidewalk. Someone left parked stays in the car. Use the brick phone's fourth key to check on them.
 
@@ -47,11 +56,13 @@ Ray starts at Bayfront by a turquoise car. Press **E** to enter. Press **F** to 
 
 ### Try combat
 
-Both characters have all 43 slots unlocked for testing. The count includes fists, eight melee weapons, pistols, automatics, shotguns, rifles, heavy weapons, throwables, charges and four tools. Each character keeps their own selection, ammunition, health and armour. The two bars under the name show health in red and armour in blue.
+Sandbox unlocks all 44 slots for testing. The count includes fists, nine melee weapons, pistols, automatics, shotguns, rifles, heavy weapons, throwables, charges and four tools. Each character keeps their own selection, ammunition, health and armour. The two bars under the name show health in red and armour in blue.
 
 Aim at a parked car and move sideways. The character keeps facing your cursor. Scroll to cycle or press **Q**, click a group, then click an item. The centre of the wheel tells you what right-click does. Try a tap to kick or hold to block with fists, a heavy swing with the bat, a pistol bash, both barrels with the double-barrel, steady aim with automatics that support it, scope toggle with a sniper rifle, a short toss with a grenade or detonation with a remote charge. Left-click fires once with a pistol. Hold it for automatic fire. Reload with R. You can shoot from a car with most firearms.
 
-Gunfire can send people running, draw a patrol or damage a vehicle. Use **F** on foot at a gold dollar sign for ammunition and armour, or at a red cross for treatment. A knockout returns you to a clinic and costs up to $40.
+A civilian who sees a crime can report it by phone. A passing officer can act immediately. At one or two stars stop in sight of a patrol and press **X** to surrender. At three stars and above, find cover. Officers can lose you behind buildings and doors. Arrest returns your money and weapons. A clinic revival costs $20–$80, capped at the cash in your pocket. Either outcome forfeits the jewel bag.
+
+Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the back of your own car, press **L** to stow or retrieve them. Use **F** at a red cross for treatment.
 
 ### Controls
 
@@ -63,34 +74,41 @@ Gunfire can send people running, draw a patrol or damage a vehicle. Use **F** on
 | Left / right click | Punch, shoot or use / secondary action shown in loadout |
 | R | Reload equipped weapon |
 | Shift / Space | Run / dodge on foot. Space brakes in a vehicle. |
-| E | Enter a nearby car or exit when slow. Taking a stranger's car starts a police pursuit. |
-| F | Talk, pick up ammunition, shop, get treatment, accept a fare, bowl or interact with an encounter |
+| E | Enter a car, ride a motorbike or board a boat. Slow down before getting out. Witnesses may report theft. |
+| F | Take the nearest dropped weapon on foot, talk, shop, get treatment, open a door or perform the displayed action |
+| L / C | Manage weapons / change clothes behind your own car |
+| X / 1–5 | Surrender at one or two stars / face-to-face stop options when shown |
+| Z / J | Toggle focus for driving or shooting / toggle rage |
 | G | Original shortcut for encounters, bowling or phone |
 | Tab | Switch protagonists |
 | P, then 1–5 | Delivery, Jo, map, other character, missing freight |
-| H / B / T | Nearest gas or emergency reserve / repair at a pump for $35 / County Run |\n| M / Esc | Map / pause, close panel or resume |
+| P, then 6 / 7 / 8 | Recover personal car / deposit / withdraw up to $100 |
+| H / B / T | Nearest gas or emergency reserve / repair at a pump for $35 / County Run |
+| M / Esc | Map / pause, close panel or resume |
 | F5 / F9 | Save / reload the single slot |
-| F11 / V | Fullscreen / sound toggle |
+| F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |
-| Esc, N, Enter | Start a fresh game. The next save replaces the slot. |
+| Esc, N, Enter or S | Start a fresh Undercover or Sandbox game. The next save replaces the slot. |
 | Esc, Q | Save and quit. Closing the window also saves. |
 
 ### Save and rollback
 
-The game stores one local playtest slot at `$XDG_DATA_HOME/projectvice/slot01.pv` or `~/.local/share/projectvice/slot01.pv`. It resumes at startup. The game reads v0.0.1 and v0.0.2 slots. When it first loads an older slot at startup it keeps a copy named `slot01.pv.pre003` alongside it. The next save uses VICE003. Older programs cannot read it. Keep the backup if you want to return to the previous GitHub build at `7e3ffe9`. An unreadable slot stops startup so it won't be silently overwritten.
+The game stores one local playtest slot at `$XDG_DATA_HOME/projectvice/slot01.pv` or `~/.local/share/projectvice/slot01.pv`. It resumes at startup. The game reads v0.0.1, v0.0.2 and v0.0.3 slots. When it first loads an older slot at startup it keeps a copy named `slot01.pv.pre004` alongside it. The next save uses VICE004. Older programs cannot read it. Keep the backup if you want to return to the previous GitHub build at `368bd0c`. An unreadable slot stops startup so it won't be silently overwritten.
 
 ### Playtest limits
 
-Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. All weapons are unlocked for testing. Police use a short pursuit and fine model. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. Full interiors, a campaign, flyable aircraft, a radio soundtrack and multiplayer are still future work.
+Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. Police use simplified routes and can overlap other traffic. All six levels currently use road units. Outfits change appearance. Badge exposure is recorded for later story use. Speech covers selected lines. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. More interiors, a campaign, flyable aircraft, a radio soundtrack and multiplayer are still future work.
 
 ### Developer checks
 
-The prebuilt program does not require a compiler. To rebuild, use a Linux x86-64 C++20 development environment with GCC, standard headers and static libstdc++/libgcc available. Run `sh build.sh`, then `./ProjectVice --test` and `./ProjectVice --smoke`. Smoke mode selects dummy video and audio, simulates 120 frames and does not touch the playtest save. To render sample PPM frames, run `--screens` from a disposable working directory. The software graphics and sound are procedural. SDL2 is the platform interface only. See licenses for bundled notices.
+The prebuilt program does not require a compiler. To rebuild, use a Linux x86-64 C++20 development environment with GCC, standard headers and static libstdc++/libgcc available. Run `sh build.sh`, then `./ProjectVice --test` and `./ProjectVice --smoke`. Smoke mode selects dummy video and audio, simulates 120 frames and does not touch the playtest save. To render sample PPM frames, run `--screens` from a disposable working directory. Graphics and effects are procedural. English speech is pre-rendered. To regenerate the bank after changing `src/lines.inc`, use `node tools/voices.mjs` with FFmpeg built with Flite support, then rebuild. Neither tool is needed to play. SDL2 is the platform interface only. See licenses for bundled notices.
 
 ## Design and roadmap
 
 | Document | What it covers |
 | --- | --- |
+| [Plain Clothes field guide](docs/UNDERCOVER.md) | Controls, pickups, police and the Mercer job |
+| [County design book](docs/COUNTY.md) | Future turf, the two leads, dates and 25 encounter ideas |
 | [Development roadmap](ROADMAP.md) | Priorities, first playable district, milestones and acceptance tests |
 | [Pen City and the island chain](docs/PEN-CITY.md) | Crime, vehicles, city life, the long drive south and the sea beyond it |
 | [Encounters and relationships](docs/ENCOUNTERS.md) | A complete example, branching outcomes, friendships, dates and earned favors |

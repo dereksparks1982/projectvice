@@ -38,13 +38,13 @@ void localTick(int i,double dt){
   return;
  }
  n.stun=max(0.,n.stun-dt);n.wait=max(0.,n.wait-dt);
- if(n.stun>0)return;
+ if(n.stun>0||reporting(i))return;
  bool clerk=i>=crowd-pumps;
  // A few local toughs at the outer stops pick fights. Everyone else
  // needs a provocation. Warnings give the player time to leave.
  if(!clerk&&i>=50&&i%13==0&&local.gun&&n.wait<=0&&n.scared<=0&&
     me().car<0&&!afloat()&&belt().dead<=0&&samePlace(n.p,me().p,147)&&clear(n.p,me().p)){
-  agitate(i,s.active,true);n.wait=1.45;note("YOU'RE ON OUR BLOCK. MOVE!",1.45);
+  agitate(i,s.active,true);n.wait=1.45;say(Block,n.p,2);note("YOU'RE ON OUR BLOCK. MOVE!",1.45);
  }
  V d=home-n.p;double speed=52;
  if(n.scared>0&&local.target>=0){
@@ -72,10 +72,21 @@ void localTick(int i,double dt){
  if(walk(q))n.p=q;
  else if(n.scared>0){V aside=n.p+d.unit().left()*(speed*dt);if(walk(aside))n.p=aside;}
 }
+void pocketCash(){
+ if(me().car>=0||afloat()||belt().dead>0||file().busted>0)return;
+ int total=0;
+ for(int i=0;i<32;i++){
+  auto &d=s.fight.drops[i];auto &cash=s.coast.wallet[i];
+  if(d.duration<=0||cash<=0||!samePlace(me().p,d.p,34)||!clear(me().p,d.p))continue;
+  total+=cash;cash=0;if(!d.item)d.duration=0;
+ }
+ if(total){me().money+=total;note("CASH   +"+money(total),1.4);tone=3;}
+}
 void collect(int i){
- auto &loot=s.fight.drops[i];int id=loot.item,amount=s.coast.wallet[i];
- me().money+=amount;s.coast.wallet[i]=0;loot.duration=0;
- if(id){belt().reserve[id]+=gear[id].mag;equip(id);}
- note("+"+money(amount)+(id?"   /   "+string(gear[id].name)+" AND AMMO":""),2);
- tone=3;
+ auto &d=s.fight.drops[i];int id=d.item;
+ if(!id||me().car>=0||afloat())return;
+ bag().owned|=bit(id);bag().carried|=bit(id);
+ belt().reserve[id]+=gear[id].mag;
+ d.item=0;if(!s.coast.wallet[i])d.duration=0;
+ equip(id);note(string(gear[id].name)+"   /   PICKED UP",2);tone=3;
 }

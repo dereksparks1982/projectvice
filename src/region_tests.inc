@@ -13,7 +13,7 @@
   g.s.coast.fuel[0]=60;action(g,'f');
   check(g.s.coast.fuel[0]==100&&g.me().money==232,"pump "+to_string(j));
  }
- g.init();g.me().p=stations[0].till();g.equip(Revolver);action(g,'f');g.me().p=lanes;run(.25);
+ g.init();g.me().p=stations[0].till();g.equip(Pistol);action(g,'f');g.me().p=lanes;run(.25);
  check(!g.locked(0)&&g.trip().rob<0&&g.me().money==240,"walking away cancels robbery");
  g.init();g.enter();g.me().p=g.car().p=stations[0].pump();g.s.fight.body[0]={62,true,true,0};
  action(g,'b');check(g.s.fight.body[0].hp==145&&!g.s.fight.body[0].flat&&g.me().money==205,"service bay");
@@ -24,11 +24,13 @@
  check(samePlace(stalled,g.me().p,.01),"no throttle on empty");
  g.me().money=0;action(g,'h');check(g.s.coast.fuel[0]>0&&g.me().money==0&&g.trip().pin.x,"stranded bailout");
  g.init();auto &ped=g.s.fight.people[3];auto &local=g.s.coast.local[3];
- ped.p={1172,1056};local.gun=Pistol;g.witness(3,10,0);g.me().heat=0;
+ ped.p={1172,1056};local.gun=Pistol;g.witness(3,10,0);g.closed(0);
  run(1.35);check(g.belt().armour<50&&ped.mode==3,"armed pedestrian fires back");
- int cash=local.cash;g.witness(3,80,0);g.me().p=ped.p;action(g,'f');
+ int cash=local.cash;g.witness(3,80,0);g.me().p=ped.p;run(.05);
+ check(g.belt().weapon==Fists&&g.me().money==240+cash&&g.nearbyLoot()>=0,"auto cash leaves weapon on ground");
+ action(g,'f');
  check(g.me().money==240+cash&&g.belt().weapon==Pistol&&g.nearbyLoot()<0,"cash and matching weapon");
- g.init();ped.p=g.me().p-V{18,0};local.gun=0;g.witness(3,70,0);action(g,'f');
+ g.init();ped.p=g.me().p-V{18,0};local.gun=0;g.witness(3,70,0);run(.05);
  check(g.me().money==240+local.cash&&g.belt().weapon==Fists,"unarmed cash only");
  g.init();ped.p={1200,625};g.me().p={1200,850};local.gun=Pistol;g.agitate(3,0,true);
  ped.wait=0;g.localTick(3,step);check(g.belt().armour==50&&ped.wait==0,"wall blocks shot");

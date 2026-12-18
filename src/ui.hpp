@@ -2,11 +2,24 @@
 void vehicle(const Car&a,bool flash,bool night){
  if(!visible(a.p))return;
  Stamp t(a.p,a.a);U f=a.color;auto r=[&](int x,int y,int w,int h,U c){t.r(x,y,w,h,c);};
+ if(bike(a.type)){
+  bool police=a.type==PoliceBike;
+  for(int v:{-26,14}){r(v,-5,14,11,ink);r(v+2,-2,10,4,0x6c7789);}
+  r(-18,-8,38,16,ink);r(-16,-6,32,12,police?white:f);
+  r(-14,-5,14,10,deep);r(10,-13,4,26,ink);r(18,-4,5,8,cream);
+  if(police){r(-18,-12,9,8,flash?ice:blue);r(-18,5,9,8,flash?red:pink);}
+  return;
+ }
  r(-31,-11,71,33,0x272640);
  for(int j:{-24,15})r(j,-18,11,36,0x110f21);
  r(-35,-16,70,32,ink);r(-32,-13,64,26,f);r(-30,-13,56,3,mix(f,white,118));r(-28,10,58,3,dim(f,185));
  r(-21,-13,41,26,ink);r(-18,-10,35,20,0x34536e);r(12,-10,4,15,0x75acb4);r(-13,-12,24,24,ink);r(-11,-10,20,20,f);r(-11,-9,20,2,mix(f,white,110));
  for(int j:{-10,5}){r(31,j,4,6,cream);r(-35,j,4,6,red);}
+ if(a.type==Marlin){
+  r(-37,-14,4,28,cream);r(34,-13,3,26,cream);
+  for(int k:{-6,3}){r(17,k,16,3,deep);r(-30,k,9,3,deep);}
+  r(21,-4,8,8,0x164984);r(27,-3,2,6,ice);r(-9,-9,16,18,0x263957);
+ }
  if(a.type==1){r(-8,-7,14,14,ink);r(-6,-5,10,10,white);r(-2,-5,3,10,ink);}
  if(a.type==2){r(-7,-11,12,22,white);r(-5,-10,8,9,flash?pink:red);r(-5,1,8,9,flash?blue:ice);}
  if(a.type==3){r(-39,-15,43,30,ink);r(-35,-9,36,18,road);r(-34,-10,34,3,gold);r(-34,7,34,3,gold);r(-56,-4,52,9,deep);r(-49,-2,47,4,0xb7b2c1);r(1,-16,10,32,0xee7432);r(2,-14,8,8,flash?white:gold);r(2,5,8,8,flash?gold:white);}
@@ -28,8 +41,8 @@ string regionalHint(Game&);
 string activityText(Game &g){
  auto &p=g.me();auto &s=g.s;
  auto hint=regionalHint(g);if(!hint.empty())return hint;
+ if(g.atBoot())return "E CAR   L BOOT   C OUTFIT";
  if(p.car<0&&!g.scripted()){
-  if(g.nearbyLoot()>=0)return "F  PICK UP";
   if(g.vendor())return g.vendor()==2?"F  CLINIC":"F  SUPPLIES";
   if((p.p-g.other().p).len()<55||g.nearestPerson()>=0||(p.p-V{1238,873}).len()<32||
    ((s.tow==1||s.tow==3)&&(p.p-g.runner()).len()<39))return "F  TALK";
@@ -40,7 +53,7 @@ string activityText(Game &g){
  if(s.tow==1&&(p.p-g.runner()).len()<230&&(p.car>=0||g.elapsed()>3))return p.car>=0?"F  OFFER A LIFT":"E  GET IN A CAR TO HELP";
  if(s.fare>=0&&s.guest==-1&&(p.p-targets[s.fare]).len()<112&&p.car>=0)return "F  PICK UP FARE";
  if((p.p-lanes).len()<103&&p.car<0)return "F  BOWL WITH JO";
- if(p.car<0&&g.nearest()>=0)return "E  ENTER CAR";
+ if(p.car<0&&g.nearest()>=0)return bike(s.cars[g.nearest()].type)?"E  RIDE MOTORCYCLE":"E  ENTER CAR";
  if(p.car>=0)return "E  EXIT   SPACE  BRAKE";
  return "SHIFT  RUN";
 }
@@ -55,22 +68,25 @@ void phone(Game &g){
  box(302,106,356,113,0x152c34,deep,5);
  txt("PEN MOBILE    "+clockstr(a.time),320,135,2,mint,-1);
  txt(names[a.active]+"   "+g.money(p.money),320,166,2,mint,-1);
- txt("JO  /  "+to_string(p.outings)+" GAMES",320,193,2,mint,-1);
- int y=245;auto item=[&](string key,string v){box(300,y-17,42,34,road);txt(key,321,y,2,white);txt(v,355,y,2,ink,-1);y+=46;};
+ txt("BANK "+g.money(g.bag().bank)+"  /  JO "+to_string(p.outings),320,193,2,mint,-1);
+ int y=238;auto item=[&](string key,string v){box(300,y-17,42,28,road);txt(key,321,y,2,white);txt(v,355,y,2,ink,-1);y+=32;};
  item("1",p.job>=0?"CANCEL DELIVERY":"DELIVERY   +$140");
  item("2",p.outings>=3?"JO'S FREE CAB":"CALL JO");
  item("3","CITY MAP");
  item("4","CHECK ON "+names[1-a.active]);
  item("5","MISSING FREIGHT");
+ item("6","RECOVER MY CAR");
+ item("7","DEPOSIT UP TO $100");
+ item("8","DRAW UP TO $100");
 }
 void help(Game&g){
  b(105,33,750,474,ink);b(105,33,9,474,pink);
- txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.3",810,79,2,pink,1);
+ txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.4",810,79,2,pink,1);
  txt("PEN CITY   /   1976",145,127,2,mint,-1);
  const string lines[][2]={{"WASD / ARROWS","WALK OR DRIVE"},{"SHIFT / SPACE","RUN / BRAKE"},{"E / F","CAR / INTERACT"},{"TAB","SWITCH RAY AND KIT"},{"P / M","BRICK PHONE / MAP"},{"F5 / F9","SAVE / LOAD"},{"F11 / V","FULLSCREEN / AUDIO "+string(g.muted?"OFF":"ON")},{"R","RETURN TO HOME ON FOOT"}};
  int y=158;for(auto &v:lines){txt(v[0],145,y,2,gold,-1);txt(v[1],413,y,2,cream,-1);y+=27;}
  txt("MOUSE  ATTACK / ALT    WHEEL OR Q  WEAPONS",145,392,2,mint,-1);
- txt("H  GAS    T  RACE    R  RELOAD    SPACE  DODGE",145,417,2,gold,-1);
+ txt("Z FOCUS   J RAGE   Y VOICES   X SURRENDER   L BOOT",145,417,2,gold,-1);
  b(143,435,674,2,road);txt("ESC  RESUME",145,470,2,mint,-1);txt("N  NEW GAME",474,470,2,gold);txt("Q  SAVE AND QUIT",812,470,2,cream,1);
 }
 void bowling(Game &g){
@@ -88,11 +104,13 @@ void bowling(Game &g){
   txt("SPACE  BACK TO THE STREET",480,447,2,ice);
  }
 }
+#include "police_ui.hpp"
 void draw(Game &g){
  auto &s=g.s;auto &p=g.me();double t=s.time;
  double night=clamp((sin((t*1.5+1110)/1440*PI*2+PI/2)+.08)*1.8,0.,1.);
  scenery(g.camera,t,night);
  regionalArt(g,night);
+ countyArt(g,night);
  streets(g);
  for(int n=0;n<s.count;n++){vehicle(s.cars[n],false,night>.5);damageArt(g,n);}
  if(s.tow){
@@ -104,9 +122,9 @@ void draw(Game &g){
  if(s.fare>=0&&s.guest==-1)person(targets[s.fare],gold,PI/2,t*4,2);
  for(int i:{1-s.active,s.active}){
   auto &h=s.h[i];
-  if(h.car<0&&s.coast.trip[i].boat<0)person(h.p,i?pink:white,h.a,h.steps,i);
+  if((h.car<0&&s.coast.trip[i].boat<0)||(h.car>=0&&bike(s.cars[h.car].type)))
+   person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
   carried(g,i);
-  if(h.heat>0)vehicle({h.patrol,atan2(h.p.y-h.patrol.y,h.p.x-h.patrol.x),0,white,2},int(t*7)%2,night>.5);
  }
  effects(g);
  if(night>.01){
@@ -129,16 +147,16 @@ void draw(Game &g){
  b(754,18,188,60,ink);txt(clockstr(t),766,36,2,white,-1);txt(g.money(p.money),928,36,2,mint,1);
  txt(g.afloat()?to_string(int(abs(g.boat().v)*.28))+" KTS":p.car<0?"ON FOOT":to_string(int(abs(g.car().v)*.32))+" MPH",928,62,2,cream,1);
  txt("1976",766,62,2,gold,-1);
- if(p.heat>0){b(754,81,188,24,ink);b(760,88,int(p.heat/24*176),10,int(t*5)%2?pink:ice);}
  journeyHud(g);
  combatHud(g);
  if(g.ttl>0)meter(g.info,468-width(g.info)/2,395,width(g.info)+24,gold);
  auto hint=activityText(g);meter(hint,18,492,width(hint)+24,colors[s.active]);meter("Q ARMS   TAB SWAP   P PHONE   M MAP   ESC",418,492,524,cream);
- if(!g.view&&g.belt().dead<=0)cursor(g);
+ policeHud(g);
+ if(!g.view&&g.belt().dead<=0&&g.file().busted<=0)cursor(g);
  if(g.view){shade(150);if(g.view==6)arsenalPanel(g);if(g.view==7)storePanel(g);if(g.view==1)help(g);if(g.view==2)phone(g);if(g.view==3)mapScreen(g);if(g.view==4)bowling(g);
   if(g.view==5){
     b(146,173,668,194,ink);txt("RESTART IN BAYFRONT?",480,218,3,pink);
     txt("THE NEXT SAVE WILL REPLACE THIS RUN.",480,270);
-    txt("ENTER  RESTART     ESC  CANCEL",480,325,2,mint);
+    txt("ENTER  UNDERCOVER   S  SANDBOX   ESC  BACK",480,325,2,mint);
   }}
 }

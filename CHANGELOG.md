@@ -1,3 +1,13 @@
+# v0.0.4 — Plain Clothes
+
+- Walk over dropped cash to pocket it. Press F on foot to take a weapon and a spare magazine. Money and weapons can be collected separately. Vehicles collect neither.
+- Start undercover with a pistol, a baton and a blue Marlin. Kit gets a bat and a revolver. Added a dealer, permanent weapon ownership, separate car boot loadouts, four outfits, car recovery, banking and an all-weapons sandbox.
+- Added civilian and police motorcycles, mounted mouse aim, focus while shooting or driving, rage and separate adrenaline reserves.
+- Replaced instant pursuit with street witnesses, payphones, alarms, 14 patrolling units, individual stops, timed arrests and six levels of pursuit. Officers search around the last confirmed position and can abandon a search. Added surrender, persuasion, bribery and Ray's badge.
+- Opened Mercer Jewels. The door, counters and walls affect movement and line of sight. Take the bag to the fence or hand it in as evidence. Added medicine and fallen coconuts.
+- Added 41 pre-rendered English lines with captions, distance, stereo positioning and a separate voice toggle. The voice bank ships with the Linux executable.
+- VICE004 reads the previous three slot versions, backs up the old slot on first startup and retains its unlocked playtest inventory. See [the guide](docs/UNDERCOVER.md) before starting a new game.
+
 # v0.0.3 — The Road South
 
 - Expanded Cypress County and Grand Palm. Added Tank Farm, Coral Key, Kestrel Naval Air Station, Nettle Key, Spoonbill Key, Port Lucero, Radio Cay and Shell Bank. Two southern routes and ten spans connect the road network.

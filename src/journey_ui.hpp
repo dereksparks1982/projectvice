@@ -1,7 +1,8 @@
 #pragma once
 string regionalHint(Game &g){
- if(!g.afloat()&&g.me().car<0&&g.trip().rob<0&&g.nearbyLoot()>=0)
-  return g.s.fight.drops[g.nearbyLoot()].item?"F  CASH AND GUN":"F  PICK UP CASH";
+ if(int drop=g.nearbyLoot();drop>=0)
+  return string("F  TAKE ")+gear[g.s.fight.drops[drop].item].name;
+ if(auto msg=g.shopHint();!msg.empty())return msg;
  int station=g.station(),k=g.pier();
  if(g.atStory())return g.s.coast.stage==4?(samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
  if(station>=0){
@@ -13,6 +14,7 @@ string regionalHint(Game &g){
  if(g.salvage()>=0)return "F  SALVAGE";
  if(k>=0)return g.afloat()?"E  MOOR   SPACE BRAKE":string(g.tiedUp(k)>=0?"E  BOAT   ":"")+(k>=10?"F  FREE FERRY":"F  FERRY $8");
  if(g.afloat())return "BLUE DOCK TO MOOR";
+ if(g.nearbyFruit()>=0)return "F  EAT COCONUT";
  if(samePlace(g.me().p,fort,84))return "F  SEARCH THE FORT";
  if(g.me().car>=0&&!g.s.coast.fuel[g.me().car])return "H  ROADSIDE GAS";
  if(g.me().car>=0&&samePlace(g.me().p,racePath[0],110))return "T  COUNTY RUN";
@@ -105,7 +107,7 @@ void journeyHud(Game &g){
   }
   for(auto &a:stations)if(samePlace(a.pump(),p.p,1110))dot(a.pump(),gold,4);
   for(auto &a:ports)if(samePlace(a.quay(),p.p,1110))dot(a.quay(),ice,4);
-  if(p.heat>0)dot(p.patrol,pink,4);
+  for(auto &u:s.county.unit)if(u.absent<=0&&samePlace(u.pos(),p.p,1150))dot(u.pos(),u.who>=0?pink:ice,4);
   if(goal.x)dot(goal,white,5);
   dot(p.p,ink,6);dot(p.p,colors[s.active],4);
   line({89,405},V{89,405}+dir(p.a)*11,3,white);

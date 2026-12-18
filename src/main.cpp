@@ -25,43 +25,24 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
 bool save(const Game &g,string path){
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
  ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s);
- f.write("VICE003",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ f.write("VICE004",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
-// The two previous Linux builds wrote their fixed arrays directly. Read
-// into the old layout, verify its checksum, then extend the population.
-bool migrate(ifstream &f,State &out,bool first,U sum){
- OldState a{};
- size_t bytes=first?offsetof(OldState,fight):offsetof(OldState,coast);
- f.read(reinterpret_cast<char*>(&a),bytes);
- if(!f||fingerprint(a,bytes)!=sum||a.count!=54)return false;
- Game g;auto &b=g.s;
- copy_n(a.h,2,b.h);copy_n(a.cars,a.count,b.cars);
- b.active=a.active;b.time=a.time;b.count=a.count;
- b.tow=a.tow;b.rider=a.rider;b.start=a.start;b.fare=a.fare;b.guest=a.guest;
- b.rides=a.rides;b.next=a.next;b.seed=a.seed;b.bell=a.bell;b.towAccel=a.towAccel;
- b.mystery=a.mystery;b.caller=a.caller;b.ringAt=a.ringAt;b.rumor=a.rumor;
- auto &v=b.fight;auto &o=a.fight;
- copy_n(o.heroes,2,v.heroes);copy_n(o.people,50,v.people);copy_n(o.body,64,v.body);
- copy_n(o.effects,128,v.effects);copy_n(o.drops,32,v.drops);copy_n(o.patrolHp,2,v.patrolHp);
- v.nextFx=o.nextFx;v.nextDrop=o.nextDrop;v.seed=o.seed;
- if(first)for(int i=0;i<50;i++)v.people[i].p=pedestrianPos(i,b.time);
- g.populate();b.coast.squall=b.time+155;
- out=b;return true;
-}
+#include "slots.hpp"
 bool loadSave(Game &g,string path){
  State s{};char version[8];U sum=0;ifstream f(path,ios::binary);
  f.read(version,8);f.read((char*)&sum,sizeof sum);if(!f)return false;
- bool first=!memcmp(version,"VICE001",8),old=first||!memcmp(version,"VICE002",8);
- if(old){
-  if(!migrate(f,s,first,sum))return false;
+ if(!memcmp(version,"VICE001",8)||!memcmp(version,"VICE002",8)){
+  if(!migrate<OldState>(f,s,version[6]-'0',sum))return false;
+ }else if(!memcmp(version,"VICE003",8)){
+  if(!migrate<RoadState>(f,s,3,sum))return false;
  }else{
-  if(memcmp(version,"VICE003",8))return false;
+  if(memcmp(version,"VICE004",8))return false;
   f.read(reinterpret_cast<char*>(&s),sizeof s);
   if(!f||fingerprint(s)!=sum)return false;
  }
- if(s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
+ if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
  for(int id=0;id<2;id++){
   auto &h=s.h[id];auto &a=s.coast.trip[id];
   if(h.car>=s.count||h.car< -1||h.job< -1||h.job>=stops||a.boat< -1||a.boat>=docks)return false;
@@ -73,14 +54,19 @@ bool loadSave(Game &g,string path){
  for(auto &a:s.fight.heroes)if(a.weapon<0||a.weapon>=Arms||a.hp<0||a.hp>100)return false;
  if(s.fight.nextDrop<0||s.fight.nextFx<0)return false;
  for(auto &d:s.fight.drops)if(d.item<0||d.item>=Arms)return false;
- g.mouse.cancel();g.s=s;g.camera=g.focus();g.view=0;return true;
+ g.mouse.cancel();g.s=s;g.rack=g.power=0;g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
 }
+#include "audio.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
 void sound(void*,uint8_t* data,int n){
  static int tick=0,kind=0;static unsigned k=0,rand=387;static double phase=0;
  if(int t=fx.exchange(0)){tick=0;kind=t;}
  auto* dest=(int16_t*)data;int engine=motor;bool police=siren,mute=silent;
- for(int i=0;i<n/2;i++,k++){
+ static int voice=-1;static size_t cursor=0;
+ int line=voices.request.exchange(-1);
+ if(line>=0){voice=line;cursor=0;}
+ int left=voices.left,right=voices.right;
+ for(int i=0;i<n/4;i++,k++){
  double sample=0;
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
@@ -93,18 +79,29 @@ void sound(void*,uint8_t* data,int n){
  double freq=kind==1?780:kind==2?132:kind==3?(tick<4200?440:660):78;
  if(kind>=5)sample+=(noise*.69+sin(t*2*PI*(kind==7?75:154))*.5)*(kind==6?2450:5600)*exp(-(kind==7?13:26)*t);
  else sample+=(kind==4?noise:sin(t*2*PI*freq))*2550*exp(-14*t);}
- dest[i]=mute?0:int16_t(sample);
+ int clip=0;
+ if(voice>=0&&cursor/4<voices.pcm[voice].size())clip=voices.pcm[voice][cursor++/4];
+ dest[i*2]=mute?0:int16_t(clamp(int(sample)+clip*left/256,-32768,32767));
+ dest[i*2+1]=mute?0:int16_t(clamp(int(sample)+clip*right/256,-32768,32767));
  }
 }
 void action(Game&g,int key){
  if(key==27||key=='e'||key=='m'||key=='p'||key=='g'||key=='f')g.mouse.cancel();
- if(key==27){g.view=g.view?0:1;return;}
+ if(key==27){g.rack=0;g.view=g.view?0:1;return;}
  if(g.view==1&&key=='n'){g.view=5;return;}
- if(g.view==5){if(key==13)g.init(time(nullptr));return;}
+ if(g.view==5){
+  if(key==13||key=='s'){
+   g.init(time(nullptr));
+   if(key=='s'){g.s.county.arcade=true;for(auto &k:g.s.county.kit)k.owned=k.carried=allArms;}
+   g.intro();
+  }
+  return;
+ }
  if(g.view==7){g.purchase(key);return;}
- if(g.belt().dead>0&&g.view==0)return;
+ if((g.belt().dead>0||g.file().busted>0)&&g.view==0)return;
  if(g.view==6){if(key=='q'||key==13)g.wheel();return;}
  if(key=='v'){g.muted=!g.muted;g.note(g.muted?"SOUND OFF":"SOUND ON");return;}
+ if(key=='y'){g.quietVoices=!g.quietVoices;g.note(g.quietVoices?"VOICES OFF":"VOICES ON");return;}
  if(g.view==4){if(key==' ')g.activity();return;}
  if(key=='m'){g.view=g.view==3?0:3;return;}
  if(key=='p'){g.view=g.view==2?0:2;g.tone=1;return;}
@@ -116,6 +113,8 @@ void action(Game&g,int key){
  }
  if(g.view==2){
   if(key=='5'){g.dispatch();return;}
+  if(key=='6'){g.recoverCar();return;}
+  if(key=='7'||key=='8'){g.bank(key=='7');return;}
   switch(key){
    case '1':g.job();break;case '2':g.taxi();break;case '3':g.view=3;break;
    case '4':{auto &h=g.other();g.view=0;g.note(names[1-g.s.active]+"   /   "+region(h.p)+"   /   "+g.occupation(1-g.s.active));break;}
@@ -129,6 +128,13 @@ void action(Game&g,int key){
   g.note("BACK HOME");return;
  }
  if(g.view!=0)return;
+ if(g.file().yielded)return;
+ if(key>='1'&&key<='5'){g.answerCop(key);return;}
+ if(key=='x')g.giveUp();
+ if(key=='l')g.cabinet(1);
+ if(key=='c')g.wardrobe();
+ if(key=='z')g.ability(1);
+ if(key=='j')g.ability(2);
  if(key==9)g.switchTo();
  if(key=='e')g.enter();
  if(key=='g'&&!g.afloat())g.interact();
@@ -164,7 +170,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.3",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.4",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -172,7 +178,8 @@ int run(bool smoke){
  SDL_RenderSetLogicalSize(renderer,W,H);
  auto tex=SDL_CreateTexture(renderer,0x16161804,1,W,H);
  if(!tex){cerr<<SDL_GetError()<<endl;SDL_Quit();return 4;}
- SDL_ShowCursor(0);Audio spec{44100,0x8010,1,0,1024,0,0,sound,nullptr};
+ if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
+ SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
  if(!smoke&&fs::exists(pathName())){
@@ -182,12 +189,13 @@ int run(bool smoke){
    SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 6;
   }
   ifstream slot(pathName(),ios::binary);char version[8]{};slot.read(version,8);
-  if(memcmp(version,"VICE003",8)){
-   error_code ec;fs::copy_file(pathName(),pathName()+".pre003",fs::copy_options::skip_existing,ec);
+  if(memcmp(version,"VICE004",8)){
+   error_code ec;fs::copy_file(pathName(),pathName()+".pre004",fs::copy_options::skip_existing,ec);
    if(ec){cerr<<"Unable to back up older slot"<<endl;return 6;}
   }
   g.note("WELCOME BACK   /   "+names[g.s.active],2);
  }
+ else if(!smoke)g.intro();
  bool loop=true,full=false;int frames=0;auto before=steady_clock::now();double lag=0;
  int result=0;
  while(loop){
@@ -197,7 +205,7 @@ int run(bool smoke){
   g.mouse.at={mx,my};
   if(smoke&&frames==8){
    // Feed window pixels through SDL's own logical scaling and event queue.
-   Event wheel{};wheel.type=0x403;wheel.key=-Pistol;
+   Event wheel{};wheel.type=0x403;wheel.key=-1;
    Event click{};click.type=0x401;click.window=SDL_GetWindowID(window);click.scan=1;click.key=900;int y=420;memcpy(click.tail,&y,4);
    if(SDL_PushEvent(&wheel)!=1||SDL_PushEvent(&click)!=1)result=7;
    // The event filter scales queued coordinates in place. Release is a
@@ -229,7 +237,8 @@ int run(bool smoke){
   if(smoke){lag=step;if(frames==40)action(g,'e');if(frames==60)action(g,9);if(frames==90)action(g,'m');}
   while(lag>=step){g.update(c,step);lag-=step;}
   if(g.tone){fx=g.tone;g.tone=0;}
-  silent=g.muted||g.view==1;siren=g.me().heat>0;motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
+  voices.mix(g);
+  silent=g.muted||g.view==1;siren=g.alert(g.s.active);motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
   draw(g);
   if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
   SDL_RenderPresent(renderer);
@@ -245,7 +254,7 @@ int run(bool smoke){
 int main(int argc,char**argv){
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.3"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.4"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}

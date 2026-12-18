@@ -6,7 +6,7 @@ enum WID {Fists,Bat,Crowbar,Hammer,Cue,Club,Machete,Knife,Saw,
  Revolver,Snub,Pistol,BigPistol,Quiet,MachinePistol,Compact,SMG,
  Pump,Double,Sawn,AutoShot,Hunting,Lever,Assault,Battle,Sniper,Scoped,
  LightMG,HeavyMG,Rocket,Launcher,Flame,Mini,Grenade,Bottle,Smoke,Gas,Remote,Timer,
- Extinguisher,Flare,Camera,Binocs,Arms};
+ Extinguisher,Flare,Camera,Binocs,Baton,Arms};
 const char *groupName[]={"FISTS","MELEE","PISTOLS","SMGS","SHOTGUNS","RIFLES","HEAVY","THROWN","CHARGES","TOOLS"};
 const char *altName[]={"KICK / HOLD BLOCK","HEAVY SWING","STAB","GUN BASH","STEADY AIM","BOTH BARRELS","SCOPE","SHORT TOSS","DETONATE","ZOOM"};
 struct Spec {
@@ -56,17 +56,19 @@ constexpr Spec gear[]={
  {"EXTINGUISHER",Tools,Focus,100,0,146,.06,.14,true},
  {"FLARE GUN",Tools,Focus,1,24,430,.62,.02},
  {"CAMERA",Tools,Survey,0,0,520,.44,0},
- {"BINOCULARS",Tools,Survey,0,0,850,.31,0}
+ {"BINOCULARS",Tools,Survey,0,0,850,.31,0},
+ {"POLICE BATON",Blades,HeavyHit,0,29,46,.33,0}
 };
 static_assert(size(gear)==Arms);
-struct Belt {
+template<int slots> struct Loadout {
  int weapon=Fists,hp=100,armour=50,shots=0;
- int rounds[Arms]{},reserve[Arms]{};
+ int rounds[slots]{},reserve[slots]{};
  double cooldown=0,reload=0,swing=0,flinch=0,kickback=0,hit=0,dead=0;
  double policeWait=1.5,evade=-1;
  bool heavy=false;
- Belt(){for(int i=0;i<Arms;i++){rounds[i]=gear[i].mag;reserve[i]=gear[i].mag*(gear[i].mag==1?8:3);}}
+ Loadout(){for(int i=0;i<slots;i++){rounds[i]=gear[i].mag;reserve[i]=gear[i].mag*(gear[i].mag==1?8:3);}}
 };
+using Belt=Loadout<Arms>;
 struct Bystander {
  V p;int hp=60;double scared=0,down=0,stun=0,wait=0;int mode=0;
 };
@@ -74,8 +76,8 @@ struct Metal {int hp=145;bool glass=false,flat=false;double burn=0;};
 struct Burst {V a,b; double ttl=0;int kind=0,who=0;};
 struct Loot {V p;double duration=0;int item=0;};
 constexpr int fleet=160,crowd=160;
-template<int vehicles,int citizens> struct CombatData {
- Belt heroes[2];
+template<int vehicles,int citizens,int slots=Arms> struct CombatData {
+ Loadout<slots> heroes[2];
  Bystander people[citizens];
  Metal body[vehicles];
  Burst effects[128];int nextFx=0;

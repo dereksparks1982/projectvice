@@ -1,0 +1,126 @@
+{
+ g.init();
+ check(g.s.cars[0].type==Marlin&&g.s.cars[0].color==marlinBlue,"blue detective car");
+ check(g.bag().owned==(bit(Fists)|bit(Pistol)|bit(Baton))&&!g.owned(SMG),"undercover starter kit");
+ g.cycle(1);check(g.belt().weapon==Pistol,"scroll skips locked weapons");
+ g.cycle(1);check(g.belt().weapon==Baton,"service baton");
+ action(g,'l');check(g.rack==1&&g.view==6,"boot interaction");
+ g.selectSlot(Baton);action(g,27);
+ check(g.owned(Baton)&&!g.carrying(Baton)&&g.belt().weapon==Fists,"stow and keep ownership");
+ g.equip(Baton);check(g.belt().weapon==Fists,"cannot equip stowed gear");
+ action(g,'c');check(g.bag().coat==1,"change outfit");
+ g.me().p=storePos[0];action(g,'f');action(g,'4');g.selectSlot(SMG);
+ check(g.belt().weapon==SMG&&g.owned(SMG)&&g.me().money==240-g.priceOf(SMG),"buy weapon once");
+ g.init();action(g,'p');action(g,'7');g.hurt(0,300);run(3);
+ check(g.bag().bank==100&&g.me().money==140-g.bag().loss&&g.owned(Pistol),"only loose cash lost");
+ g.init();action(g,'z');run(1);
+ check(g.s.time<.4&&g.bag().adrenaline<90,"focus time");
+ action(g,'j');g.hurt(0,30);check(g.belt().armour==40,"rage reduces damage");
+ action(g,9);check(!g.power&&g.bag().adrenaline==100,"power separated");
+ auto drop=[&](int i,V p,int cash,int gun){g.s.fight.drops[i]={p,45,gun};g.s.coast.wallet[i]=cash;};
+ for(int index:{0,3,6}){
+  g.init();g.me().p=g.s.cars[index].p;action(g,'e');
+  check(g.me().car==index&&(!index||bike(g.car().type)),"mount");
+  drop(0,g.me().p,30,SMG);run(.12);action(g,'f');
+  check(g.me().money==240&&g.s.coast.wallet[0]==30&&!g.owned(SMG),"vehicle rolls past loot");
+  g.equip(Pistol);g.mouse.at=center+V{0,-120};g.press(false,true);g.press(false,false);
+  check(g.belt().shots==1&&g.s.fight.body[index].hp==145,"mounted fire");
+ }
+ g.init();g.me().p=ports[0].quay();g.enter();drop(0,g.me().p,30,SMG);run(.1);
+ check(g.afloat()&&g.me().money==240&&!g.owned(SMG),"no water pickups");
+ g.init();drop(0,g.me().p,33,SMG);drop(1,g.me().p,18,0);run(.25);
+ check(g.me().money==291&&g.nearbyLoot()==0&&!g.owned(SMG)&&g.belt().weapon==Fists,"separate cash and gun");
+ check(save(g,file)&&loadSave(copy,file)&&copy.nearbyLoot()==0&&copy.s.coast.wallet[0]==0,"gun persists without cash");
+ action(g,'f');run(.25);
+ check(g.owned(SMG)&&g.belt().weapon==SMG&&g.nearbyLoot()==-1&&g.me().money==291,"F only gun, no double money");
+ g.init();drop(0,g.me().p+V{43,0},20,SMG);action(g,'f');
+ check(g.owned(SMG)&&g.me().money==240&&g.s.coast.wallet[0]==20,"F cannot vacuum cash");
+ g.me().p=g.s.fight.drops[0].p;run(.12);check(g.me().money==260,"cash still collectible");
+ g.init();drop(0,g.me().p+V{41,0},0,SMG);drop(1,g.me().p,0,Revolver);
+ check(activityText(g)=="F  TAKE REVOLVER","nearest weapon prompt");
+ action(g,'f');check(g.owned(Revolver)&&!g.owned(SMG)&&g.nearbyLoot()==0,"one F takes one gun");
+ g.init();g.s.county.shut=true;g.me().p={741,619};drop(0,{741,650},29,SMG);
+ run(.1);check(!g.owned(SMG)&&g.nearbyLoot()<0&&g.me().money==240,"door blocks reach and automatic money");
+ auto alone=[&](){
+  g.init();
+  for(auto &p:g.s.fight.people){p.hp=0;p.down=500;}
+  for(auto &u:g.s.county.unit)u.absent=500;
+ };
+ alone();g.equip(Pistol);g.press(false,true);run(.6);
+ check(!g.file().stars&&g.file().pending.witness<0,"isolated gunfire");
+ alone();auto &caller=g.s.fight.people[2];caller={};caller.p={1100,1052};
+ g.crime(0,1,300);check(g.file().pending.witness==2&&g.file().stars==0,"bystander heads for a phone");
+ run(1);check(!g.file().stars,"no dispatch while dialling");run(3);
+ check(g.file().stars==1&&g.file().delay>0&&!g.alert(0),"report delays patrol");
+ alone();caller={};caller.p={1090,1052};g.crime(0,1,300);caller.hp=0;run(4);
+ check(!g.file().stars&&g.file().pending.witness<0,"incomplete call");
+ auto &unit=g.s.county.unit[0];
+ auto stop=[&](int stars,int trait=0){
+  alone();unit={};unit.car={1110,994};unit.trait=trait;g.me().p={1180,994};
+  g.report(0,stars,g.me().p,0);run(1.15);
+ };
+ stop(1);check(g.file().contact==0&&g.file().busted<=0&&g.file().cuffs>0,"face-to-face one star, no touch arrest");
+ action(g,'4');check(!g.file().stars,"undercover badge");
+ stop(1,2);action(g,'3');check(!g.file().stars&&g.me().money==190,"corrupt accepts");
+ stop(1,1);action(g,'3');check(g.file().stars==2&&g.me().money==240,"honest rejects");
+ action(g,'x');run(2.1);check(g.file().busted>0&&g.me().money==240,"voluntary booking");
+ run(3);check(!g.file().stars&&samePlace(g.me().p,precinct,160)&&g.me().money==240&&g.owned(Pistol),"release with belongings");
+ stop(2);action(g,'x');run(.2,{1,0});check(!g.file().yielded&&g.file().busted<=0,"resist before cuffs");
+ stop(3);action(g,'x');check(!g.file().yielded&&g.file().stars==3,"no surrender at three");
+ run(2);check(g.belt().armour<50,"lethal response");
+ stop(1);for(int j=0;j<5;j++){g.file().grace=0;g.hitUnit(0,3,0);}
+ check(g.file().stars==6,"six-star ceiling");
+ check(save(g,file)&&loadSave(copy,file)&&copy.file().stars==6&&copy.s.county.unit[0].who==0,"case persisted");
+ stop(2);V last=g.file().last;g.me().p={1200,465};run(.1);
+ check(!g.file().visible&&samePlace(g.file().last,last,.1),"lost sight freezes target");
+ g.file().unseen=responseTime[2]-.05;run(.12);
+ check(!g.file().stars&&unit.who<0,"search expires");
+ alone();unit={};unit.car={1110,994};g.crime(0,1,300);
+ check(g.file().stars==1&&g.file().delay==0,"direct sighting bypasses call");
+ alone();unit={};unit.car={1060,994};g.enter();g.car().p=g.me().p={1180,994};
+ run(7);check(g.file().contact==0&&unit.walking&&!g.file().stars,"road obstruction officer on foot");
+ g.car().v=45;run(.1);check(g.file().contact<0&&!g.file().stars,"moving clears warning");
+ g.init();g.report(0,2,stations[0].pump());g.me().p=stations[0].pump();
+ run(1);check(!g.file().visible&&!g.alert(0),"alarm no instant spawn");
+ bool found=false;
+ for(int i=0;i<60*45&&!found;i++){g.update({},step);found=g.file().visible;}
+ check(found,"patrol reaches alarm by road");
+ g.init();g.me().p={640,891};run(1.65,{0,-1});
+ check(goldsmith.covers(g.me().p)&&g.me().p.y<800,"walk into jeweller through entrance");
+ g.me().p=jewels;action(g,'f');
+ check(g.bag().diamonds&&g.file().stars==2,"display case triggers delayed response");
+ g.me().p={742,598};action(g,'f');
+ check(g.s.county.shut&&!g.clear(g.me().p,{742,690}),"real door blocks sight");
+ check(save(g,file)&&loadSave(copy,file)&&copy.bag().diamonds&&copy.s.county.shut,"bag and door survive reload");
+ bool entered=false,hidden=true;
+ for(int frame=0;frame<96*60;frame++){
+  g.update({},step);
+  for(auto &cop:g.s.county.unit)if(cop.walking&&goldsmith.covers(cop.feet,-8))entered=true;
+  if(g.file().visible||g.file().busted>0)hidden=false;
+ }
+ check(entered,"patrol enters shop on foot");
+ check(hidden&&!g.file().stars&&g.bag().diamonds,"search ends without knowledge through door");
+ run(6);
+ bool cleared=true;
+ for(auto &cop:g.s.county.unit)if(cop.walking&&goldsmith.covers(cop.feet))cleared=false;
+ check(cleared,"officers leave shop after search");
+ action(g,'f');check(!g.s.county.shut&&g.clear(g.me().p,{742,690}),"open WC restores visibility");
+ g.me().p=fence;action(g,'f');
+ check(!g.bag().diamonds&&g.me().money==990,"fence takes one bag");
+ g.init();g.me().p=jewels;action(g,'f');g.me().p=precinct;action(g,'f');
+ check(!g.bag().diamonds&&g.me().money==540,"turn jewels in");
+ g.init();g.belt().hp=40;g.me().p=washSink;action(g,'f');action(g,'f');check(g.belt().hp==65,"medicine cabinet cooldown");
+ g.s.time=22;g.me().p=g.coconut(0);action(g,'f');action(g,'f');
+ check(g.belt().hp==75,"coconut cooldown");
+ g.init();
+ check(voices.load(),"offline speech bank");
+ g.say(Bowl,g.me().p+V{65,0});voices.mix(g);
+ check(voices.right>voices.left&&voices.left>0,"voice panned to speaker");
+ g.me().p.x-=380;voices.mix(g);
+ check(!voices.left&&!voices.right,"voices beyond earshot silent");
+ g.air(0,Respond);voices.mix(g);
+ check(voices.left>0&&voices.right==voices.left,"centred dispatch");
+ g.quietVoices=true;voices.mix(g);
+ check(!voices.left&&!voices.right&&g.speech.left>0,"mute keeps caption");
+ fs::remove(file);fs::remove(tmp);
+}

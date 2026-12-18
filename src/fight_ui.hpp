@@ -59,8 +59,8 @@ void streets(Game &g){
   }
  }
  for(auto &d:f.drops)if(d.duration>0){
-  box(d.p.x-12,d.p.y-8,24,16,mint);txt("$",d.p.x,d.p.y,1,ink);
-  if(d.item){b(d.p.x+9,d.p.y-7,17,6,ink);b(d.p.x+11,d.p.y-3,6,9,ink);}
+  if(g.s.coast.wallet[&d-f.drops]){box(d.p.x-12,d.p.y-8,24,16,mint);txt("$",d.p.x,d.p.y,1,ink);}
+  if(d.item){box(d.p.x+8,d.p.y-8,25,10,gold);box(d.p.x+10,d.p.y-3,9,11,gold);}
  }
 }
 void damageArt(Game &g,int j){
@@ -104,29 +104,32 @@ void chooseUnder(Game &g,bool click){
  }
  int y=117;
  for(int i=0;i<Arms;i++)if(gear[i].group==g.category){
-  if(m.x>=558&&m.x<901&&abs(m.y-y)<18){g.hover=i;if(click)g.equip(i);return;}y+=40;
+  if(m.x>=558&&m.x<901&&abs(m.y-y)<18){g.hover=i;if(click)g.selectSlot(i);return;}y+=40;
  }
- if(click&&(m-V{297,255}).len()<98)g.equip(g.hover);
+ if(click&&(m-V{297,255}).len()<98)g.selectSlot(g.hover);
 }
 void arsenalPanel(Game &g){
  b(36,28,888,484,ink);b(36,28,888,5,pink);b(532,56,2,392,road);
- txt("LOADOUT",560,66,3,cream,-1,true);txt(names[g.s.active],895,66,2,mint,1);
+ txt(g.rack==1?"BOOT":g.rack==2?"DEALER":"LOADOUT",560,66,3,cream,-1,true);txt(names[g.s.active],895,66,2,mint,1);
  disk(297,255,170,road);disk(297,255,139,ink);disk(297,255,115,deep);
  for(int i=0;i<Groups;i++){
   V q=wedge(i);bool on=i==g.category;
   box(q.x-58,q.y-18,116,36,on?gold:road,on?gold:0x746c89);
   txt(groupName[i],q.x,q.y,2,on?ink:white);
  }
- auto &a=g.belt();int y=117;
+ int y=117;
  for(int i=0;i<Arms;i++)if(gear[i].group==g.category){
   bool on=i==g.hover;b(558,y-17,341,34,on?mint:deep);
   txt(gear[i].name,570,y,2,on?ink:cream,-1);
-  txt(gear[i].mag?to_string(a.rounds[i])+"/"+to_string(a.reserve[i]):"---",885,y,2,on?ink:ice,1);y+=40;
+  txt(g.slotLabel(i),885,y,2,on?ink:!g.owned(i)?pink:ice,1);y+=40;
  }
  const Spec w=gear[g.hover];
  txt(w.name,297,226,2,cream);
  txt("RIGHT CLICK",297,260,1,ice);txt(altName[w.alt],297,284,2,gold);
- txt("CLICK GROUP THEN ITEM    WHEEL + Q EQUIP    ESC BACK",480,478,2,cream);
+  string help=g.rack==1?"CLICK OWNED ITEM TO STOW OR CARRY   /   ESC CLOSE":
+  g.rack==2?"CASH "+g.money(g.me().money)+"   /   CLICK PRICE TO BUY   /   ESC CLOSE":
+  "CLICK OR WHEEL TO SELECT   /   Q EQUIP   /   ESC BACK";
+ txt(help,480,478,2,cream);
  cursor(g);
 }
 void combatHud(Game &g){
@@ -138,12 +141,12 @@ void combatHud(Game &g){
  txt(gear[i].name,648,464,2,cream,-1);txt(ammo,929,464,2,gold,1);
 
  if(a.flinch>0){b(0,0,W,5,red);b(0,H-5,W,5,red);}
- if(a.dead>0){shade(170);banner("KNOCKED OUT",480,260,pink,4);txt("RETURNING TO CLINIC",480,320);}
+ if(a.dead>0){shade(170);banner("WASTED",480,260,pink,4);txt("RETURNING TO CLINIC",480,320);}
 }
 void storePanel(Game &g){
  b(218,130,524,280,ink);bool clinic=g.vendor()==2;
  banner(clinic?"CLINIC":"SUPPLY COUNTER",480,179,clinic?pink:gold,3);
  txt(clinic?"1  TREATMENT      $15":"1  CURRENT AMMO   $15",480,237);
- if(!clinic){txt("2  ARMOUR         $40",480,281);txt("3  ALL AMMO       $75",480,325);}
+ if(!clinic){txt("2  ARMOUR         $40",480,281);txt("3  ALL AMMO       $75",480,320);txt("4  WEAPONS",480,350,2,gold);}
  txt("ESC  BACK",480,380,2,mint);
 }

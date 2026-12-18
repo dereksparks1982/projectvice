@@ -7,6 +7,7 @@ struct Rect {
 struct Building{Rect r;U roof;string name;bool top;};
 vector<Building> sites;
 #include "coast.hpp"
+#include "gold.hpp"
 V lanes{1280,872}, dock{6400,1045};
 void setup(){
  sites.clear();
@@ -16,6 +17,7 @@ void setup(){
   int x=i*640,y=j*640;
   int a=x+(i==0||i==9?60:-180), e=x+(i==3||i==12?-28:180);
   int c=y+(j==0?52:-184), d=y+(j==3?-44:184);
+  if(i==1&&j==1)continue;
   if(i==2&&j==1){sites.push_back({{1106,493,330,143},0x74adac,"GULF FM",true});
     sites.push_back({{1116,672,328,158},0xd8716c,"LAST FRAME",false});continue;}
   if(i==10&&j==2){sites.push_back({{6210,1090,294,138},0x5aa5ac,"MARINA",true});continue;}
@@ -46,6 +48,7 @@ bool land(V p,int k=0){
 }
 bool openAt(V p,int k=8){
  if(!land(p,k))return false;
+ if(goldsmith.covers(p,k+1))for(auto wall:shopWalls)if(wall.covers(p,k))return false;
  for(auto &s:sites)if(s.r.covers(p,k))return false;
  return true;
 }
