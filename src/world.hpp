@@ -1,16 +1,17 @@
 #pragma once
-constexpr int MX=16640, MY=11520;
+constexpr int MX=16640, MY=30720;
 struct Rect {
  int x,y,w,h;
  bool covers(V p,int k=0)const{return p.x>x-k&&p.x<x+w+k&&p.y>y-k&&p.y<y+h+k;}
 };
 struct Building{Rect r;U roof;string name;bool top;};
 vector<Building> sites;
+#include "south.hpp"
 #include "coast.hpp"
 #include "gold.hpp"
 V lanes{1280,872}, dock{6400,1045};
 void setup(){
- sites.clear();
+ sites.clear();southernCounty();southSites();
  const U roofs[]={0xe08273,0x74aead,0xbf7183,0xcb985b,0xe8b878,0x7894aa};
  string signs[]={"VISTA","PALMS","SURF","POLAR","TIKI","DISCO","RADIO","BANK","AUTO","CAPRI","HOTEL","VINYL","SUNSET","BAIT","POOL","TACOS"};
  for(int i:{0,1,2,3,9,10,11,12})for(int j=0;j<4;j++){
@@ -42,6 +43,7 @@ void setup(){
 }
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 bool land(V p,int k=0){
+ if(p.y>=shoreY&&southern(p,k,true))return true;
  if(inland(p,k))return true;
  for(auto r:spans)if(r.covers(p,-k))return true;
  return false;
@@ -53,6 +55,7 @@ bool openAt(V p,int k=8){
  return true;
 }
 string region(V p){
+ if(p.y>=11500)return southernName(p);
  for(auto &zone:zones)if(zone.r.covers(p)){
   if(zone.r.x==20&&p.y<1920)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
   if(zone.r.x==5780&&p.y<1920&&p.x<8320)return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";
@@ -108,6 +111,7 @@ void street(int x,int y,int w,bool island){
  (void)island;
 }
 #include "coast_art.hpp"
+#include "glades.hpp"
 void scenery(V cam,double t,double night){
  origin({W*.5-cam.x,H*.5-cam.y});
  fill(buf.begin(),buf.end(),0x158aa6);
@@ -115,6 +119,7 @@ void scenery(V cam,double t,double night){
  unsigned n=unsigned(i)*43123u+unsigned(j)*32989u;n^=n>>5;
  b(i*60+int(n%35)+int(6*sin(t+j)),j*18+int(n%11),10+n%26,2+n%2,n%4==0?0x65d2c9:0x249fb0);}
  coastArt(cam,t,night);
+ if(cam.y>11170)glades(cam,t);
  for(int x:{2540,4490}){
  b(x-20,901,1330,147,0x116283);b(x-14,879,1318,162,ink);b(x-11,883,1312,154,0xb5b3a9);
  b(x-11,893,1312,134,road);

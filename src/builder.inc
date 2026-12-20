@@ -25,6 +25,8 @@ vector<int> palette(){
  return list;
 }
 const Prop* service(int kind){
+ static const Prop publicPump{FuelPoint,{},0,5};
+ if(kind==FuelPoint)for(auto p:fuelStops)if(samePlace(p,me().p,100))return &publicPump;
  for(auto &a:world.objects)if(a.type==kind&&samePlace(a.p,me().p,74)&&clear(me().p,a.p))return &a;
  return nullptr;
 }

@@ -38,6 +38,7 @@ int trimEdge(int id,int row,bool east){
  return n<=0?0:n+((row/16+id*7)%5)*3;
 }
 bool inland(V p,int k=0){
+ if(p.y>=11500)return southern(p,k,false);
  for(int i=0;i<int(size(zones));i++){
   auto r=zones[i].r;if(!r.covers(p,-k))continue;
   int row=clamp(int(p.y)-r.y,0,r.h);
@@ -66,19 +67,28 @@ constexpr Station stations[]={
 constexpr int pumps=size(stations);
 struct Harbour{
  int x,y,side;
- V quay()const{return {x-side*42.,double(y)};}
- V berth()const{return {x+side*53.,double(y)};}
+ V quay()const{return side==2?V{double(x),y-48.}:V{x-side*42.,double(y)};}
+ V berth()const{return side==2?V{double(x),y+76.}:V{x+side*53.,double(y)};}
 };
-constexpr Harbour ports[]={
+Harbour ports[]={
  {2540,1688,1},{5780,1688,-1},{2540,4888,1},{5100,3608,1},
  {10860,4248,1},{12180,2328,-1},{12180,4888,-1},{8300,6808,1},
- {2540,8088,1},{9580,10008,1},{11540,7448,-1},{14100,9920,-1}
+ {2540,8088,1},{9580,10008,1},{11540,7448,-1},{14100,9920,-1},{14240,15900,-1},{2000,16900,1},{10370,27050,1},{830,29200,-1}
 };
 constexpr int docks=size(ports);
 constexpr V wrecks[]={{3690,6380},{11100,5930},{13720,9150},{10240,10810},{5240,8050}};
 constexpr V signalBox{12160,7640},fort{14400,9890};
 void expandCoast(){
- // Keep all the original shop fronts and kerbs intact.
+ for(int i=12;i<docks;i++){
+  auto &p=ports[i];
+  if(i==13){p={0,0,1};continue;}
+  for(int j=0;j<1800;j++){
+   if(inland(p.quay(),12)&&!inland(p.berth(),-32))break;
+   p.x+=inland(p.quay(),12)?p.side:-p.side;
+  }
+ }
+ // The Everglades boat ramp is on the north bank of the main cut.
+ ports[13]={2260,16748,2};
  const char* signs[][6]={
   {"TRAILERS","DINER","MOTOR COURT","BAIL","PAWN","SCRAP"},
   {"","","","","",""},

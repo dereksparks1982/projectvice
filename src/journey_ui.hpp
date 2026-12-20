@@ -104,9 +104,10 @@ void journeyHud(Game &g){
   for(int j=-32;j<=32;j++)for(int i=-32;i<=32;i++){
    V q=p.p+V{i*36.36,j*36.36};
    if(!land(q))continue;
-   bool street=!inland(q)||abs(fmod(q.x,640)-320)<79||abs(fmod(q.y,640)-320)<79;
+   bool street=q.y>=11500?terrain(q).street>0:!inland(q)||abs(fmod(q.x,640)-320)<79||abs(fmod(q.y,640)-320)<79;
    b(89+2*i,405+2*j,2,2,street?road:0x679779);
   }
+  for(auto q:fuelStops)if(samePlace(q,p.p,1110))dot(q,gold,4);
   for(auto &a:stations)if(samePlace(a.pump(),p.p,1110))dot(a.pump(),gold,4);
   for(auto &a:ports)if(samePlace(a.quay(),p.p,1110))dot(a.quay(),ice,4);
   for(auto &u:s.county.unit)if(u.absent<=0&&samePlace(u.pos(),p.p,1150))dot(u.pos(),u.who>=0?pink:ice,4);

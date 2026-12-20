@@ -17,7 +17,7 @@ struct Driver {
 struct MotorPool {Title title[fleet];Driver driver[2];int inviting=-1;bool accepted=false;double nextInvite=50,expires=0,watch=0;V meet;};
 constexpr V homes[]={{1300,1515},{6590,1045}};
 constexpr V lot{1470,1048},yard{5905,870};
-constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008}};
+constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008},{12480,16460},{4800,15110},{9860,27000},{1520,29200}};
 enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,ToolsCount};
 constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID"};
 struct Prop {int type;V p;int owner=0,price=5;};

@@ -66,6 +66,7 @@ struct Streets {
  Streets(){
   for(int i=0;i<N;i++){
    V p=point(i);if(!openAt(p,16))continue;
+   if(p.y>=11500){pass[i]=terrain(p).street?2:1;continue;}
    pass[i]=(abs(fmod(p.x,640)-320)<64||abs(fmod(p.y,640)-320)<64)?2:1;
   }
  }

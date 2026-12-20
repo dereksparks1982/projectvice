@@ -44,8 +44,6 @@ template<int vehicles,int citizens,int slots=Arms> struct PlayData {
  MotorPool motors;
 };
 using State=PlayData<fleet,crowd>;
-using OldState=PlayData<64,50,43>;
-using RoadState=PlayData<160,160,43>;
 string names[]={"RAY","KIT"};
 U colors[]={mint,pink};
 V targets[]={{6400,1044},{1280,876},{3970,875},{640,1045},{7060,1515},
@@ -114,7 +112,7 @@ struct Game {
   }
   camera=focus();s.tow=1;for(int i=0;i<50;i++)s.fight.people[i].p=pedestrianPos(i,0);
   populate();
-  openCounty(false);seedCars();
+  openCounty();seedCars();
  }
  bool occupied(int id){return s.h[0].car==id||s.h[1].car==id;}
  bool space(V q,int id,double ang){
@@ -195,7 +193,7 @@ struct Game {
   if(space(a.p,p.car,an))a.a=an;
   V q=a.p+dir(a.a)*(a.v*dt);
   // Ease straight starts off the curb into the outbound lane.
-  if(!c.x&&a.v>0&&abs(sin(a.a))<.045){
+  if(a.p.y<11500&&!c.x&&a.v>0&&abs(sin(a.a))<.045){
    for(int y:rows)if(abs(a.p.y-y)<100&&(a.p.y-y)*cos(a.a)>0){
     double delta=y+copysign(34.,cos(a.a))-a.p.y;
     q.y+=clamp(delta,-a.v*dt*.35,a.v*dt*.35);

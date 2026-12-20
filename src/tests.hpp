@@ -21,6 +21,8 @@ int tests(bool images){
   g.init();g.cabinet(1);capture(g,"boot");
   g.init();g.me().p=g.s.cars[3].p;g.camera=g.focus();g.enter();capture(g,"bike");
   g.init();g.me().p=g.homeBay();g.camera=g.focus();action(g,'u');capture(g,"home");
+  g.init();g.view=3;capture(g,"southmap");g.view=0;
+  g.camera=trail[3];capture(g,"swamp");g.camera=mile[10];capture(g,"marathon");
   g.init();g.startEdit();g.brush=Flower;capture(g,"editor");
   g.init();g.desk();capture(g,"desk");
   g.init();g.enter();g.puncture(0,17,-14);g.rubberTick(15);capture(g,"rubber");

@@ -2,7 +2,7 @@
 struct Atlas {
  double scale;
  V centre;
- Atlas(Game &g):scale(.035*(1<<g.mapScale)),centre(g.me().p){
+ Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):.0132),centre(g.me().p){
   if(!g.mapScale)centre={MX/2.,MY/2.};
   else{centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
  }
@@ -43,6 +43,19 @@ void atlasRoads(Atlas m,bool detail=true){
    patch(edge-17,r.y+y,35,h,0x76cdb4);
   }
  }
+ if(m.centre.y+210/m.scale>shoreY){
+  for(int y=65;y<481;y+=2)for(int x=34;x<634;x+=2){
+   V p=m.centre+(V{double(x-334),double(y-273)})*(1./m.scale);
+   if(p.y<11500)continue;
+   auto tile=terrain(p);
+   if(tile.soil)b(x,y,2,2,tile.soil==Wetland||tile.soil==Reed?0x488663:0x78b787);
+  }
+  for(auto l:highway){
+   V a=m.point(l.a),d=m.point(l.b)-a;
+   double n=d.len();
+   for(int j=0;j<n;j++){auto q=a+d*(j/n);if(m.inside(q,2))b(q.x,q.y,2,2,cream);}
+  }
+ }
  if(detail&&m.scale>.05)for(auto &s:sites){auto r=s.r;patch(r.x,r.y,r.w,r.h,0xefd092);}
 }
 void mapScreen(Game &g){
@@ -55,11 +68,14 @@ void mapScreen(Game &g){
   int size=width(label,z)/2+3;
   b(q.x-size,q.y-6*z,size*2+1,12*z,ink);txt(label,q.x,q.y,z,color);
  };
+ if(g.mapScale){
+ for(auto p:fuelStops)mark(p,"G",gold);
  for(auto a:stations)mark(a.pump(),"G",gold);
  for(auto p:ports)mark(p.quay(),"D",ice);
  for(int j=0;j<int(size(wrecks));j++)if(!(s.coast.finds&(1u<<j)))mark(wrecks[j],"+",cream);
  for(auto &p:storePos)mark(p,"$",mint);
  if(g.mapScale)for(auto p:hospital)mark(p,"+",pink);
+ }
  if(g.bag().diamonds){mark(precinct,"A",ice,2);mark(fence,"B",gold,2);}
  else mark(jewels,"J",gold);
  if(s.fare>=0&&s.guest<0)mark(targets[s.fare],"F",white);
@@ -67,20 +83,23 @@ void mapScreen(Game &g){
  if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
-  for(auto [x,y,name]:{tuple{78,150,"CYPRESS"}, {180,79,"PEARL"},{340,145,"GRAND PALM"},
-    {179,175,"TANK FARM"},{495,95,"CORAL"},{540,203,"KESTREL"},
-    {289,347,"NETTLE"},{93,457,"SPOONBILL"},{282,475,"PORT LUCERO"},
-    {459,369,"RADIO CAY"},{538,440,"SHELL BANK"}}){
-   b(x-width(name,1)/2-3,y-6,width(name,1)+6,13,deep);txt(name,x,y,1,cream);
-  }
+  mark({1870,3140},"CYPRESS",cream);
+  mark({8720,2750},"GRAND PALM",cream);
+  mark({14400,4480},"KESTREL",cream);
+  mark({6870,9880},"LUCERO",cream);
+  mark({4620,14500},"EVERGLADES",mint);
+  mark({13020,16400},"PEN CITY",cream);
+  mark({14100,21100},"UPPER KEYS",cream);
+  mark({9700,26100},"MARATHON",gold);
+  mark({1750,29900},"LANDS END",gold);
  }
  if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){
   for(int k:{-1,1}){b(q.x-9,q.y+k*9,19,2,gold);b(q.x+k*9,q.y-9,2,19,gold);}
  }}
  if(s.motors.accepted){V q=m.point(s.motors.meet);if(m.inside(q,14)){disk(q.x,q.y,13,gold);disk(q.x,q.y,10,deep);}}
  mark(g.homeBay(),"P",gold,2);
- for(auto a:pads)mark(a,"H",mint);
- for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Clinic?"+":a.type==FuelPoint?"G":a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
+ if(g.mapScale)for(auto a:pads)mark(a,"H",mint);
+ if(g.mapScale)for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Clinic?"+":a.type==FuelPoint?"G":a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
  for(int i:{1-s.active,s.active}){
   auto q=m.point(s.h[i].p);
   if(m.inside(q,7)){disk(q.x,q.y,7,ink);disk(q.x,q.y,5,colors[i]);}
@@ -93,7 +112,7 @@ void mapScreen(Game &g){
  txt("D  DOCK  +  WRECK",x,190,2,ice,-1);
  txt("$  SUPPLY   F  FARE",x,219,2,cream,-1);
  txt(s.fare>=0&&s.guest<0?"F  "+places[s.fare]:"H  NEAREST GAS",x,268,2,ice,-1);
- txt(string("GAS   ")+stations[g.closestPump()].name,x,295,2,gold,-1);
+ txt("E GLADES   S SOUTH",x,295,2,gold,-1);
  if(g.bag().diamonds){
   txt("A  EVIDENCE   $300",x,342,2,ice,-1);txt("B  FENCE      $750",x,370,2,gold,-1);
  }else{
@@ -101,7 +120,7 @@ void mapScreen(Game &g){
  if(s.coast.stage)txt(s.coast.stage==4?"A SELL   B EXPOSE":string("A  ")+storyName[s.coast.stage-1],x,370,2,white,-1);
  }
  if(!g.bag().diamonds&&!s.coast.stage)txt("J  MERCER JEWELS",x,370,2,gold,-1);
- txt("WHEEL  ZOOM "+to_string(1<<g.mapScale)+"X",x,418,2,mint,-1);
+ txt("WHEEL   LEVEL "+to_string(g.mapScale+1),x,418,2,mint,-1);
  txt("P HOME  H PAD  M BACK",x,456,2,cream,-1);
  txt("CLICK  PIN     RIGHT CLICK  CLEAR     H  NEAREST GAS     GOLD  TARGET",35,505,2,cream,-1);
  cursor(g);

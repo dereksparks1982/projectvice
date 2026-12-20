@@ -1,3 +1,7 @@
+# v0.0.7 — Sunshine State
+
+Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
+
 # v0.0.6 — The Architect
 
 Keep `county.map` next to the executable. This editable file defines land areas, headlands and bridge bounds. In **F12**, press **/** to filter the catalogue, Enter to finish typing and **P** to sample a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save. The PEN2 layer imports PEN1. Street grids, traffic and building generation still use code.

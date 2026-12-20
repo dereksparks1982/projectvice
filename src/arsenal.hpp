@@ -75,7 +75,7 @@ struct Bystander {
 struct Metal {int hp=145;bool glass=false,flat=false;double burn=0;};
 struct Burst {V a,b; double ttl=0;int kind=0,who=0;};
 struct Loot {V p;double duration=0;int item=0;};
-constexpr int fleet=160,crowd=160;
+constexpr int fleet=208,crowd=160;
 template<int vehicles,int citizens,int slots=Arms> struct CombatData {
  Loadout<slots> heroes[2];
  Bystander people[citizens];
@@ -98,6 +98,10 @@ V center{W/2.,H/2.};
 V pedestrianPos(int id,double t){
  static const int oldCols[]={320,960,1600,2240,4160,6080,6720,7360,8000};
  int side=id%2?1:-1;
+ if(id>=116&&id<140){
+  int i=id-116;V p{10560.+960*(i%4),12540.+(i/4%5)*960.};
+  return p+V{185.+105*sin(t*.32+id),side*97.};
+ }
  if(id>=50){
   static const auto corners=[](){
    vector<V> v;

@@ -1,13 +1,13 @@
 {
  "project":"Project Vice",
- "version":"0.0.6",
+ "version":"0.0.7",
  "status":"playtest candidate",
- "base":"1dce055e926197a1b78098e62995dd03ce6f80be",
+ "base":"ab77109139075cdbccbe6ef6de2a34c1a1b4aa7b",
  "platform":"Linux x86_64",
  "program":"ProjectVice",
  "art":"original procedural pixel graphics",
  "runtime":["county.map","voices.pvs","lib/libSDL2-2.0.so.0","lib/libsamplerate.so.0"],
  "notices":["licenses/SDL2.txt","licenses/libsamplerate.txt"],
- "source":["build.sh","src/next_tests.inc","src/arsenal.hpp","src/motors.hpp","src/garage.inc","src/home.inc","src/routine.inc","src/builder.inc","src/builder_ui.hpp","src/exchange_tests.inc","src/atlas.hpp","src/audio.hpp","src/coast.hpp","src/coast_art.hpp","src/combat.inc","src/county_tests.inc","src/dialogue.hpp","src/dispatch.hpp","src/fight_ui.hpp","src/game.hpp","src/gold.hpp","src/jeweller.inc","src/journey.inc","src/journey_ui.hpp","src/lines.inc","src/locals.inc","src/main.cpp","src/paint.hpp","src/platform.hpp","src/police.inc","src/police_ui.hpp","src/region.hpp","src/region_tests.inc","src/search.inc","src/slots.hpp","src/tests.hpp","src/traffic.inc","src/ui.hpp","src/undercover.inc","src/world.hpp","tools/voices.mjs"],
+ "source":["build.sh","src/south.hpp","src/glades.hpp","src/next_tests.inc","src/arsenal.hpp","src/motors.hpp","src/garage.inc","src/home.inc","src/routine.inc","src/builder.inc","src/builder_ui.hpp","src/exchange_tests.inc","src/atlas.hpp","src/audio.hpp","src/coast.hpp","src/coast_art.hpp","src/combat.inc","src/county_tests.inc","src/dialogue.hpp","src/dispatch.hpp","src/fight_ui.hpp","src/game.hpp","src/gold.hpp","src/jeweller.inc","src/journey.inc","src/journey_ui.hpp","src/lines.inc","src/locals.inc","src/main.cpp","src/paint.hpp","src/platform.hpp","src/police.inc","src/police_ui.hpp","src/region.hpp","src/region_tests.inc","src/search.inc","src/slots.hpp","src/tests.hpp","src/traffic.inc","src/ui.hpp","src/undercover.inc","src/world.hpp","tools/voices.mjs"],
  "notes":["README.md","CHANGELOG.md","ROADMAP.md","docs/UNDERCOVER.md","docs/COUNTY.md","docs/SPARE-KEYS.md"]
 }

@@ -82,13 +82,17 @@ void populate(){
  // Additional wheels on both southern approaches, the port and the air base.
  for(int y:rows)for(int x:cols){
   if(!junction(x,y)||!junction(x+640,y)||(y<=1600&&x<8000))continue;
-  if((x/640+y/640)%3==0&&s.count<fleet){
+  if((x/640+y/640)%3==0&&s.count<160){
    add({{x+172.,y-87.},PI,0,U(roll(2)?0x67bac7:0xe5754d),int(roll(2))});
   }
-  if((x/640+y/640)%2==0&&s.count<fleet){
+  if((x/640+y/640)%2==0&&s.count<160){
    int sign=roll(2)?1:-1;
    add({{x+337.,y+sign*34.},sign>0?0.:PI,119.+roll(66),U(roll(2)?ice:gold),int(roll(3)==0),sign});
   }
+ }
+ for(V p:{V{11900,15598},V{12000,15403},V{12581,17600},V{13982,21600},V{9520,26962},V{1710,29300},V{4630,15120}}){
+  if(s.count>=fleet||!space(p,-1,0))continue;
+  add({p,0,0,U(roll(2)?0xe1805d:0x528ecc)});
  }
  for(int i=0;i<s.count;i++)c.fuel[i]=i<2?87:32+roll(66);
 }

@@ -2,6 +2,10 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.7 • Sunshine State
+
+Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
+
 ## v0.0.6 • The Architect
 
 Keep `county.map` next to the executable. This editable file defines land areas, headlands and bridge bounds. In **F12**, press **/** to filter the catalogue, Enter to finish typing and **P** to sample a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save. The PEN2 layer imports PEN1. Street grids, traffic and building generation still use code.
@@ -25,7 +29,7 @@ It's 1976. Ray sells used cars. At least, that's what he tells people. On a new 
 
 For a first outing, walk one block west of Last Frame to **Mercer Jewels**, marked **J**. Enter from the south. The left case triggers a silent alarm. Try the back-room door, watch the search and decide who gets the bag. The [field guide](docs/UNDERCOVER.md) covers the police, hiding, the car boot, health and the two buyers.
 
-Returning players keep their playtest gear. **Esc, N, Enter** starts Undercover. **Esc, N, S** starts Sandbox with all equipment. The game uses one save slot and saves on exit. Back up a run you want to keep before starting another.
+**Esc, N, Enter** starts Undercover. **Esc, N, S** starts Sandbox with all equipment. The game uses one save slot and saves on exit. Back up a run you want to keep before starting another.
 
 ### The Road South
 
@@ -57,7 +61,7 @@ To play, run this separately.
 cd "$HOME/DKLab/Projects/Project Vice" && ./ProjectVice
 ```
 
-Keep `lib/` and `voices.pvs` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
+Keep `lib/`, `county.map` and `voices.pvs` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
 
 ### First night
 
@@ -108,9 +112,9 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | Esc, N, Enter or S | Start a fresh Undercover or Sandbox game. The next save replaces the slot. |
 | Esc, Q | Save and quit. Closing the window also saves. |
 
-### Save and rollback
+### Saving
 
-The game stores one local playtest slot at `$XDG_DATA_HOME/projectvice/slot01.pv` or `~/.local/share/projectvice/slot01.pv`. It resumes at startup. The game reads v0.0.1 through v0.0.4 slots. When it first loads an older slot at startup it keeps a copy named `slot01.pv.pre005` alongside it. The next save uses VICE005. Older programs cannot read it. Keep the backup if you want to return to the previous GitHub build at `d98c3b6`. An unreadable slot stops startup so it won't be silently overwritten.
+Sunshine State and later use `$XDG_DATA_HOME/projectvice/sunshine.pv` or `~/.local/share/projectvice/sunshine.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
 
 ### Playtest limits
 

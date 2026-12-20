@@ -1,6 +1,6 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.6](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.7](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
@@ -12,7 +12,7 @@ Give the player control immediately. Keep the direct overhead camera, original p
 
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
-| Land and sea | Mainland section, ten other land areas, ten road spans, 12 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and full aviation |
+| Land and sea | Southern mainland, Everglades, southwest Keys highway, northern districts, 16 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and full aviation |
 | Street life | Traffic takes turns and U-turns. 160 street characters include clerks, witnesses, armed locals and a few territorial aggressors. | Factions, ownership changes, schedules, police reacting to civilian offences |
 | Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. | More interiors, witnesses who remember descriptions, crew jobs, businesses |
 | Law | 14 patrols, calls, stops, six stars, searches, release, police plate alerts and unseen vehicle swaps | Wider routing tests, distinct agencies, marine and air response |
@@ -20,14 +20,18 @@ Give the player control immediately. Keep the direct overhead camera, original p
 | Social life | Five-stop off-duty routines, lookout invitations, persistent trust, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
 | Sound | Local English speech bank, captions, nearby conversations, stereo attenuation and dispatch | More voices, conditional dialogue, CB, scanner and original broadcasts |
 | Garage | Free apartment panel and eight spaces each, 15 road models, tyre leaks, legal sales, registration, key press, tow-yard front | Larger streamed fleet, auction houses, detailed garages and impound |
-| Editing and flight | F12 overlay, 13 brushes, undo, redo, teleport, god mode, master keys, three aircraft, four pads | Full world editing, vehicle spawners, continuous flight and air traffic |
-| Platform | Native C++20 and SDL2 on Linux x86-64. VICE005 imports VICE001 through VICE004. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
+| Editing and flight | F12 overlay, 15 brushes, undo, redo, teleport, god mode, master keys, three aircraft, eight pads | Full world editing, vehicle spawners, continuous flight and air traffic |
+| Platform | Native C++20 and SDL2 on Linux x86-64. Fresh Sunshine State save and editor layer. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
 
 The [field guide](docs/UNDERCOVER.md) describes actual controls. The sections below are work in order of priority. They are proposals without release dates.
 
 ### 0.0.6 • The Architect
 
 Keep `county.map` next to the executable. This editable file defines land areas, headlands and bridge bounds. In **F12**, press **/** to filter the catalogue, Enter to finish typing and **P** to sample a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save. The PEN2 layer imports PEN1. Street grids, traffic and building generation still use code.
+
+### 0.0.7 • Sunshine State
+
+Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
 
 ## Next build sequence
 
@@ -59,7 +63,7 @@ The current build uses the existing C++20 renderer and SDL2. No new dependencies
 
 ## 1. Extend the Keys and make the pursuit survive the drive
 
-Build the longer southern road first. Target **40–60 minutes at normal traffic speed** from the northern mainland to the far port, with frequent places to pull off. Keep the existing district centres as anchors for old saves. Measure an ordinary drive, a clean fast run and a bridge closure before settling the scale. Avoid making the existing cars slower to hit the target.
+Build the longer southern road first. Target **40–60 minutes at normal traffic speed** from the northern mainland to the far port, with frequent places to pull off. Prioritise geography over old slot compatibility. Measure an ordinary drive, a clean fast run and a bridge closure before settling the scale. Avoid making the existing cars slower to hit the target.
 
 | Segment | Initial length budget in world units | Reason to stop |
 | --- | ---: | --- |
@@ -128,6 +132,6 @@ Expand local speech with occupation, mood, history and regional delivery. Add or
 ## Release checks for each substantial build
 
 - Keep one authoritative branch, `main`. Include the Linux executable, source, runtime files, manifest, changes and controls in the same revision.
-- Run the gameplay suite and SDL smoke test from a clean package. Verify the real previous slot formats, a damaged slot, autosave protection and a save made mid-pursuit.
+- Run the gameplay suite and SDL smoke test from a clean package. Verify the current slot, a damaged slot, autosave protection and a save made mid-pursuit.
 - Replay each fixed incident. Check map labels, mouse aim at different window sizes, captions, colour contrast, remapping and an offline start. Track time spent driving between decisions as well as frame time.
 - Keep new menus optional. Avoid compulsory errands, hunger, relationship penalties, morality scores and long waits after death or booking. A player who ignores the next mission should still have a good night.

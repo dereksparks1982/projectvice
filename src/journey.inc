@@ -44,7 +44,7 @@ void sail(Controls c,double dt){
  me().p=a.p;me().a=a.a;
 }
 int ferryTarget(int k){
- constexpr int to[]={1,0,8,2,9,6,5,9,2,4,7,9};
+ constexpr int to[]={1,0,8,2,9,6,5,9,2,4,7,9,1,1,1,1};
  return to[k];
 }
 void ferry(int k){
@@ -68,6 +68,13 @@ int closestPump(){
  for(int i=1;i<pumps;i++)if((stations[i].pump()-me().p).len()<(stations[k].pump()-me().p).len())k=i;
  return k;
 }
+V nearestFuel(){
+ V best=stations[closestPump()].pump();
+ auto test=[&](V p){if((p-me().p).len()<(best-me().p).len())best=p;};
+ for(auto q:fuelStops)test(q);
+ for(auto &a:world.objects)if(a.type==FuelPoint)test(a.p);
+ return best;
+}
 void roadside(){
  bool empty=me().car>=0&&s.coast.fuel[me().car]<=0;
  if(empty){
@@ -75,8 +82,8 @@ void roadside(){
   me().money-=cost;s.coast.fuel[me().car]=28;
   note("ROAD SERVICE   /   RESERVE GAS   -"+money(cost));
  }
- int i=closestPump();trip().pin=stations[i].pump();
- if(!empty)note(string("GAS   /   ")+stations[i].name+"   /   PIN SET");
+ trip().pin=nearestFuel();
+ if(!empty)note("NEAREST GAS   /   PIN SET");
 }
 void repair(){
  if(me().car<0||(station()<0&&!service(FuelPoint)))return;

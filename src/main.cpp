@@ -14,8 +14,8 @@ constexpr double step=1./60;
 namespace fs=std::filesystem;
 string pathName(){
  const char* dir=getenv("XDG_DATA_HOME"),*home=getenv("HOME");
- if(dir&&*dir)return string(dir)+"/projectvice/slot01.pv";
- return (home?string(home)+"/.local/share/":string("./"))+"projectvice/slot01.pv";
+ if(dir&&*dir)return string(dir)+"/projectvice/sunshine.pv";
+ return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine.pv";
 }
 template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  auto ptr=reinterpret_cast<const unsigned char*>(&s);U a=2166136261u;
@@ -25,7 +25,7 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
 bool save(const Game &g,string path){
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
  ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s);
- f.write("VICE005",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ f.write("PEN7701",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
@@ -33,21 +33,9 @@ bool save(const Game &g,string path){
 bool loadSave(Game &g,string path){
  State s{};char version[8];U sum=0;ifstream f(path,ios::binary);
  f.read(version,8);f.read((char*)&sum,sizeof sum);if(!f)return false;
- if(!memcmp(version,"VICE001",8)||!memcmp(version,"VICE002",8)){
-  if(!migrate<OldState>(f,s,version[6]-'0',sum))return false;
- }else if(!memcmp(version,"VICE003",8)){
-  if(!migrate<RoadState>(f,s,3,sum))return false;
- }else{
-  if(!memcmp(version,"VICE004",8)){
-   constexpr size_t n=offsetof(State,motors);
-   f.read(reinterpret_cast<char*>(&s),n);if(!f||fingerprint(s,n)!=sum||s.count!=g.s.count)return false;
-   Game old;old.s=s;old.seedCars();s=old.s;
-  }else{
-  if(memcmp(version,"VICE005",8))return false;
-  f.read(reinterpret_cast<char*>(&s),sizeof s);
-  if(!f||fingerprint(s)!=sum)return false;
-  }
- }
+ if(memcmp(version,"PEN7701",8))return false;
+ f.read(reinterpret_cast<char*>(&s),sizeof s);
+ if(!f||fingerprint(s)!=sum)return false;
  if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
  for(int id=0;id<2;id++){
   auto &h=s.h[id];auto &a=s.coast.trip[id];
@@ -120,8 +108,9 @@ void action(Game&g,int key){
  if(key=='p'){g.view=g.view==2?0:2;g.tone=1;return;}
  if(g.view==3){
   if(key=='+'||key=='='||key=='-')g.mapScale=clamp(g.mapScale+(key=='-'?-1:1),0,3);
-  if(key=='h'){g.trip().pin=stations[g.closestPump()].pump();g.view=0;}
+  if(key=='h'){g.trip().pin=g.nearestFuel();g.view=0;}
   if(key=='c')g.trip().pin={};
+  if(key=='e'||key=='s'){g.trip().pin=key=='e'?ports[13].quay():mile[15];g.view=0;}
   return;
  }
  if(g.view==2){
@@ -193,7 +182,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.6",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.7",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -211,11 +200,6 @@ int run(bool smoke){
    cerr<<"Could not read "<<pathName()<<". Save left intact."<<endl;
    if(audio)SDL_CloseAudio();
    SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 6;
-  }
-  ifstream slot(pathName(),ios::binary);char version[8]{};slot.read(version,8);
-  if(memcmp(version,"VICE005",8)){
-   error_code ec;fs::copy_file(pathName(),pathName()+".pre005",fs::copy_options::skip_existing,ec);
-   if(ec){cerr<<"Unable to back up older slot"<<endl;return 6;}
   }
   g.note("WELCOME BACK   /   "+names[g.s.active],2);
  }
@@ -281,7 +265,7 @@ int main(int argc,char**argv){
  if(!loadCounty()){cerr<<"Missing or invalid county.map beside executable"<<endl;return 8;}
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.6"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.7"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}

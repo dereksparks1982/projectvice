@@ -43,7 +43,7 @@ void intro(){
  note(s.county.arcade?"SANDBOX   /   ALL ARMS":"UNDERCOVER   /   RAY   /   PISTOL AND BATON",4);
  if(!s.county.arcade)air(0,Handler);
 }
-void openCounty(bool legacy){
+void openCounty(){
  auto &c=s.county;
  s.cars[0].color=marlinBlue;s.cars[0].type=Marlin;
  for(int i=2;i<s.count;i++){
@@ -57,11 +57,10 @@ void openCounty(bool legacy){
  }
  for(int id:{0,1}){
   auto &k=c.kit[id];
-  if(legacy)k.owned=k.carried=allArms;
-  else if(id)k.owned=k.carried=bit(Fists)|bit(Bat)|bit(Revolver);
+  if(id)k.owned=k.carried=bit(Fists)|bit(Bat)|bit(Revolver);
   if(s.h[id].heat>0)report(id,2,s.h[id].p);
  }
- c.arcade=legacy;
+ c.arcade=false;
 }
 bool atBoot(){
  if(me().car>=0||afloat())return false;
