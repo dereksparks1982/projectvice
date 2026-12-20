@@ -1,6 +1,6 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.8](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.9](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
@@ -32,6 +32,10 @@ Keep `county.map` next to the executable. This editable file defines land areas,
 ### 0.0.7 • Sunshine State
 
 Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
+
+### 0.0.9 • Mud & Steel
+
+The first deformable-ground pass is playable in the Everglades. Soft surfaces now carry persistent rut, compaction, loose-material and height data. The Terrapin dozer cuts and carries spoil while the Gator excavator digs and fills toward the mouse. Large cuts and piles alter passability. Next terrain work is water saturation, suspension load, wheel-by-wheel sinkage, recovery gear and broader construction equipment.
 
 ### 0.0.8 • Gone by Morning
 
