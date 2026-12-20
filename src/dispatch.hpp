@@ -2,7 +2,8 @@
 #include <queue>
 constexpr int CivilBike=4,PoliceBike=5,Marlin=6,Dozer=7,Excavator=8;
 constexpr U marlinBlue=0x2487ed;
-bool bike(int kind){return kind==CivilBike||kind==PoliceBike;}\nbool machine(int kind){return kind==Dozer||kind==Excavator;}
+bool bike(int kind){return kind==CivilBike||kind==PoliceBike;}
+bool machine(int kind){return kind==Dozer||kind==Excavator;}
 constexpr uint64_t bit(int i){return uint64_t(1)<<i;}
 constexpr uint64_t allArms=(bit(Arms)-1);
 constexpr int responseTime[]={0,35,75,150,270,480,780};
