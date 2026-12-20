@@ -47,7 +47,7 @@ void openCounty(){
  auto &c=s.county;
  s.cars[0].color=marlinBlue;s.cars[0].type=Marlin;
  for(int i=2;i<s.count;i++){
-  auto &a=s.cars[i];if(a.traffic||a.stolen||a.owner>=0||occupied(i))continue;
+  auto &a=s.cars[i];if(a.traffic||a.stolen||a.owner>=0||occupied(i)||machine(a.type))continue;
   if(i==3||i%11==0){a.type=CivilBike;a.color=0xe48147;}
   if(i==6||i%17==0){a.type=PoliceBike;a.color=white;}
  }
