@@ -100,7 +100,7 @@ inline int earthDig(EarthState &e,V p,int radius=58,int amount=2,int limit=48){
  for(int x=-radius;x<=radius&&moved<limit;x+=EarthCellSize){
   if(x*x+y*y>radius*radius)continue;
   V q=p+V{double(x),double(y)};int s=baseSurface(q);
-  if(s==SurfaceHard||!land(q,8))continue;
+  if(s==SurfaceHard||!openAt(q,8))continue;
   auto c=earthCell(e,q,true);if(!c)continue;
   int take=min({amount,limit-moved,int(c->level)+12});
   if(take<=0)continue;
@@ -115,7 +115,7 @@ inline int earthFill(EarthState &e,V p,int volume,int radius=52){
  for(int x=-radius;x<=radius&&placed<volume;x+=EarthCellSize){
   if(x*x+y*y>radius*radius)continue;
   V q=p+V{double(x),double(y)};
-  if(baseSurface(q)==SurfaceHard||!land(q,8))continue;
+  if(baseSurface(q)==SurfaceHard||!openAt(q,8))continue;
   auto c=earthCell(e,q,true);if(!c)continue;
   int add=min({2,volume-placed,12-int(c->level)});
   if(add<=0)continue;
@@ -128,7 +128,7 @@ inline int earthDoze(EarthState &e,V edge,double angle){
  V side=dir(angle).left();int moved=0;
  for(int w=-64;w<=64;w+=32){
   V q=edge+side*w;int s=baseSurface(q);
-  if(s==SurfaceHard||!land(q,8))continue;
+  if(s==SurfaceHard||!openAt(q,8))continue;
   auto c=earthCell(e,q,true);if(!c)continue;
   if(c->level>-2){c->level--;moved++;}
   c->material=SurfaceDirt;c->compact=min(255,int(c->compact)+45);
