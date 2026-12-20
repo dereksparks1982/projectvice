@@ -12,7 +12,7 @@ void investigateCase(int id,double dt){
   return;
  }
  if(s.fight.heroes[id].dead>0)return;
- handleCall(id,dt);
+ handleCall(id,dt);spotHotCar(id);
  if(!d.stars){obstruction(id,dt);return;}
  bool was=d.visible;d.visible=false;
  if(d.delay>0){
@@ -20,7 +20,7 @@ void investigateCase(int id,double dt){
   // A passing patrol can find a reported suspect ahead of dispatch.
   for(int i=0;i<units;i++){
    auto &u=s.county.unit[i];
-   if(u.absent<=0&&u.who<0&&sight(u.pos(),h.p,245)&&samePlace(h.p,d.last,370)){
+   if(u.absent<=0&&u.who<0&&recognised(id,u.pos(),245)&&samePlace(h.p,d.last,370)){
     report(id,d.stars,h.p,i);break;
    }
   }
@@ -28,8 +28,8 @@ void investigateCase(int id,double dt){
  }
  assign(id);
  // Observe first, then move. Losing sight freezes the last confirmed point.
- for(auto &u:s.county.unit)if(u.who==id&&sight(u.pos(),h.p,wet()?225:340)){
-  d.visible=d.met=true;d.last=h.p;d.unseen=0;break;
+ for(auto &u:s.county.unit)if(u.who==id&&recognised(id,u.pos(),wet()?225:340)){
+  identify(id,h.car);d.visible=d.met=true;d.last=h.p;d.unseen=0;break;
  }
  if(!d.visible){
   d.unseen+=dt;d.yielded=false;
@@ -44,7 +44,7 @@ void investigateCase(int id,double dt){
  bool rolling=h.car>=0&&abs(s.cars[h.car].v)>8;
  for(int i=0;i<units;i++){
   auto &u=s.county.unit[i];if(u.who!=id)continue;
-  bool sees=sight(u.pos(),h.p,wet()?225:340);
+  bool sees=recognised(id,u.pos(),wet()?225:340);
   V aim=d.last;double range=(u.pos()-aim).len();
   if(range<closest){h.patrol=u.pos();closest=range;}
   bool store=goldsmith.covers(d.last);

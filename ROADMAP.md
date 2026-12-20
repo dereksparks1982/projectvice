@@ -1,6 +1,6 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.4](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.5](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
@@ -8,22 +8,54 @@ Give the player control immediately. Keep the direct overhead camera, original p
 
 ## What runs today
 
+[Spare Keys](docs/SPARE-KEYS.md) is the current playtest guide. The next priority is the editable world and persistent simulation. The campaign can wait.
+
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
-| Land and sea | Mainland section, ten other land areas, ten road spans, 12 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and flight |
+| Land and sea | Mainland section, ten other land areas, ten road spans, 12 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and full aviation |
 | Street life | Traffic takes turns and U-turns. 160 street characters include clerks, witnesses, armed locals and a few territorial aggressors. | Factions, ownership changes, schedules, police reacting to civilian offences |
 | Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. | More interiors, witnesses who remember descriptions, crew jobs, businesses |
-| Law | 14 road patrols, reports, dispatch, stops, surrender, six stars, searches, booking and release | Wider routing tests, distinct agencies, marine and air response |
+| Law | 14 patrols, calls, stops, six stars, searches, release, police plate alerts and unseen vehicle swaps | Wider routing tests, distinct agencies, marine and air response |
 | Protagonists | Ray starts undercover. Kit has his own money, car and gear. Switch with Tab. Focus, rage, four outfits, badge exposure, savings, boot storage and 44 equipment slots are available. | Cover identities, a shared ride, companion orders, betrayal and consequences |
-| Social life | Last Frame, bowling, Jo's favour, fares, deliveries, a payphone mystery and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
+| Social life | Five-stop off-duty routines, lookout invitations, persistent trust, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
 | Sound | Local English speech bank, captions, nearby conversations, stereo attenuation and dispatch | More voices, conditional dialogue, CB, scanner and original broadcasts |
-| Platform | Native C++20 and SDL2 on Linux x86-64. VICE004 reads the three previous slot versions. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
+| Garage | Free apartment panel and eight spaces each, 15 road models, tyre leaks, legal sales, registration, key press, tow-yard front | Larger streamed fleet, auction houses, detailed garages and impound |
+| Editing and flight | F12 overlay, 13 brushes, undo, redo, teleport, god mode, master keys, three aircraft, four pads | Full world editing, vehicle spawners, continuous flight and air traffic |
+| Platform | Native C++20 and SDL2 on Linux x86-64. VICE005 imports VICE001 through VICE004. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
 
 The [field guide](docs/UNDERCOVER.md) describes actual controls. The sections below are work in order of priority. They are proposals without release dates.
 
+## Next build sequence
+
+| Working title | Scope | Demonstration |
+| --- | --- | --- |
+| The Architect | Extract hard-coded geography, spawns and roads from C++. Stream local districts. Extend F12 with a searchable thumbnail catalogue and editable properties. | Reopen a world, select a petrol station, change the owner and test it immediately. |
+| Sunshine State | New southern peninsula and curved Keys chain, retaining the old town as a test map. Import a scaled tracing image and trace shorelines, bridges and canals. | Drive both directions and sail through a hand-drawn channel. |
+| Gone by Morning | Expand the persistent fleet, original model years, options, used lots, private sellers, auctions, papers, garage extensions and a collector market. | Spot the same rare convertible with the same driver days later. No duplicate spawn after taking it. |
+| Rubber and Steel | Add traction by axle, suspension, cooling, wheel damage, towable loads and custom parts. Develop rider lean, passengers, helmets and falls. | Follow a damaged NPC to the shoulder, tow the vehicle and recover its contents after repair. |
+| Air and Sea | Continuous flight, weather, altitude, ownership, air traffic, rescue and coast patrol. | Fly between the mainland and Kestrel while traffic and both men continue to live in the world. |
+| Organised Crime | Front businesses, crew territory and police agencies. | A crew loses an island after losing its boats, trade and local allies. |
+| After Dark | Golf, optional outings, richer contact preferences, dates, clubs and walkable apartments. | A declined job returns later. Time away leaves earned relationships unchanged. |
+
+### Editor contract
+
+Keep placement separate from temporary GM actions. A draft can be previewed, discarded, promoted or rolled back. Add an object inspector, rotation, duplication, rectangles, terrain brushes, reusable building templates, floors, doors, linked tills, population spawners, patrol zones, traffic arrows and conditional events. A placed functional object supplies its own defaults. Generate lanes and test routes when a road changes. Offer independent switches for editing, powers, collision overlays, command console and NPC control. Keep them removable from public packages.
+
+### Vehicle contract
+
+Use a persistent identity beyond the current 160-slot active fleet. Store model, year, trim, motor, mileage, paint, driver, papers, tyre state, contents and ownership history. Add dated newspaper ads, factory options, salvaged wrecks, estate sales and one-off vehicles. A player can find a favourite before unlocking a business. Retain the free starter apartments and car storage.
+
+The long-term catalogue target is **328 original vehicles**, including 258 cars, trucks, emergency and military models, 25 motorcycles, 25 boats and 20 aircraft. Test weighted distribution across wealthy streets, working neighbourhoods, the ports, beach, farm belt and airfield. Allow visitors and unexpected finds. Never bias traffic towards the active player's model. Provide GM tools to inspect the weighting and count repeats by district.
+
+A closed garage protects a vehicle, never duplicates it and never silently overwrites a full slot. Active and inactive protagonists each retain their own fleet. An unattended character can earn money but must never spend it. Explicit spending requires the player to be present. Declining, ignoring or missing an outing carries no penalty. Good and bad impressions persist until an action changes them.
+
+### Engineering candidates
+
+The current build uses the existing C++20 renderer and SDL2. No new dependencies were bundled. Evaluate [Dear ImGui](https://github.com/ocornut/imgui) for editor panels, [Clipper2](https://github.com/AngusJohnson/Clipper2) and [Earcut](https://github.com/mapbox/earcut.hpp) for coast and road geometry, [Box2D](https://github.com/erincatto/box2d) for collision and trailers, [EnTT](https://github.com/skypjack/entt) for regional entity storage and [BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) for authored routines. Benchmark each against the native version before deciding. Compare traffic scenarios with [SUMO](https://github.com/eclipse-sumo/sumo) and flight handling with [JSBSim](https://github.com/JSBSim-Team/jsbsim) as external references.
+
 ## 1. Extend the Keys and make the pursuit survive the drive
 
-Build the longer southern road first. Target **15–25 minutes at normal traffic speed** from the mainland to the far port, with frequent places to pull off. Keep the existing district centres as anchors for old saves. Measure an ordinary drive, a clean fast run and a bridge closure before settling the scale. Avoid making the existing cars slower to hit the target.
+Build the longer southern road first. Target **40–60 minutes at normal traffic speed** from the northern mainland to the far port, with frequent places to pull off. Keep the existing district centres as anchors for old saves. Measure an ordinary drive, a clean fast run and a bridge closure before settling the scale. Avoid making the existing cars slower to hit the target.
 
 | Segment | Initial length budget in world units | Reason to stop |
 | --- | ---: | --- |
@@ -75,7 +107,7 @@ Add lock-ups, chop shops, garages, safehouses, a bank job, hireable crew, busine
 
 ## 5. Open the water, the air and emergency services
 
-Start with swimming, a way back aboard, boat fuel, damage, marinas, diving, salvage, fishing and a working ferry. Then add a flyable utility helicopter, fuel, landings and rescue. Place pads at hospitals, Kestrel, patrol headquarters, a resort, a yacht and one outlying industrial platform. Test rotor clearance, marked roofs and off-screen aircraft storage. Kestrel currently has passing aircraft and scenery.
+Expand the three-aircraft travel prototype. Start with swimming, a way back aboard, boat fuel, damage, marinas, diving, salvage, fishing and a working ferry. Then add a flyable utility helicopter, fuel, landings and rescue. Place pads at hospitals, Kestrel, patrol headquarters, a resort, a yacht and one outlying industrial platform. Test rotor clearance, marked roofs and off-screen aircraft storage. Kestrel currently has a pad, passing aircraft and scenery.
 
 Deepen combat with injury locations, an optional stylised dismemberment setting, close-range shotgun effects, chainsaw reactions, cover, glass, tyres, engines, vehicle fires, destructible street fixtures and secondary collisions. Dispatch ambulance, fire, tow and coroner crews. Add animal encounters and different reactions to storms. Keep healing available through clinics, cabinets and fallen fruit.
 

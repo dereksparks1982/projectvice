@@ -77,6 +77,10 @@ void mapScreen(Game &g){
  if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){
   for(int k:{-1,1}){b(q.x-9,q.y+k*9,19,2,gold);b(q.x+k*9,q.y-9,2,19,gold);}
  }}
+ if(s.motors.accepted){V q=m.point(s.motors.meet);if(m.inside(q,14)){disk(q.x,q.y,13,gold);disk(q.x,q.y,10,deep);}}
+ mark(g.homeBay(),"P",gold,2);
+ for(auto a:pads)mark(a,"H",mint);
+ for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
  for(int i:{1-s.active,s.active}){
   auto q=m.point(s.h[i].p);
   if(m.inside(q,7)){disk(q.x,q.y,7,ink);disk(q.x,q.y,5,colors[i]);}
@@ -98,7 +102,7 @@ void mapScreen(Game &g){
  }
  if(!g.bag().diamonds&&!s.coast.stage)txt("J  MERCER JEWELS",x,370,2,gold,-1);
  txt("WHEEL  ZOOM "+to_string(1<<g.mapScale)+"X",x,418,2,mint,-1);
- txt("M  RETURN",x,456,2,cream,-1);
+ txt("P HOME  H PAD  M BACK",x,456,2,cream,-1);
  txt("CLICK  PIN     RIGHT CLICK  CLEAR     H  NEAREST GAS     GOLD  TARGET",35,505,2,cream,-1);
  cursor(g);
 }

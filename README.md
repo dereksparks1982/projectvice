@@ -2,7 +2,18 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
-## v0.0.4 • Plain Clothes
+## v0.0.5 • Spare Keys
+
+**Got a car you want to keep?** Slow to a stop, lose any heat and press **U → G**. Both men have a free apartment and eight garage spaces each from the first minute. Stolen vehicles can be stored before registration. **U → H** pins home. Walk up to the marked parking bay, press **U**, then **1–8** to bring out the exact vehicle. Use **F5** to save your run.
+
+- **K** opens the Motor Exchange for purchases, sales, registration, contacts and flights.
+- **P → 4** checks on your partner. **J** joins a lookout invitation while it is on screen. **N** passes. No relationship upkeep.
+- **O** previews a nightlife visit at Palm Court or the Blue Room. Spending is opt-in.
+- **F12** opens the first world builder. Edit a separate layer with 13 brushes, including functional car lots, chop shops and helipads.
+
+See [Spare Keys](docs/SPARE-KEYS.md) for the garage rules, three aircraft, pressure loss, police recognition, partner activities, map tools and current limitations.
+
+### Plain Clothes
 
 It's 1976. Ray sells used cars. At least, that's what he tells people. On a new game he starts outside Last Frame with a blue Marlin, his service pistol and a police baton. **Tab** switches to Kit, who has his own money, car, revolver and bat.
 
@@ -48,7 +59,7 @@ Keep `lib/` and `voices.pvs` alongside the executable. The game runs offline aft
 
 Ray starts at Bayfront by a blue Marlin. Press **E** to enter. Press **F** to offer a lift while the man in blue is still there, then hold **W** east and follow the yellow truck. Or just watch. If you miss it, use Esc, N, Enter to start over. An unattended encounter resolves on its own.
 
-**Tab** switches to Kit at East Quay. Both people have separate wallets, locations, jobs, friendships and heat in one city. The inactive character can walk a short shift and earn money on a neighborhood sidewalk. Someone left parked stays in the car. Use the brick phone's fourth key to check on them.
+**Tab** switches to Kit at East Quay. Both people have separate wallets, locations, jobs, friendships and heat in one city. The inactive character can walk a five-stop local routine, earn wages and invite you to scout a location. Someone left parked stays in the car. Use the brick phone's fourth key to check on them.
 
 **Try a trip** from Bayfront to East Quay. P then 1 accepts a delivery. Follow the main east-west road across both bridges. The yellow readout is a compass and approximate straight-line distance. A curb-side fare appears at a random stop. Check the map for the location, then approach in an available car and press F. Listen for a different kind of call on Pearl Key.
 
@@ -85,6 +96,8 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | P, then 6 / 7 / 8 | Recover personal car / deposit / withdraw up to $100 |
 | H / B / T | Nearest gas or emergency reserve / repair at a pump for $35 / County Run |
 | M / Esc | Map / pause, close panel or resume |
+| U / K / O | Apartment and garage / vehicle desk / optional visit |
+| F12 | Open world builder |
 | F5 / F9 | Save / reload the single slot |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |
@@ -93,11 +106,11 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 
 ### Save and rollback
 
-The game stores one local playtest slot at `$XDG_DATA_HOME/projectvice/slot01.pv` or `~/.local/share/projectvice/slot01.pv`. It resumes at startup. The game reads v0.0.1, v0.0.2 and v0.0.3 slots. When it first loads an older slot at startup it keeps a copy named `slot01.pv.pre004` alongside it. The next save uses VICE004. Older programs cannot read it. Keep the backup if you want to return to the previous GitHub build at `368bd0c`. An unreadable slot stops startup so it won't be silently overwritten.
+The game stores one local playtest slot at `$XDG_DATA_HOME/projectvice/slot01.pv` or `~/.local/share/projectvice/slot01.pv`. It resumes at startup. The game reads v0.0.1 through v0.0.4 slots. When it first loads an older slot at startup it keeps a copy named `slot01.pv.pre005` alongside it. The next save uses VICE005. Older programs cannot read it. Keep the backup if you want to return to the previous GitHub build at `d98c3b6`. An unreadable slot stops startup so it won't be silently overwritten.
 
 ### Playtest limits
 
-Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. Police use simplified routes and can overlap other traffic. All six levels currently use road units. Outfits change appearance. Badge exposure is recorded for later story use. Speech covers selected lines. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. More interiors, a campaign, flyable aircraft, a radio soundtrack and multiplayer are still future work.
+Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. Police use simplified routes and can overlap other traffic. All six levels currently use road units. Outfits change appearance. Badge exposure is recorded for later story use. Speech covers selected lines. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. More interiors, a campaign, full air traffic, a radio soundtrack and multiplayer are still future work.
 
 ### Developer checks
 

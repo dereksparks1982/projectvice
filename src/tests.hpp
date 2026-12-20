@@ -20,6 +20,12 @@ int tests(bool images){
   g.init();g.report(0,6,g.me().p);g.file().delay=0;g.update({},step);capture(g,"search");
   g.init();g.cabinet(1);capture(g,"boot");
   g.init();g.me().p=g.s.cars[3].p;g.camera=g.focus();g.enter();capture(g,"bike");
+  g.init();g.me().p=g.homeBay();g.camera=g.focus();action(g,'u');capture(g,"home");
+  g.init();g.startEdit();g.brush=Flower;capture(g,"editor");
+  g.init();g.desk();capture(g,"desk");
+  g.init();g.enter();g.puncture(0,17,-14);g.rubberTick(15);capture(g,"rubber");
+  g.init();g.me().p=pads[0];g.desk();g.trade('5');g.fly({},step);capture(g,"scout");
+  g.init();g.me().p=routines[0][4].p;action(g,'o');capture(g,"visit");
   return 0;
  }
  int count=0,failed=0;
@@ -121,5 +127,6 @@ int tests(bool images){
  }
  #include "region_tests.inc"
  #include "county_tests.inc"
+ #include "exchange_tests.inc"
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

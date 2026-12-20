@@ -43,9 +43,23 @@ template<class Legacy> bool migrate(ifstream &f,State &out,int version,U sum){
  for(auto &hero:b.h)if(hero.car<0&&goldsmith.covers(hero.p,10)&&!openAt(hero.p)){
   for(int x=642;x<820;x+=16)if(g.walk({double(x),850})){hero.p={double(x),850};break;}
  }
- g.openCounty(true);out=b;return true;
+ g.openCounty(true);g.seedCars();out=b;return true;
 }
 bool validCounty(const State &s){
+ bool parked[fleet]{};
+ for(auto &d:s.motors.driver)for(int slot:d.bays)if(slot){
+  if(slot<1||slot>s.count||slot>fleet)return false;
+  int i=slot-1;
+  if(parked[i]||s.h[0].car==i||s.h[1].car==i||
+     s.cars[i].traffic||s.cars[i].p.x>=0)return false;
+  parked[i]=true;
+ }
+ if(s.motors.inviting< -1||s.motors.inviting>1)return false;
+ for(auto &t:s.motors.title){
+  if(t.model<0||t.model>=int(size(rangeBook)))return false;
+  for(auto &v:t.tyre)if(!(v.psi>=0&&v.psi<=32&&v.loss>=0&&v.loss<=6))return false;
+ }
+ for(auto d:s.motors.driver)if(d.callerCar< -1||d.callerCar>=s.count||d.known< -1||d.known>=s.count||d.garage<0||d.garage>=s.count)return false;
  for(auto &u:s.county.unit)if(u.who< -1||u.who>1||u.trait<0||u.trait>=6)return false;
  for(int id:{0,1}){
   auto &d=s.county.file[id];auto &k=s.county.kit[id];

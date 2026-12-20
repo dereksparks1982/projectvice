@@ -1,3 +1,13 @@
+# v0.0.5 — Spare Keys
+
+- Start with two furnished apartment panels and eight free garage spaces per protagonist. Retrieve the exact stored vehicle, including its ownership, fuel, damage, tyres and outstanding police interest.
+- Added a 15-entry road catalogue with five bike types, regional weighting, classified listings, purchases, a tow-yard front, illicit registrations, chop sales and an earned key press.
+- Added pressure and leaks per tyre, an on-road pressure display, steering pull, repairs and slower traffic on damaged tyres.
+- Added timed plate alerts and police recognition when changing cars or getting out of sight.
+- Added two local off-duty routines, optional lookout invitations, persistent trust and two optional nightlife contacts. Unattended activities never charge a wallet.
+- Added three arcade aircraft, four built-in pads and an F12 world overlay editor with 13 brushes and GM toggles.
+- VICE005 imports VICE001–004. See [the guide](docs/SPARE-KEYS.md) for exact controls and limits.
+
 # v0.0.4 — Plain Clothes
 
 - Walk over dropped cash to pocket it. Press F on foot to take a weapon and a spare magazine. Money and weapons can be collected separately. Vehicles collect neither.

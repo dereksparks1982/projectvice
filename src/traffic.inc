@@ -48,7 +48,7 @@ void trafficTick(int i,double dt){
   }
   startArc(i,false);
  }
- double speed=a.v*(s.fight.body[i].flat?.48:1.);
+ double speed=a.v*grip(i);
  double ang=a.a,t=r.t;
  V q;
  if(r.length){

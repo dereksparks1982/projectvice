@@ -40,6 +40,8 @@ string clockstr(double t){
 string regionalHint(Game&);
 string activityText(Game &g){
  auto &p=g.me();auto &s=g.s;
+ if(g.atHome())return "U  HOME GARAGE";
+ if(g.nightOut())return "O  NIGHTLIFE";
  auto hint=regionalHint(g);if(!hint.empty())return hint;
  if(g.atBoot())return "E CAR   L BOOT   C OUTFIT";
  if(p.car<0&&!g.scripted()){
@@ -81,12 +83,12 @@ void phone(Game &g){
 }
 void help(Game&g){
  b(105,33,750,474,ink);b(105,33,9,474,pink);
- txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.4",810,79,2,pink,1);
+ txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.5",810,79,2,pink,1);
  txt("PEN CITY   /   1976",145,127,2,mint,-1);
  const string lines[][2]={{"WASD / ARROWS","WALK OR DRIVE"},{"SHIFT / SPACE","RUN / BRAKE"},{"E / F","CAR / INTERACT"},{"TAB","SWITCH RAY AND KIT"},{"P / M","BRICK PHONE / MAP"},{"F5 / F9","SAVE / LOAD"},{"F11 / V","FULLSCREEN / AUDIO "+string(g.muted?"OFF":"ON")},{"R","RETURN TO HOME ON FOOT"}};
  int y=158;for(auto &v:lines){txt(v[0],145,y,2,gold,-1);txt(v[1],413,y,2,cream,-1);y+=27;}
  txt("MOUSE  ATTACK / ALT    WHEEL OR Q  WEAPONS",145,392,2,mint,-1);
- txt("Z FOCUS   J RAGE   Y VOICES   X SURRENDER   L BOOT",145,417,2,gold,-1);
+ txt("Z FOCUS J RAGE X YIELD L BOOT K CARS U HOME F12 GM",145,417,2,gold,-1);
  b(143,435,674,2,road);txt("ESC  RESUME",145,470,2,mint,-1);txt("N  NEW GAME",474,470,2,gold);txt("Q  SAVE AND QUIT",812,470,2,cream,1);
 }
 void bowling(Game &g){
@@ -105,14 +107,15 @@ void bowling(Game &g){
  }
 }
 #include "police_ui.hpp"
+#include "builder_ui.hpp"
 void draw(Game &g){
  auto &s=g.s;auto &p=g.me();double t=s.time;
  double night=clamp((sin((t*1.5+1110)/1440*PI*2+PI/2)+.08)*1.8,0.,1.);
  scenery(g.camera,t,night);
  regionalArt(g,night);
- countyArt(g,night);
+ countyArt(g,night);cityLayer(g,t);
  streets(g);
- for(int n=0;n<s.count;n++){vehicle(s.cars[n],false,night>.5);damageArt(g,n);}
+ for(int n=0;n<s.count;n++){vehicle(s.cars[n],false,night>.5);trimArt(g,n);damageArt(g,n);}
  if(s.tow){
   V q=g.towPos();vehicle({q-V{86,0},0,0,red},false,night>.5);vehicle({q,0,0,gold,3},int(t*5)%2,night>.5);}
  if(s.tow==1||s.tow==3){
@@ -122,6 +125,7 @@ void draw(Game &g){
  if(s.fare>=0&&s.guest==-1)person(targets[s.fare],gold,PI/2,t*4,2);
  for(int i:{1-s.active,s.active}){
   auto &h=s.h[i];
+  if(i==s.active&&g.flight.kind)continue;
   if((h.car<0&&s.coast.trip[i].boat<0)||(h.car>=0&&bike(s.cars[h.car].type)))
    person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
   carried(g,i);
@@ -140,7 +144,14 @@ void draw(Game &g){
  else if(s.tow==1&&visible(g.runner(),0))label(g.elapsed()<4?"MY BROTHER'S IN THERE!":"GIVE ME A LIFT?",g.runner()+V{0,97});
  else if(s.tow==3&&visible(g.runner(),0)&&g.elapsed()<34)label("I WAS ON LANE SIX!",g.runner()+V{0,97});
  else if(s.fare>=0&&s.guest==-1&&visible(targets[s.fare],0))label("TAXI!",targets[s.fare]);
- origin();if(g.mouse.zoom)zoomView();
+ if(g.flight.kind){
+  aircraft(g);origin();meter("W S SPEED   A D TURN   SPACE BRAKE   M MAP   E LAND",145,488,665,mint);
+  meter(g.flight.kind==3?"TWIN PROP   /   LAND NEAR PAD":"ROTOR   /   LAND ON CLEAR GROUND",255,24,455,gold);
+  if(g.view==3)mapScreen(g);
+  return;
+ }
+ origin();if(g.view==8){builderPanel(g);return;}
+ if(g.mouse.zoom)zoomView();
  climate(g);
  b(18,18,215,60,ink);b(18,18,6,60,colors[s.active]);txt(names[s.active],37,37,3,colors[s.active],-1,true);txt(region(p.p),37,63,2,cream,-1);
  for(int j=0;j<3;j++)b(185-6*j,29+8*j,31,5,j==0?pink:j==1?gold:mint);
@@ -151,7 +162,14 @@ void draw(Game &g){
  combatHud(g);
  if(g.ttl>0)meter(g.info,468-width(g.info)/2,395,width(g.info)+24,gold);
  auto hint=activityText(g);meter(hint,18,492,width(hint)+24,colors[s.active]);meter("Q ARMS   TAB SWAP   P PHONE   M MAP   ESC",418,492,524,cream);
- policeHud(g);
+ policeHud(g);roadHud(g);
+ if(g.view==11){shade();apartment(g);return;}
+ if(g.view==9){shade();motorPanel(g);return;}
+ if(g.view==10){shade();box(130,155,700,230,ink,deep);
+  txt(g.club()?"THE BLUE ROOM":"PALM COURT   /   EVENING COMPANY",480,205,3,mint);
+  txt(g.club()?"MEET LEN   /   COVER AND A DRINK   $15":"MEET VERA   /   PRIVATE VISIT   $40",480,259,2,cream);
+  txt("1  PAY AND VISIT    ESC  LEAVE",480,326,2,gold);return;}
+ if(g.visit>0){shade(235);txt(g.visitName,480,255,3,pink);txt("LATER THAT NIGHT",480,298,2,cream);return;}
  if(!g.view&&g.belt().dead<=0&&g.file().busted<=0)cursor(g);
  if(g.view){shade(150);if(g.view==6)arsenalPanel(g);if(g.view==7)storePanel(g);if(g.view==1)help(g);if(g.view==2)phone(g);if(g.view==3)mapScreen(g);if(g.view==4)bowling(g);
   if(g.view==5){

@@ -25,7 +25,7 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
 bool save(const Game &g,string path){
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
  ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s);
- f.write("VICE004",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ f.write("VICE005",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
@@ -38,9 +38,15 @@ bool loadSave(Game &g,string path){
  }else if(!memcmp(version,"VICE003",8)){
   if(!migrate<RoadState>(f,s,3,sum))return false;
  }else{
-  if(memcmp(version,"VICE004",8))return false;
+  if(!memcmp(version,"VICE004",8)){
+   constexpr size_t n=offsetof(State,motors);
+   f.read(reinterpret_cast<char*>(&s),n);if(!f||fingerprint(s,n)!=sum||s.count!=g.s.count)return false;
+   Game old;old.s=s;old.seedCars();s=old.s;
+  }else{
+  if(memcmp(version,"VICE005",8))return false;
   f.read(reinterpret_cast<char*>(&s),sizeof s);
   if(!f||fingerprint(s)!=sum)return false;
+  }
  }
  if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
  for(int id=0;id<2;id++){
@@ -54,7 +60,7 @@ bool loadSave(Game &g,string path){
  for(auto &a:s.fight.heroes)if(a.weapon<0||a.weapon>=Arms||a.hp<0||a.hp>100)return false;
  if(s.fight.nextDrop<0||s.fight.nextFx<0)return false;
  for(auto &d:s.fight.drops)if(d.item<0||d.item>=Arms)return false;
- g.mouse.cancel();g.s=s;g.rack=g.power=0;g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
+ g.mouse.cancel();g.s=s;g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
 }
 #include "audio.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
@@ -86,6 +92,12 @@ void sound(void*,uint8_t* data,int n){
  }
 }
 void action(Game&g,int key){
+ if(g.visit>0)return;
+ if(g.view==11){g.homeAction(key);return;}
+ if(g.view==10){if(key=='1')g.spendNight();else if(key==27)g.view=0;return;}
+ if(g.flight.kind){if(key=='e')g.landFlight();if(key=='m')g.view=g.view?0:3;return;}
+ if(g.view==8){g.editKey(key);return;}
+ if(g.view==9){g.trade(key);return;}
  if(key==27||key=='e'||key=='m'||key=='p'||key=='g'||key=='f')g.mouse.cancel();
  if(key==27){g.rack=0;g.view=g.view?0:1;return;}
  if(g.view==1&&key=='n'){g.view=5;return;}
@@ -101,6 +113,7 @@ void action(Game&g,int key){
  if((g.belt().dead>0||g.file().busted>0)&&g.view==0)return;
  if(g.view==6){if(key=='q'||key==13)g.wheel();return;}
  if(key=='v'){g.muted=!g.muted;g.note(g.muted?"SOUND OFF":"SOUND ON");return;}
+ if(!g.view&&g.s.motors.inviting>=0&&(key=='j'||key=='n')&&(!g.s.motors.accepted||key=='n')){g.invitation(key=='j'?'y':key);return;}
  if(key=='y'){g.quietVoices=!g.quietVoices;g.note(g.quietVoices?"VOICES OFF":"VOICES ON");return;}
  if(g.view==4){if(key==' ')g.activity();return;}
  if(key=='m'){g.view=g.view==3?0:3;return;}
@@ -130,6 +143,10 @@ void action(Game&g,int key){
  if(g.view!=0)return;
  if(g.file().yielded)return;
  if(key>='1'&&key<='5'){g.answerCop(key);return;}
+ if(key=='o'&&g.nightOut()){g.mouse.cancel();g.view=10;return;}
+ if(key=='u'){g.mouse.cancel();g.view=11;return;}
+ if(key=='k')g.desk();
+ if(key==1073741893)g.startEdit();
  if(key=='x')g.giveUp();
  if(key=='l')g.cabinet(1);
  if(key=='c')g.wardrobe();
@@ -151,6 +168,12 @@ void capture(Game&g,string name){
  draw(g);ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
 }
 void pointerEvent(Game&g,const Event& ev){
+ if(g.visit>0||g.flight.kind||g.view==9)return;
+ if(g.view==8){
+  if(ev.type==0x401){int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};g.paint((ev.scan&255)==3);}
+  if(ev.type==0x403)g.brush=(g.brush+(ev.key<0?1:ToolsCount-1))%ToolsCount;
+  return;
+ }
  if(ev.type==0x403){
   int n=clamp<int>(ev.key,-Arms,Arms);
   if(ev.tail[0])n=-n;
@@ -170,7 +193,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.4",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.5",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -182,6 +205,7 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
+ if(!smoke&&!world.read(pathName()+".world")){cerr<<"Invalid world layer. Editing disabled."<<endl;world.path.clear();}
  if(!smoke&&fs::exists(pathName())){
   if(!loadSave(g,pathName())){
    cerr<<"Could not read "<<pathName()<<". Save left intact."<<endl;
@@ -189,8 +213,8 @@ int run(bool smoke){
    SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 6;
   }
   ifstream slot(pathName(),ios::binary);char version[8]{};slot.read(version,8);
-  if(memcmp(version,"VICE004",8)){
-   error_code ec;fs::copy_file(pathName(),pathName()+".pre004",fs::copy_options::skip_existing,ec);
+  if(memcmp(version,"VICE005",8)){
+   error_code ec;fs::copy_file(pathName(),pathName()+".pre005",fs::copy_options::skip_existing,ec);
    if(ec){cerr<<"Unable to back up older slot"<<endl;return 6;}
   }
   g.note("WELCOME BACK   /   "+names[g.s.active],2);
@@ -216,10 +240,11 @@ int run(bool smoke){
   Event ev{};
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
-   if(ev.type==0x200&&ev.state==13&&!smoke){g.view=1;g.mouse.cancel();}
+   if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
    if(ev.type>=0x400&&ev.type<=0x403){pointerEvent(g,ev);continue;}
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
+   if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;
    if(ev.scan==62&&!smoke){g.mouse.cancel();g.note(save(g,pathName())?"GAME SAVED":"SAVE FAILED");g.view=0;continue;}
    if(ev.scan==66&&!smoke){g.note(loadSave(g,pathName())?"GAME LOADED":"NO VALID SAVE");g.view=0;continue;}
    if(g.view==1&&ev.key=='q'){loop=false;break;}
@@ -245,6 +270,7 @@ int run(bool smoke){
   if(smoke){if(++frames>=120)loop=false;}
   else this_thread::sleep_until(t+microseconds(16000));
  }
+ if(g.flight.kind)g.me().p=g.flight.origin;
  if(!smoke&&!save(g,pathName())){cerr<<"Cannot save to "<<pathName()<<endl;result=6;}
  if(audio)SDL_CloseAudio();
  SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
@@ -254,7 +280,7 @@ int run(bool smoke){
 int main(int argc,char**argv){
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.4"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.5"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}

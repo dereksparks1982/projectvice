@@ -4,9 +4,11 @@ void newLocal(int i){
  if(i>=crowd-pumps){
   s.fight.people[i].p=stations[i-(crowd-pumps)].till();
   person.gun=roll(4)==0?Snub:0;
- }else if(i>=50&&i%13==0)person.gun=Pistol;
+ }else if(i==48||i==49)person.gun=0;
+ else if(i>=50&&i%13==0)person.gun=Pistol;
 }
 V haunt(int i){
+ if(i==48||i==49)return routines[i-48][4].p+V{24,0};
  return i>=crowd-pumps?stations[i-(crowd-pumps)].till():pedestrianPos(i,s.time);
 }
 void agitate(int i,int who,bool direct){

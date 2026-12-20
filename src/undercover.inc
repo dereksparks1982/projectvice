@@ -108,12 +108,13 @@ void bank(bool deposit){
 void recoverCar(){
  view=0;
  int id=s.active;auto &a=s.cars[id];
+ if(bayFor(id)>=0){trip().pin=homeBay();note("IN YOUR GARAGE   /   U AT HOME");return;}
  if(occupied(id)||file().stars||afloat()||!inland(me().p)){note("NEED A CLEAR KERB AND NO HEAT");return;}
  for(int j=0;j<24;j++){
   V q=me().p+dir(j*PI/12)*105;
   if(!space(q,id,0)||samePlace(q,other().p,65))continue;
   a.p=q;a.a=a.v=0;
-  if(!s.fight.body[id].hp){s.fight.body[id]=Metal{};s.coast.fuel[id]=35;}
+  if(!s.fight.body[id].hp){s.fight.body[id]=Metal{};for(auto &t:s.motors.title[id].tyre)t={};s.coast.fuel[id]=35;}
   note("MOTOR POOL   /   YOUR CAR IS HERE");return;
  }
  note("NO SPACE   /   TRY THE NEXT CORNER");

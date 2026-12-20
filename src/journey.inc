@@ -82,9 +82,10 @@ void repair(){
  if(me().car<0||station()<0)return;
  auto &body=s.fight.body[me().car];
  if(abs(car().v)>12){note("STOP AT THE PUMP FIRST");return;}
- if(body.hp==145&&!body.flat&&!body.glass){note("NO REPAIRS NEEDED");return;}
+ if(body.hp==145&&grip(me().car)==1&&!body.flat&&!body.glass){note("NO REPAIRS NEEDED");return;}
  if(body.hp<=0||body.burn>0){note("GET CLEAR OF THE FIRE");return;}
  if(me().money<35){note("REPAIR COSTS $35");return;}
+ for(auto &tyre:s.motors.title[me().car].tyre)tyre={};
  body={};me().money-=35;note("REPAIRED   /   -$35");tone=3;
 }
 int fuelPrice(){return int(ceil(max(0.,100.-s.coast.fuel[me().car])/5));}

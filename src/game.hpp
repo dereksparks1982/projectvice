@@ -3,6 +3,7 @@
 #include "region.hpp"
 #include "dispatch.hpp"
 #include "dialogue.hpp"
+#include "motors.hpp"
 struct Car {
  V p;
  double a=0,v=0;
@@ -40,6 +41,7 @@ template<int vehicles,int citizens,int slots=Arms> struct PlayData {
  CombatData<vehicles,citizens,slots> fight;
  RegionState coast;
  County county;
+ MotorPool motors;
 };
 using State=PlayData<fleet,crowd>;
 using OldState=PlayData<64,50,43>;
@@ -82,6 +84,9 @@ struct Game {
   return p-V{0,78*f};
  }
  V booth(){return {3964,1042};}
+ #include "home.inc"
+ #include "builder.inc"
+ #include "garage.inc"
  #include "combat.inc"
  #include "traffic.inc"
  #include "journey.inc"
@@ -109,7 +114,7 @@ struct Game {
   }
   camera=focus();s.tow=1;for(int i=0;i<50;i++)s.fight.people[i].p=pedestrianPos(i,0);
   populate();
-  openCounty(false);
+  openCounty(false);seedCars();
  }
  bool occupied(int id){return s.h[0].car==id||s.h[1].car==id;}
  bool space(V q,int id,double ang){
@@ -149,20 +154,23 @@ struct Game {
    auto &a=car();if(abs(a.v)>42){note("BRAKE FIRST   /   SPACE");return;}
    for(int j:{1,-1,2,0})for(int t:{34,48,64}){
     V q=a.p+dir(a.a+j*PI/2)*t;
-    if(walk(q)&&clear(a.p,q)){p.p=q;p.car=-1;a.v=0;tone=2;return;}
+    if(walk(q)&&clear(a.p,q)){p.p=q;p.car=-1;a.v=0;tone=2;observeSwap(s.active);return;}
    }
    note("DOOR BLOCKED");return;
   }
   int id=nearest();if(id<0){note("NO CAR IN REACH",1);return;}
   Car &a=s.cars[id];
+  if(a.owner<0&&!a.stolen&&lockedCar(id)){note("NEED KEY PRESS   /   K VEHICLE DESK");return;}
+  p.car=id;
   if(a.owner<0&&!a.stolen){
    a.stolen=true;
    note("STOLEN RIDE",2);crime(s.active,1,240);
   }else tone=2;
-  p.car=id;a.traffic=0;a.v=0;p.p=a.p;p.a=a.a;
+  a.traffic=0;a.v=0;p.p=a.p;p.a=a.a;observeSwap(s.active);
  }
  void switchTo(){
   mouse.cancel();cancelHold();power=0;
+  if(s.motors.inviting>=0)endInvite();
   if(afloat())boat().v=0;
   if(me().car>=0)car().v=0;
   me().idle=0;s.active=1-s.active;camera=focus();
@@ -179,9 +187,11 @@ struct Game {
   else if(c.y)a.v-=c.y*(a.v*c.y>0?285:motorcycle?196:155)*dt;
   else a.v*=pow(.47,dt);
   if(s.fight.body[p.car].hp==0){a.v=0;return;}
-  a.v=clamp(a.v,-113.,s.fight.body[p.car].flat?95.:motorcycle?322.:293.);if(abs(a.v)<.35)a.v=0;
+  a.v=clamp(a.v,-113.,model(p.car).top*grip(p.car));if(abs(a.v)<.35)a.v=0;
   double rot=dt*c.x*(a.v<0?-1:1)*(c.fast?3.6:motorcycle?3.1:2.4)*(power==1?1.27:1.)*clamp(speed/32.,.38,1.);
-  double an=a.a+rot;
+  auto &t=s.motors.title[p.car].tyre;
+  double pull=motorcycle?0:((t[0].psi-t[1].psi)*2+t[2].psi-t[3].psi)/225.;
+  double an=a.a+rot*(.6+.4*grip(p.car))+dt*pull*clamp(a.v/90.,-1.,1.);
   if(space(a.p,p.car,an))a.a=an;
   V q=a.p+dir(a.a)*(a.v*dt);
   // Ease straight starts off the curb into the outbound lane.
@@ -260,43 +270,20 @@ struct Game {
    else note("JO   /   CURB IS BLOCKED");
   }view=0;
  }
- string occupation(int who)const{
-  auto &h=s.h[who];
-  if(h.heat>0)return "IN TROUBLE";
-  if(s.coast.trip[who].boat>=0)return "AT SEA";
-  if(h.car>=0)return "PARKED";
-  if(h.breakTime>0)return who?"AT THE DOCKS":"AT THE CLUB";
-  if(h.job>=0||h.idle<8)return "ON FOOT";
-  return who?"CHECKING FREIGHT":"RUNNING NUMBERS";
- }
- // Short neighborhood shifts for an idle character. Stick to one side of
- // the street and pause if a car or building closes the walking route.
- void background(int who,double dt){
-  Hero &o=s.h[who];o.idle+=dt;
-  if(s.coast.trip[who].boat>=0||s.fight.heroes[who].dead>0||o.car>=0||o.heat>0||o.job>=0||s.guest==who||(s.rider==who&&s.tow==2)||o.idle<8)return;
-  int row=320+640*clamp(int(o.p.y/640),0,int(size(rows))-1);
-  int col=640*int(round(o.p.x/640));
-  if(abs(o.p.y-row)>136||abs(o.p.y-row)<77||col<=0||col>=MX||bridge(o.p.x))return;
-  if(o.breakTime>0){
-   o.breakTime-=dt;
-   if(o.breakTime<=0){
-    int tip=who?22:15;
-    o.wage+=tip;o.money+=tip;o.errand++;o.breakTime=0;
-   }
+ #include "routine.inc"
+ void update(Controls c,double dt){
+  if(visit>0){
+   visit-=dt;
+   if(visit<=0)note(club()?"LEN   /   +$25 ON EVERY CHOP SALE":"VERA   /   K THEN 9 FOR A PREMIUM CAR LEAD",5);
    return;
   }
-  double tx=col+(o.errand%2?1:-1)*126.;
-  if(abs(tx-o.p.x)<1){o.breakTime=16;return;}
-  V q=o.p+V{copysign(dt*46,tx-o.p.x),0};
-  if(walk(q)){o.a=q.x>o.p.x?0:PI;o.p=q;o.steps+=dt*7;}
-  else if(o.idle>12){o.errand++;o.idle=8;}
- }
- void update(Controls c,double dt){
+  if(view==8){camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410),0.,double(MY));return;}
+  if(flight.kind){fly(c,dt);return;}
   if(view==4)aim+=dt*2.75;
   if(view!=0)return;
   ttl-=dt;
   powerTick(dt);if(power==1)dt*=.38;
-  s.time+=dt;
+  s.time+=dt;rubberTick(dt);
   Hero &p=me();background(1-s.active,dt);
   if(c.x||c.y){
    p.breakTime=0;
@@ -310,7 +297,7 @@ struct Game {
   }
   for(int i=0;i<s.count;i++)if(s.cars[i].traffic)trafficTick(i,dt);
   journeyTick(dt);
-  policeTick(dt);
+  policeTick(dt);inviteTick();
   pocketCash();ambient(dt);
   if(s.mystery==0&&s.time>s.ringAt&&int(s.time*1.3)!=int((s.time-dt)*1.3)&&(p.p-booth()).len()<255)tone=3;
 

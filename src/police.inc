@@ -18,7 +18,7 @@ int delayAt(V p){
  if(p.x>11000||(p.y>=3800&&p.y<6000))return 27;
  return p.y>1800&&p.y<9000?19:12;
 }
-void report(int id,int level,V scene,int witness=-1){
+void report(int id,int level,V scene,int witness=-1,int described=-2){
  auto &d=s.county.file[id];auto &h=s.h[id];
  if(d.busted>0||s.fight.heroes[id].dead>0)return;
  if(!d.stars){
@@ -29,6 +29,7 @@ void report(int id,int level,V scene,int witness=-1){
   auto &u=s.county.unit[witness];
   u.who=id;u.returning=false;
  }
+ identify(id,described==-2?h.car:described);
  d.pending={};d.last=scene;d.unseen=0;d.stars=clamp(max(level,d.stars),1,6);
  h.heat=d.stars;
  if(d.stars>=3){d.yielded=false;d.cuffs=0;d.contact=-1;}
@@ -69,7 +70,7 @@ void crime(int id,int severity,double radius){
   if(score<best){call={i,severity,h.p,phone,0,13};best=score;}
  }
  if(call.witness>=0){
-  d.pending=call;
+  d.pending=call;s.motors.driver[id].callerCar=h.car;
   if(id==s.active)say(CallIn,s.fight.people[call.witness].p);
  }
 }
@@ -84,7 +85,7 @@ void handleCall(int id,double dt){
   V next=n.p+delta.unit()*(dt*99);
   if(openAt(next,6))n.p=next;
  }else if((c.dial+=dt)>=2.4){
-  report(id,c.stars,c.scene);air(id,Respond);
+  report(id,c.stars,c.scene,-1,s.motors.driver[id].callerCar);air(id,Respond);
  }
 }
 void release(Officer &u){
@@ -95,6 +96,7 @@ void closed(int id){
  s.h[id].heat=0;s.county.file[id]={};
 }
 void arrest(int id){
+ if(s.h[id].car>=0)s.motors.title[s.h[id].car].wantedUntil=0;
  auto &h=s.h[id];auto &t=s.coast.trip[id];
  if(h.car>=0)s.cars[h.car].v=0;
  h.car=-1;t.race=0;t.rob=-1;s.county.kit[id].diamonds=false;
@@ -115,6 +117,7 @@ void giveUp(){
 }
 void dismissStop(int line,string text){
  V p=s.county.unit[file().contact].pos();
+ if(me().car>=0)s.motors.title[me().car].wantedUntil=0;
  closed(s.active);say(line,p,3);note(text);
 }
 void answerCop(int key){

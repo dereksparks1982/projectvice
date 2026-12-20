@@ -42,6 +42,7 @@ void fxAt(V p,V q,double life,int kind,int who=-1){
 }
 void hurt(int id,int damage){
  auto &a=s.fight.heroes[id];if(a.dead>0||a.evade>0||s.county.file[id].busted>0)return;
+ if(invincible&&id==s.active)return;
  if(id==s.active&&power==2)damage=(damage+2)/3;
  if(id==s.active&&mouse.block)damage=(damage+3)/4;
  int absorbed=min(a.armour,damage);a.armour-=absorbed;
@@ -49,7 +50,7 @@ void hurt(int id,int damage){
  if(!a.hp){
   auto &h=s.h[id];a.dead=2.6;closed(id);a.reload=0;
   auto &k=s.county.kit[id];k.diamonds=false;
-  k.loss=min(h.money,20+int(roll(61)));h.money-=k.loss;
+  k.loss=id==s.active?min(h.money,20+int(roll(61))):0;h.money-=k.loss;
   if(h.car>=0)s.cars[h.car].v=0;
   if(s.coast.trip[id].boat>=0){
    s.coast.boats[s.coast.trip[id].boat].v=0;s.coast.trip[id].boat=-1;
@@ -62,6 +63,11 @@ void hurt(int id,int damage){
 #include "locals.inc"
 void witness(int i,int dmg,int who){
  auto &f=s.fight;auto &n=f.people[i];if(n.hp<=0)return;
+ if(i==48||i==49){
+  auto &d=s.motors.driver[who];
+  if(d.contact[i-48]&&sight(s.h[1-who].p,n.p,260))d.opinion=max(-100,d.opinion-3);
+  d.contact[i-48]=false;
+ }
  agitate(i,who,true);
  n.hp=max(0,n.hp-dmg);n.stun=.2;
  if(n.hp<=0){
@@ -77,7 +83,7 @@ void motorHit(int i,V hit,int dmg,int who){
  auto &a=s.cars[i];V q=hit-a.p;
  double x=q.dot(dir(a.a)),y=q.dot(dir(a.a).left());
  if(abs(x)<19)m.glass=true;
- if(abs(x)>11&&abs(y)>9)m.flat=true;
+ if(abs(x)>11&&(abs(y)>9||bike(a.type)))puncture(i,x,y);
  if(x>19)dmg+=dmg/2;
  m.hp=max(0,m.hp-dmg);
  if(!m.hp){m.burn=.65;a.v=0;a.traffic=0;}

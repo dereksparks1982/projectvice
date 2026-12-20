@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Playable field guide](UNDERCOVER.md) · [Earlier encounter sketches](ENCOUNTERS.md)
 
-These are design proposals for later builds. Ray, Kit, the Last Frame incident, the Mercer bag and the basic street warning already exist. The named crews, romances and incidents below are new writing for the next stages.
+These are design proposals for later builds. [Spare Keys](SPARE-KEYS.md) implements early partner routines, two adult nightlife contacts, joint lookout invitations and persistent trust. The six prospective dates below remain proposals. Ray, Kit, the Last Frame incident, the Mercer bag and the basic street warning already exist. The named crews, romances and incidents below are new writing for the next stages.
 
 ## Two men and one bad alibi
 

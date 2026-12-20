@@ -1,5 +1,7 @@
 # Plain Clothes • Field guide
 
+This guide covers v0.0.4. For the current save format, apartment, car purchases and editor, see [Spare Keys](SPARE-KEYS.md).
+
 [Controls](../README.md#controls) · [Development roadmap](../ROADMAP.md)
 
 ## Pick a start
