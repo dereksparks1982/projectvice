@@ -161,6 +161,8 @@ void trimArt(Game &g,int i){
  if(shape==6)s.r(-17,-10,10,20,ice);
  if(shape>=8)s.r(-14,-9,12,18,shape==9?red:shape==10?white:shape==11?gold:a.color);
  if(g.s.motors.title[i].model==9||g.s.motors.title[i].model==5)for(int k:{-5,3})s.r(-30,k,61,3,cream);
+ if(a.type==Dozer&&g.s.machine[i].tool){s.r(34,-24,5,48,cream);s.r(29,-20,5,40,gold);}
+ if(a.type==Excavator&&g.s.machine[i].spoil)disk(a.p.x+dir(a.a).x*62,a.p.y+dir(a.a).y*62,6,0x805b3d);
  int n=0;
  for(auto &t:g.s.motors.title[i].tyre){
   if(t.loss>0)s.r((bike(a.type)?n==0:n<2)?15:-22,bike(a.type)?-3:n%2?12:-17,9,6,t.psi<6?red:gold);
@@ -179,6 +181,13 @@ void roadHud(Game &g){
   if(title.wantedUntil>g.s.time)msg+="  HOT";
   else if(g.file().stars&&g.driver().known!=i)msg+="  SWITCHED";
   meter(msg,270,18,width(msg)+24,title.wantedUntil>g.s.time?pink:mint);
+  int surface=surfaceAt(g.s.earth,g.car().p);auto ground=earthCell(g.s.earth,g.car().p);
+  if(surface!=SurfaceHard||machine(g.car().type)){
+   string terrain=string(surfaceName(surface));
+   if(ground&&ground->rut>25)terrain+="   RUT "+to_string(int(ground->rut));
+   if(machine(g.car().type))terrain+="   SPOIL "+to_string(g.s.machine[i].spoil);
+   meter(terrain,270,84,width(terrain)+24,surface==SurfaceMud?gold:cream);
+  }
   if(g.grip(i)<1){
    string pressure="PSI";
    for(int j=0;j<(bike(g.car().type)?2:4);j++)pressure+="  "+to_string(int(title.tyre[j].psi));
