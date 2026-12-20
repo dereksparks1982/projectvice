@@ -4,6 +4,7 @@
 #include "dispatch.hpp"
 #include "dialogue.hpp"
 #include "motors.hpp"
+#include "earth.hpp"
 struct Car {
  V p;
  double a=0,v=0;
@@ -42,6 +43,8 @@ template<int vehicles,int citizens,int slots=Arms> struct PlayData {
  RegionState coast;
  County county;
  MotorPool motors;
+ EarthState earth;
+ MachineUse machine[fleet];
 };
 using State=PlayData<fleet,crowd>;
 string names[]={"RAY","KIT"};
@@ -84,6 +87,7 @@ struct Game {
  V booth(){return {3964,1042};}
  #include "home.inc"
  #include "builder.inc"
+ #include "machinery.inc"
  #include "market.inc"
  #include "garage.inc"
  #include "combat.inc"
@@ -119,6 +123,7 @@ struct Game {
  bool space(V q,int id,double ang){
   auto u=dir(ang);
   if(goldsmith.covers(q,26)||!openAt(q,15)||!openAt(q+u*21,14)||!openAt(q-u*21,14))return false;
+  if(!earthPassable(s.earth,q,id>=0&&id<s.count&&machine(s.cars[id].type)))return false;
   for(int j=0;j<s.count;j++)if(j!=id){
    auto &o=s.cars[j];V d=q-o.p;
    if(abs(d.x)>80||abs(d.y)>80)continue;
@@ -127,7 +132,7 @@ struct Game {
   return true;
  }
  bool walk(V q,int ignore=-1){
-  if(!openAt(q)||(s.county.shut&&wcDoor.covers(q,8)))return false;
+  if(!openAt(q)||!earthFootPassable(s.earth,q)||(s.county.shut&&wcDoor.covers(q,8)))return false;
   for(int j=0;j<s.count;j++)if(j!=ignore){
    auto &o=s.cars[j];V d=q-o.p;if(abs(d.x)>50||abs(d.y)>50)continue;
    V u=dir(o.a);
@@ -180,14 +185,15 @@ struct Game {
  void drive(Hero&p,Controls c,double dt){
   Car &a=s.cars[p.car];double speed=abs(a.v);
   double &tank=s.coast.fuel[p.car];V start=a.p;
-  bool motorcycle=bike(a.type);
+  bool motorcycle=bike(a.type),heavy=machine(a.type);
+  double dirt=groundGrip(s.earth,a.p,wet());if(heavy)dirt=min(1.,dirt+.28);
   if(c.fast)a.v*=pow(wet()?.046:.018,dt);
   else if(tank<=0)a.v*=pow(.17,dt);
-  else if(c.y)a.v-=c.y*(a.v*c.y>0?285:motorcycle?196:155)*dt;
+  else if(c.y)a.v-=c.y*(a.v*c.y>0?285:motorcycle?196:155)*dt*(heavy?1.:.55+.45*dirt);
   else a.v*=pow(.47,dt);
   if(s.fight.body[p.car].hp==0){a.v=0;return;}
-  a.v=clamp(a.v,-113.,model(p.car).top*grip(p.car));if(abs(a.v)<.35)a.v=0;
-  double rot=dt*c.x*(a.v<0?-1:1)*(c.fast?3.6:motorcycle?3.1:2.4)*(power==1?1.27:1.)*clamp(speed/32.,.38,1.);
+  a.v=clamp(a.v,-113.*dirt,model(p.car).top*grip(p.car)*dirt);if(abs(a.v)<.35)a.v=0;
+  double rot=dt*c.x*(a.v<0?-1:1)*(c.fast?3.6:motorcycle?3.1:heavy?1.75:2.4)*(power==1?1.27:1.)*clamp(speed/32.,.38,1.)*(.55+.45*dirt);
   auto &t=s.motors.title[p.car].tyre;
   double pull=motorcycle?0:((t[0].psi-t[1].psi)*2+t[2].psi-t[3].psi)/225.;
   double an=a.a+rot*(.6+.4*grip(p.car))+dt*pull*clamp(a.v/90.,-1.,1.);
@@ -210,8 +216,15 @@ struct Game {
     }
    }
    if(!following){if(speed>80){note("FENDER BENDER",1);tone=4;}a.v*=-.23;}}
-  s.motors.title[p.car].travel+=(a.p-start).len();
-  double cost=(a.p-start).len()*(motorcycle?.0018:a.type==1?.0033:.003)*(1+speed/1400.);
+  double moved=(a.p-start).len();
+  if(moved>.4){
+   V side=dir(a.a).left();double slip=clamp(speed/max(80.,double(model(p.car).top))+abs(c.x)*.12,0.,1.);
+   if(heavy)slip*=.45;
+   earthTrack(s.earth,a.p+side*12,slip,wet());earthTrack(s.earth,a.p-side*12,slip,wet());
+   machineryWork(p.car,moved);
+  }
+  s.motors.title[p.car].travel+=moved;
+  double cost=moved*(motorcycle?.0018:a.type==1?.0033:.003)*(1+speed/1400.);
   if(tank>0&&cost>0){
    if(tank<=cost)note("OUT OF GAS   /   H FOR ROADSIDE HELP");
    else if(tank>15&&tank-cost<=15)note("LOW GAS   /   H TO LOCATE A PUMP");
