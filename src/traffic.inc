@@ -96,6 +96,10 @@ void populate(){
   if(s.count>=fleet||!space(p,-1,0))continue;
   add({p,0,0,U(roll(2)?0xe1805d:0x528ecc)});
  }
+ for(int kind:{Dozer,Excavator}){
+  V p=kind==Dozer?V{4300,15800}:V{4520,15800};
+  if(s.count<fleet&&space(p,-1,0))add({p,0,0,kind==Dozer?gold:0xd68a43,kind});
+ }
  for(int j=1;j<int(size(mile));j++)for(int sign:{-1,1}){
   V u=(mile[j]-mile[j-1]).unit()*sign;
   V p=(mile[j]+mile[j-1])*.5+u.left()*33;
