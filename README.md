@@ -2,6 +2,12 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.9 • Mud & Steel
+
+The Everglades now has **persistent deformable ground**. Soft surfaces have their own grip, rain makes them nastier, repeated passes cut ruts, and dug or piled earth changes what vehicles can cross. Two working machines are parked in the Glades: a **Terrapin dozer** and **Gator excavator**. Enter with E. In the dozer, F or left-click lowers the blade; drive to cut and collect spoil, then right-click to dump it. In the excavator, stop and use F or left-click to dig toward the mouse, then right-click to dump the bucket. The altered ground is stored in the save.
+
+This is the first terrain pass, not a claim of SnowRunner-level soil simulation yet. It gives us the important bones: surface type, rain, compaction, loose material, rut depth, excavation, fill and persistent consequences.
+
 ## v0.0.8 • Gone by Morning
 
 **K → L** opens the Gazette. Page with A/D, press 1–7 to pin a real listing and buy at the vehicle with K → 1. Prices reflect mileage. Take a registered non-starter vehicle to a dealer and press **K → S** to sell. The collector request changes every three minutes. Sold plates retire. Nine new variants and two-way highway traffic join the fleet. This preview revises the fresh map slot layout.
@@ -110,6 +116,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | M / Esc | Map / pause, close panel or resume |
 | U / K / O | Apartment and garage / vehicle desk / optional visit |
 | F12 | Open world builder |
+| F / left-click / right-click in machinery | Operate blade or bucket / dump spoil |
 | F5 / F9 | Save / reload the single slot |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |
@@ -118,7 +125,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 
 ### Saving
 
-Sunshine State and later use `$XDG_DATA_HOME/projectvice/sunshine8.pv` or `~/.local/share/projectvice/sunshine8.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
+Mud & Steel uses `$XDG_DATA_HOME/projectvice/sunshine9.pv` or `~/.local/share/projectvice/sunshine9.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
 
 ### Playtest limits
 
