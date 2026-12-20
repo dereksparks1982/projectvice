@@ -3,7 +3,13 @@
  int dozer=-1,excavator=-1;
  for(int i=0;i<g.s.count;i++){if(g.s.cars[i].type==Dozer)dozer=i;if(g.s.cars[i].type==Excavator)excavator=i;}
  check(dozer>=0&&excavator>=0,"Everglades machinery spawned");
- V dirtTest{4300,16000};double fresh=groundGrip(g.s.earth,dirtTest,false);
+ V dirtTest{};
+ for(int y=12160;y<18800&&!dirtTest.x;y+=64)for(int x=960;x<9600;x+=64){
+  V q{double(x),double(y)};
+  if(baseSurface(q)!=SurfaceHard&&openAt(q,48)){dirtTest=q;break;}
+ }
+ check(dirtTest.x>0,"soft Everglades work site");
+ double fresh=groundGrip(g.s.earth,dirtTest,false);
  for(int i=0;i<24;i++)earthTrack(g.s.earth,dirtTest,.8,false);
  check(groundGrip(g.s.earth,dirtTest,false)<fresh,"repeated passes reduce soft-ground grip");
  int dug=earthDig(g.s.earth,dirtTest,58,2,32);auto dugCell=earthCell(g.s.earth,dirtTest);
@@ -18,7 +24,7 @@
   check(g.s.machine[excavator].spoil<load,"excavator dumps bucket");
  }
  if(dozer>=0){
-  g.me().car=dozer;g.me().p=g.s.cars[dozer].p=dirtTest+V{180,0};g.camera=g.me().p;g.machineryAction();
+  g.me().car=dozer;g.me().p=g.s.cars[dozer].p;g.camera=g.me().p;g.machineryAction();
   check(g.s.machine[dozer].tool,"dozer blade lowers");
   int before=g.s.machine[dozer].spoil;g.machineryWork(dozer,48);
   check(g.s.machine[dozer].spoil>=before,"dozer collects spoil");
