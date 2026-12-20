@@ -1,0 +1,17 @@
+name: Project Vice verify once
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: sh build.sh
+      - name: Unit and gameplay checks
+        run: ./ProjectVice --test
+      - name: SDL smoke
+        run: ./ProjectVice --smoke
