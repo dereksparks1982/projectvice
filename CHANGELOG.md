@@ -1,3 +1,13 @@
+# v0.0.9 — Mud & Steel
+
+- Added persistent sparse terrain deformation with surface type, rut depth, loose earth, compaction and height changes.
+- Soft ground now changes vehicle traction. Rain worsens unpaved surfaces and repeated passes can dig deeper ruts.
+- Added a working Terrapin dozer and Gator excavator in the Everglades.
+- The dozer can lower its blade, cut a dirt path, collect spoil and dump it elsewhere.
+- The excavator can dig toward the mouse cursor, carry a limited bucket and place the material elsewhere.
+- Deep cuts and large spoil piles affect vehicle passage. Tracked machinery tolerates rougher ground than ordinary cars.
+- Terrain changes are stored in the new `sunshine9.pv` save slot. Previous prototype saves remain untouched.
+
 # v0.0.8 — Gone by Morning
 
 **K → L** opens the Gazette. Page with A/D, press 1–7 to pin a real listing and buy at the vehicle with K → 1. Prices reflect mileage. Take a registered non-starter vehicle to a dealer and press **K → S** to sell. The collector request changes every three minutes. Sold plates retire. Nine new variants and two-way highway traffic join the fleet. This preview revises the fresh map slot layout.
