@@ -97,8 +97,13 @@ void populate(){
   add({p,0,0,U(roll(2)?0xe1805d:0x528ecc)});
  }
  for(int kind:{Dozer,Excavator}){
-  V p=kind==Dozer?V{4300,15800}:V{4520,15800};
-  if(s.count<fleet&&space(p,-1,0))add({p,0,0,kind==Dozer?gold:0xd68a43,kind});
+  V p{};
+  for(int y=12160;y<18800&&!p.x;y+=96)for(int x=960;x<9600;x+=96){
+   V q{double(x),double(y)};
+   if(baseSurface(q)==SurfaceHard||!space(q,-1,0))continue;
+   p=q;break;
+  }
+  if(p.x&&s.count<fleet)add({p,0,0,kind==Dozer?gold:0xd68a43,kind});
  }
  for(int j=1;j<int(size(mile));j++)for(int sign:{-1,1}){
   V u=(mile[j]-mile[j-1]).unit()*sign;
