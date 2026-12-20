@@ -18,7 +18,7 @@ void seedCars(){
    else kind=15+(n>>11)%9;
   }
   if(i>=158&&i<164)kind=15+(i-158);
-  title.model=i==0?0:i==1||i==2?1:a.type==PoliceBike?12:a.type==CivilBike?int(array{10,11,13,14}[(n>>8)%4]):kind;
+  title.model=i==0?0:i==1||i==2?1:a.type==Dozer?24:a.type==Excavator?25:a.type==PoliceBike?12:a.type==CivilBike?int(array{10,11,13,14}[(n>>8)%4]):kind;
   if(s.fight.body[i].flat)title.tyre[0]={0,1};
  }
  for(int i:{0,1})s.motors.driver[i].known=s.h[i].car;
