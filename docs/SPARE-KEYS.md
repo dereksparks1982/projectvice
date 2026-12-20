@@ -1,4 +1,4 @@
-# Spare Keys • v0.0.5
+# Spare Keys • v0.0.9
 
 [Linux install and controls](../README.md) · [Roadmap](../ROADMAP.md)
 
@@ -54,6 +54,12 @@ Trust survives saving and has no timer. A partner who witnesses you hurting a co
 
 The contacts use the normal street simulation. If frightened, hurt or absent they may be unavailable. Each man unlocks his own benefits. No repeat payments are required to maintain them.
 
+## Mud and heavy equipment
+
+Two tracked machines are parked in the Everglades work area. **E** enters them. The **Terrapin dozer** uses **F** or left-click to lower or raise the blade. Drive with the blade down to scrape soft ground into a dirt path and collect spoil. Right-click dumps carried spoil in front of the machine. The **Gator excavator** must be nearly stopped. Aim with the mouse, press **F** or left-click to dig, and right-click to dump the bucket.
+
+Soft ground is no longer just paint. Grass, dirt, gravel, sand and mud have different grip. Rain makes unpaved surfaces worse. Repeated tyre passes leave persistent ruts and compaction. Deep excavations and large piles can stop ordinary vehicles; tracked machinery tolerates rougher cuts. Terrain deformation is sparse and only stored where the world has actually been disturbed.
+
 ## Air travel
 
 Use **K → H** to locate a pad. Stand near it on foot with no active case. Press **K** and choose **5** for a scout helicopter, **6** for a faster utility helicopter or **7** for a twin prop. Four pads are built in. The editor can add more.
@@ -72,4 +78,4 @@ GM switches act immediately, independently of the draft. **G** toggles invincibi
 
 ## Saves
 
-Since v0.0.7 a new game uses sunshine8.pv. Earlier prototype saves remain separate.
+Mud & Steel uses sunshine9.pv. Earlier prototype saves remain separate.
