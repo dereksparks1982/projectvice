@@ -3,6 +3,8 @@ string regionalHint(Game &g){
  if(int drop=g.nearbyLoot();drop>=0)
   return string("F  TAKE ")+gear[g.s.fight.drops[drop].item].name;
  if(auto msg=g.shopHint();!msg.empty())return msg;
+ if(g.me().car>=0&&g.service(FuelPoint))return "F GAS   B REPAIR";
+ if(g.me().car<0&&!g.afloat()&&g.service(Clinic))return "F FIRST AID $10";
  int station=g.station(),k=g.pier();
  if(g.atStory())return g.s.coast.stage==4?(samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
  if(station>=0){

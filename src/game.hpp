@@ -277,7 +277,7 @@ struct Game {
    if(visit<=0)note(club()?"LEN   /   +$25 ON EVERY CHOP SALE":"VERA   /   K THEN 9 FOR A PREMIUM CAR LEAD",5);
    return;
   }
-  if(view==8){camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410),0.,double(MY));return;}
+  if(view==8){if(typing)return;camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410),0.,double(MY));return;}
   if(flight.kind){fly(c,dt);return;}
   if(view==4)aim+=dt*2.75;
   if(view!=0)return;

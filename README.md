@@ -2,6 +2,10 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.6 • The Architect
+
+Keep `county.map` next to the executable. This editable file defines land areas, headlands and bridge bounds. In **F12**, press **/** to filter the catalogue, Enter to finish typing and **P** to sample a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save. The PEN2 layer imports PEN1. Street grids, traffic and building generation still use code.
+
 ## v0.0.5 • Spare Keys
 
 **Got a car you want to keep?** Slow to a stop, lose any heat and press **U → G**. Both men have a free apartment and eight garage spaces each from the first minute. Stolen vehicles can be stored before registration. **U → H** pins home. Walk up to the marked parking bay, press **U**, then **1–8** to bring out the exact vehicle. Use **F5** to save your run.

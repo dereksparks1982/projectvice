@@ -80,7 +80,7 @@ void mapScreen(Game &g){
  if(s.motors.accepted){V q=m.point(s.motors.meet);if(m.inside(q,14)){disk(q.x,q.y,13,gold);disk(q.x,q.y,10,deep);}}
  mark(g.homeBay(),"P",gold,2);
  for(auto a:pads)mark(a,"H",mint);
- for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
+ for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Clinic?"+":a.type==FuelPoint?"G":a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
  for(int i:{1-s.active,s.active}){
   auto q=m.point(s.h[i].p);
   if(m.inside(q,7)){disk(q.x,q.y,7,ink);disk(q.x,q.y,5,colors[i]);}

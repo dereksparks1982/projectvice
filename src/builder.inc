@@ -16,21 +16,48 @@ void spendNight(){
  me().money-=cost;visit=2.2;visitName=club()?"THE BLUE ROOM":"PALM COURT";
  bag().adrenaline=100;
 }
-int brush=0;
+int brush=0,operatorId=0,price=5;
+bool typing=false;
+string filter;
+vector<int> palette(){
+ vector<int> list;
+ for(int i=0;i<ToolsCount;i++)if(string(brushes[i]).find(filter)!=string::npos)list.push_back(i);
+ return list;
+}
+const Prop* service(int kind){
+ for(auto &a:world.objects)if(a.type==kind&&samePlace(a.p,me().p,74)&&clear(me().p,a.p))return &a;
+ return nullptr;
+}
+bool customService(){
+ if(me().car>=0){
+  auto *a=service(FuelPoint);if(!a)return false;
+  if(abs(car().v)>8){note("STOP AT THE PUMP");return true;}
+  auto &tank=s.coast.fuel[me().car];int cost=min(me().money,int(ceil((100-tank)/a->price)));
+  tank=min(100.,tank+cost*a->price);me().money-=cost;
+  note(string(operators[a->owner])+"   /   GAS -"+money(cost));return true;
+ }
+ if(!afloat()&&service(Clinic)){
+  if(belt().hp==100||me().money<10){note("NEED $10 AND MISSING HEALTH");return true;}
+  me().money-=10;belt().hp=100;note("FIRST AID   -$10");return true;
+ }
+ return false;
+}
 vector<Prop> draft;
 vector<vector<Prop>> history,future;
 string editStatus;
 Flight flight;
 double rotor=0;
 void startEdit(){
- mouse.cancel();view=8;draft=world.objects;history.clear();future.clear();editStatus="DRAFT";
+ mouse.cancel();view=8;filter.clear();typing=false;draft=world.objects;history.clear();future.clear();editStatus="DRAFT";
 }
 V spot(){
  V q=camera+mouse.at-center;
  return {floor(q.x/32)*32+16,floor(q.y/32)*32+16};
 }
 void paint(bool erase){
- if(mouse.at.x<184&&mouse.at.y>=46&&mouse.at.y<46+26*ToolsCount){brush=int(mouse.at.y-46)/26;return;}
+ if(mouse.at.x<184&&mouse.at.y>=46&&mouse.at.y<46+26*ToolsCount){auto choices=palette();int idx=int(mouse.at.y-46)/26;
+  if(idx<int(choices.size()))brush=choices[idx];
+  return;}
  if(mouse.at.x<184||mouse.at.y<40||mouse.at.y>490)return;
  V q=spot();
  if(q.x<0||q.y<0||q.x>=MX||q.y>=MY)return;
@@ -41,10 +68,26 @@ void paint(bool erase){
  if(history.size()>=64)history.erase(history.begin());
  history.push_back(draft);future.clear();
  if(hit!=draft.end())draft.erase(hit);
- if(!erase)draft.push_back({brush,q});
+ if(!erase)draft.push_back({brush,q,operatorId,price});
  editStatus="UNSAVED";
 }
 void editKey(int key){
+ if(typing){
+  if(key==27||key==13){typing=false;if(key==27)filter.clear();return;}
+  if(key==8&&!filter.empty())filter.pop_back();
+  if(filter.size()<12&&(key==' '||(key>='a'&&key<='z')))filter+=char(toupper(key));
+  auto choices=palette();if(!choices.empty())brush=choices.front();
+  return;
+ }
+ if(key=='/'){filter.clear();typing=true;return;}
+ if(key=='o')operatorId=(operatorId+1)%4;
+ if(key=='-'||key=='=')price=clamp(price+(key=='-'?-1:1),1,9);
+ if(key=='p'){
+  for(auto &a:draft)if(samePlace(a.p,spot(),2)){
+   brush=a.type;operatorId=a.owner;price=a.price;filter.clear();editStatus="SAMPLED";return;
+  }
+  editStatus="EMPTY CELL";
+ }
  if(key==27||key==1073741893){view=0;camera=focus();return;}
  if(key==13){
   world.objects.swap(draft);

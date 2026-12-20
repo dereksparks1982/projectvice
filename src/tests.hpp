@@ -128,5 +128,6 @@ int tests(bool images){
  #include "region_tests.inc"
  #include "county_tests.inc"
  #include "exchange_tests.inc"
+ #include "next_tests.inc"
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

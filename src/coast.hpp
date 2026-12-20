@@ -1,36 +1,37 @@
 #pragma once
 // One grid drives both the street art and the route planner. A causeway
 // overlaps land at either end so that wheels can cross a shoreline seam.
-struct Zone {Rect r; const char* name; U turf,roof;};
-constexpr Zone zones[]={
- {{20,20,2520,5720},"CYPRESS COUNTY",0x79af78,0xb2755e},
- {{3830,570,660,780},"PEARL KEY",0x85b479,0xda815e},
- {{5780,20,5080,5080},"GRAND PALM",0x80ba77,0xe58b79},
- {{3220,3220,1880,1880},"TANK FARM",0x9d9e80,0x8496a5},
- {{12180,660,1880,1880},"CORAL KEY",0xd7bd83,0xf38593},
- {{12180,3860,4440,1240},"KESTREL NAS",0x86976f,0x707f85},
- {{6420,6420,1880,1240},"NETTLE KEY",0x82af87,0x4f9da6},
- {{660,7700,1880,3160},"SPOONBILL KEY",0x639774,0x9e715f},
- {{4500,8980,5080,2520},"PORT LUCERO",0x97bb77,0xcd6d63},
- {{11540,7060,1240,1240},"RADIO CAY",0x92b573,0x8f8278},
- {{14100,9620,600,600},"SHELL BANK",0xe4cc96,0xc99565}
-};
-constexpr Rect spans[]={
- {2480,894,1420,132},{4420,894,1420,132},
- {2480,4094,800,132},{5040,4094,800,132},
- {10800,1534,1440,132},{13054,2480,132,1440},
- {7294,5040,132,1440},{7294,7600,132,1440},
- {1534,5680,132,2080},{2480,9854,2080,132}
-};
+struct Zone {Rect r; string name; U turf,roof;};
+vector<Zone> zones;
+vector<Rect> spans;
+vector<array<int,4>> cuts;
+bool readCounty(istream &input){
+ string tag;int nz,ns;
+ if(!(input>>tag>>nz>>ns)||tag!="COUNTY1"||nz<11||nz>128||ns<10||ns>256)return false;
+ vector<Zone> landmass(nz);vector<Rect> bridges(ns);vector<array<int,4>> corners(nz);
+ auto rect=[&](Rect &r){
+  return (input>>r.x>>r.y>>r.w>>r.h)&&r.x>=0&&r.y>=0&&r.x<MX&&r.y<MY&&
+    r.w>0&&r.h>0&&r.w<=MX-r.x&&r.h<=MY-r.y;
+ };
+ for(int i=0;i<nz;i++){
+  auto &z=landmass[i];
+  if(!(input>>z.name)||z.name.size()>26||!rect(z.r)||!(input>>z.turf>>z.roof))return false;
+  replace(z.name.begin(),z.name.end(),'_',' ');
+  for(int &v:corners[i])if(!(input>>v)||v<0||v>min(z.r.w,z.r.h))return false;
+ }
+ for(auto &r:bridges)if(!rect(r)||(r.w!=132&&r.h!=132))return false;
+ if(input>>tag)return false;
+ zones.swap(landmass);spans.swap(bridges);cuts.swap(corners);return true;
+}
+bool loadCounty(){
+ ifstream in(filesystem::read_symlink("/proc/self/exe").parent_path()/"county.map");
+ return readCounty(in);
+}
 constexpr int cols[]={320,960,1600,2240,2880,3520,4160,4800,5440,6080,6720,7360,8000,8640,9280,9920,10560,11200,11840,12480,13120,13760,14400,15040,15680,16320};
 constexpr int rows[]={320,960,1600,2240,2880,3520,4160,4800,5440,6080,6720,7360,8000,8640,9280,9920,10560,11200};
 // Sloped headlands are cut from the same ground mask used by the map,
 // foot collision, roads and boat navigation. Keep old save positions valid.
-constexpr int cuts[][4]={
- {0,0,208,400},{0,0,0,0},{0,370,380,455},{280,144,390,170},
- {340,268,137,410},{245,180,162,390},{383,233,190,361},{448,185,289,411},
- {228,382,408,287},{304,432,234,388},{220,260,200,255}
-};
+
 int trimEdge(int id,int row,bool east){
  int limit=zones[id].r.h;
  int n=max(cuts[id][east]-row,cuts[id][east+2]-(limit-row));

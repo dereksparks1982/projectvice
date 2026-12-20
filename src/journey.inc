@@ -79,7 +79,7 @@ void roadside(){
  if(!empty)note(string("GAS   /   ")+stations[i].name+"   /   PIN SET");
 }
 void repair(){
- if(me().car<0||station()<0)return;
+ if(me().car<0||(station()<0&&!service(FuelPoint)))return;
  auto &body=s.fight.body[me().car];
  if(abs(car().v)>12){note("STOP AT THE PUMP FIRST");return;}
  if(body.hp==145&&grip(me().car)==1&&!body.flat&&!body.glass){note("NO REPAIRS NEEDED");return;}
@@ -165,6 +165,7 @@ void raceAction(){
  trip().race=1;trip().pin={};trip().deadline=s.time+105;note("COUNTY RUN   /   BEAT 105 SECONDS");tone=3;
 }
 bool regionalAction(){
+ if(customService())return true;
  int i=station(),k=pier(),j=salvage();
  if(atStory()){investigate();return true;}
  if(i>=0){stationAction(i);return true;}

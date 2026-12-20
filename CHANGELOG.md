@@ -1,3 +1,7 @@
+# v0.0.6 — The Architect
+
+Keep `county.map` next to the executable. This editable file defines land areas, headlands and bridge bounds. In **F12**, press **/** to filter the catalogue, Enter to finish typing and **P** to sample a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save. The PEN2 layer imports PEN1. Street grids, traffic and building generation still use code.
+
 # v0.0.5 — Spare Keys
 
 - Start with two furnished apartment panels and eight free garage spaces per protagonist. Retrieve the exact stored vehicle, including its ownership, fuel, damage, tyres and outstanding police interest.

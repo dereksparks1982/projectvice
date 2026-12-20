@@ -14,6 +14,8 @@ void decor(int type,V p,double t){
  case Crate:box(x-13,y-13,26,26,0xb57544);line(p-V{10,10},p+V{10,10},3,paper);break;
  case Bench:for(int j:{-7,0,7})box(x-17,y+j-4,34,8,0xbd8153);break;
  case Lamp:lamp(x,y,t);break;
+ case FuelPoint:box(x-12,y-17,24,34,red);box(x-8,y-12,16,11,cream);b(x+13,y-9,4,22,ink);break;
+ case Clinic:box(x-15,y-15,30,30,cream);txt("+",x,y,3,red);break;
  case Helipad:disk(x,y,32,ink);disk(x,y,29,cream);disk(x,y,26,road);txt("H",x,y,4,gold);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);
  }
@@ -76,13 +78,21 @@ void builderPanel(Game &g){
  txt(g.editStatus,575,20,2,gold);
  txt(to_string(int(q.x))+"   "+to_string(int(q.y)),937,20,2,cream,1);
  b(0,40,184,450,deep);
- for(int i=0;i<ToolsCount;i++){
-  int y=59+i*26;
+ auto list=g.palette();
+ for(int row=0;row<int(list.size());row++){
+  int i=list[row],y=59+row*26;
   if(g.brush==i)b(6,y-12,172,24,mint);
-  txt(brushes[i],20,y,2,g.brush==i?ink:cream,-1);
+  txt(brushes[i],36,y,2,g.brush==i?ink:cream,-1);
+  if(i<=Paving)box(10,y-8,17,17,array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[i]);
+  else if(i<Crate){disk(18,y,9,0x34795b);disk(16,y-2,4,i==Flower?pink:mint);}
+  else txt(array<const char*,8>{"X","=","*","$","T","H","G","+"}[i-Crate],18,y,2,i==g.brush?ink:gold);
  }
- txt(g.invincible?"G  GOD ON":"G  GOD OFF",18,418,2,gold,-1);
- txt(g.masterKeys?"I  KEYS ON":"I  KEYS OFF",18,448,2,gold,-1);
+ txt(g.invincible?"G  GOD ON":"G  GOD OFF",18,454,2,gold,-1);
+ txt(g.masterKeys?"I  KEYS ON":"I  KEYS OFF",18,476,2,gold,-1);
+ b(195,410,370,74,ink);
+ txt(g.typing?"FIND "+g.filter+"_":"/ SEARCH    P SAMPLE    O OWNER",206,424,2,mint,-1);
+ txt(string(operators[g.operatorId])+"   - =  FUEL "+to_string(g.price)+"/$1",206,447,2,cream,-1);
+ txt("BRUSH  "+string(brushes[g.brush]),206,470,2,gold,-1);
  b(0,490,W,50,ink);txt("WHEEL SELECT   CLICK PLACE   RIGHT ERASE   WASD PAN   T TELEPORT",480,504,2,cream);
  txt("U UNDO   R REDO   ENTER SAVE LAYER   ESC DISCARD DRAFT",480,527,2,mint);cursor(g);
 }
