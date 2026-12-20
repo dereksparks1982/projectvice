@@ -23,7 +23,7 @@ void seedCars(){
  }
  for(int i:{0,1})s.motors.driver[i].known=s.h[i].car;
 }
-bool lockedCar(int i){return model(i).price>=800&&!s.county.arcade&&driver().sales<3&&!masterKeys;}
+bool lockedCar(int i){return !machine(s.cars[i].type)&&model(i).price>=800&&!s.county.arcade&&driver().sales<3&&!masterKeys;}
 void puncture(int i,double x,double y){
  auto &a=s.motors.title[i];int k=bike(s.cars[i].type)?int(x<0):int(x<0)*2+int(y>0);
  a.tyre[k].loss=min(6.,a.tyre[k].loss+.65);
