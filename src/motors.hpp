@@ -8,7 +8,8 @@ constexpr Model rangeBook[]={
  {"STATE 900",420,322,10},{"RIPTIDE 750",510,341,11},{"SCRAMBLER",170,273,12},
  {"SEABIRD WAGON",390,266,2},{"MANATEE 4X4",615,242,3},{"PALM TAXI",215,233,1},
  {"DUCHESS ROYALE",1660,307,4},{"CALYPSO",970,312,7},{"MANTA COUPE",1270,337,0},
- {"CRAB POT VAN",250,208,5},{"SAND FLEA",150,249,6},{"BAHIA DELUXE",740,279,4}
+ {"CRAB POT VAN",250,208,5},{"SAND FLEA",150,249,6},{"BAHIA DELUXE",740,279,4},
+ {"TERRAPIN DOZER",1800,82,13},{"GATOR EXCAVATOR",2100,68,14}
 };
 struct Rubber {double psi=32,loss=0;};
 struct Title {unsigned serial=0;double travel=0;int model=0;Rubber tyre[4];double wantedUntil=0;};
