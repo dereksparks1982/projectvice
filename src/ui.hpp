@@ -2,6 +2,16 @@
 void vehicle(const Car&a,bool flash,bool night){
  if(!visible(a.p))return;
  Stamp t(a.p,a.a);U f=a.color;auto r=[&](int x,int y,int w,int h,U c){t.r(x,y,w,h,c);};
+ if(a.type==Dozer){
+  for(int y:{-17,10}){r(-28,y,57,8,ink);r(-24,y+2,49,4,0x645b4b);}
+  r(-25,-12,48,24,0xd9a329);r(-8,-9,21,18,0x805f3b);r(-3,-7,15,14,ice);
+  r(27,-23,8,46,ink);r(31,-21,5,42,gold);return;
+ }
+ if(a.type==Excavator){
+  for(int y:{-17,10}){r(-28,y,57,8,ink);r(-24,y+2,49,4,0x645b4b);}
+  r(-24,-11,40,22,0xd88a34);r(-4,-15,22,30,0xa76331);r(0,-11,14,13,ice);
+  r(14,-5,35,9,gold);r(44,-5,18,8,ink);r(57,-8,11,15,0xb36d31);return;
+ }
  if(bike(a.type)){
   bool police=a.type==PoliceBike;
   for(int v:{-26,14}){r(v,-5,14,11,ink);r(v+2,-2,10,4,0x6c7789);}
@@ -43,6 +53,11 @@ string activityText(Game &g){
  if(g.atHome())return "U  HOME GARAGE";
  if(g.nightOut())return "O  NIGHTLIFE";
  auto hint=regionalHint(g);if(!hint.empty())return hint;
+ if(p.car>=0&&machine(g.car().type)){
+  auto &u=s.machine[p.car];
+  if(g.car().type==Dozer)return string("F/LMB  BLADE ")+(u.tool?"UP":"DOWN")+"   RMB DUMP   SPOIL "+to_string(u.spoil);
+  return "F/LMB DIG   RMB DUMP   BUCKET "+to_string(u.spoil)+"/96";
+ }
  if(g.atBoot())return "E CAR   L BOOT   C OUTFIT";
  if(p.car<0&&!g.scripted()){
   if(g.vendor())return g.vendor()==2?"F  CLINIC":"F  SUPPLIES";
@@ -83,7 +98,7 @@ void phone(Game &g){
 }
 void help(Game&g){
  b(105,33,750,474,ink);b(105,33,9,474,pink);
- txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.8",810,79,2,pink,1);
+ txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.9",810,79,2,pink,1);
  txt("PEN CITY   /   1976",145,127,2,mint,-1);
  const string lines[][2]={{"WASD / ARROWS","WALK OR DRIVE"},{"SHIFT / SPACE","RUN / BRAKE"},{"E / F","CAR / INTERACT"},{"TAB","SWITCH RAY AND KIT"},{"P / M","BRICK PHONE / MAP"},{"F5 / F9","SAVE / LOAD"},{"F11 / V","FULLSCREEN / AUDIO "+string(g.muted?"OFF":"ON")},{"R","RETURN TO HOME ON FOOT"}};
  int y=158;for(auto &v:lines){txt(v[0],145,y,2,gold,-1);txt(v[1],413,y,2,cream,-1);y+=27;}
@@ -112,6 +127,7 @@ void draw(Game &g){
  auto &s=g.s;auto &p=g.me();double t=s.time;
  double night=clamp((sin((t*1.5+1110)/1440*PI*2+PI/2)+.08)*1.8,0.,1.);
  scenery(g.camera,t,night);
+ earthArt(s.earth,g.camera);
  regionalArt(g,night);
  countyArt(g,night);cityLayer(g,t);
  streets(g);
