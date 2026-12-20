@@ -64,7 +64,7 @@ Use **K → H** to locate a pad. Stand near it on foot with no active case. Pres
 
 Press **F12** during normal play. This pauses the world and opens a separate editable layer. Select a brush by clicking its name or scrolling. Pan with WASD, hold Shift for speed, left-click to place and right-click to erase. The grid is 32 units. One item fits each cell. **U** undoes and **R** redoes up to 64 edits.
 
-**Enter** commits the draft to `sunshine.pv.world` beside the game save. **Esc** or F12 discards the draft. World edits persist across new games. Back up both files before experimenting. The editor holds up to 20,000 objects. Use it for local adjustments while full map streaming is in development.
+**Enter** commits the draft to `sunshine8.pv.world` beside the game save. **Esc** or F12 discards the draft. World edits persist across new games. Back up both files before experimenting. The editor holds up to 20,000 objects. Use it for local adjustments while full map streaming is in development.
 
 Grass, sand, tarmac, paving, palms, bushes, flowers, crates, benches and lamps are visual props. The dealer, chop shop and helipad brushes create real service points. Terrain brushes currently paint over the existing map. They do not change shorelines, building collision or traffic lanes.
 
@@ -72,4 +72,4 @@ GM switches act immediately, independently of the draft. **G** toggles invincibi
 
 ## Saves
 
-Since v0.0.7 a new game uses sunshine.pv. Earlier prototype saves remain separate.
+Since v0.0.7 a new game uses sunshine8.pv. Earlier prototype saves remain separate.

@@ -9,6 +9,10 @@ bool validCounty(const State &s){
   parked[i]=true;
  }
  if(s.motors.inviting< -1||s.motors.inviting>1)return false;
+ for(int i=0;i<s.count;i++)if(abs(s.cars[i].traffic)==2){
+  auto t=s.coast.route[i].t;int sign=s.cars[i].traffic>0?1:-1;
+  if(!(t>=0&&t<size(mile)&&floor(t)==t&&t-sign>=0&&t-sign<size(mile)))return false;
+ }
  for(auto &t:s.motors.title){
   if(t.model<0||t.model>=int(size(rangeBook)))return false;
   for(auto &v:t.tyre)if(!(v.psi>=0&&v.psi<=32&&v.loss>=0&&v.loss<=6))return false;

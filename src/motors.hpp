@@ -5,16 +5,19 @@ constexpr Model rangeBook[]={
  {"DUSTER PICKUP",225,222,3},{"ORCHID LX",860,280,4},{"MARLIN GT",910,330,0},
  {"VISTA VAN",290,209,5},{"CAY COMPACT",135,232,6},{"PELICAN CABRIO",1250,327,7},
  {"BARRACUDA SPECIAL",1950,355,0},{"REEF 125",110,244,8},{"BAY CHOPPER",295,298,9},
- {"STATE 900",420,322,10},{"RIPTIDE 750",510,341,11},{"SCRAMBLER",170,273,12}
+ {"STATE 900",420,322,10},{"RIPTIDE 750",510,341,11},{"SCRAMBLER",170,273,12},
+ {"SEABIRD WAGON",390,266,2},{"MANATEE 4X4",615,242,3},{"PALM TAXI",215,233,1},
+ {"DUCHESS ROYALE",1660,307,4},{"CALYPSO",970,312,7},{"MANTA COUPE",1270,337,0},
+ {"CRAB POT VAN",250,208,5},{"SAND FLEA",150,249,6},{"BAHIA DELUXE",740,279,4}
 };
 struct Rubber {double psi=32,loss=0;};
-struct Title {int model=0;Rubber tyre[4];double wantedUntil=0;};
+struct Title {unsigned serial=0;double travel=0;int model=0;Rubber tyre[4];double wantedUntil=0;};
 struct Driver {
  int known=-1,callerCar=-1,sales=0,garage=0;
  double stall=0,route=0;V detour;
  int bays[8]{};int opinion=0;bool contact[2]{};
 };
-struct MotorPool {Title title[fleet];Driver driver[2];int inviting=-1;bool accepted=false;double nextInvite=50,expires=0,watch=0;V meet;};
+struct MotorPool {unsigned seq=30000;Title title[fleet];Driver driver[2];int inviting=-1;bool accepted=false;double nextInvite=50,expires=0,watch=0;V meet;};
 constexpr V homes[]={{1300,1515},{6590,1045}};
 constexpr V lot{1470,1048},yard{5905,870};
 constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008},{12480,16460},{4800,15110},{9860,27000},{1520,29200}};

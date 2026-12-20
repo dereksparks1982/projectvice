@@ -83,7 +83,7 @@ void phone(Game &g){
 }
 void help(Game&g){
  b(105,33,750,474,ink);b(105,33,9,474,pink);
- txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.7",810,79,2,pink,1);
+ txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.8",810,79,2,pink,1);
  txt("PEN CITY   /   1976",145,127,2,mint,-1);
  const string lines[][2]={{"WASD / ARROWS","WALK OR DRIVE"},{"SHIFT / SPACE","RUN / BRAKE"},{"E / F","CAR / INTERACT"},{"TAB","SWITCH RAY AND KIT"},{"P / M","BRICK PHONE / MAP"},{"F5 / F9","SAVE / LOAD"},{"F11 / V","FULLSCREEN / AUDIO "+string(g.muted?"OFF":"ON")},{"R","RETURN TO HOME ON FOOT"}};
  int y=158;for(auto &v:lines){txt(v[0],145,y,2,gold,-1);txt(v[1],413,y,2,cream,-1);y+=27;}
@@ -163,6 +163,7 @@ void draw(Game &g){
  if(g.ttl>0)meter(g.info,468-width(g.info)/2,395,width(g.info)+24,gold);
  auto hint=activityText(g);meter(hint,18,492,width(hint)+24,colors[s.active]);meter("Q ARMS   TAB SWAP   P PHONE   M MAP   ESC",418,492,524,cream);
  policeHud(g);roadHud(g);
+ if(g.view==12){shade();paperPanel(g);return;}
  if(g.view==11){shade();apartment(g);return;}
  if(g.view==9){shade();motorPanel(g);return;}
  if(g.view==10){shade();box(130,155,700,230,ink,deep);

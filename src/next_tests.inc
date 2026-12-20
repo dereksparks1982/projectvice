@@ -1,4 +1,16 @@
 {
+ g.init();action(g,'k');action(g,'l');auto offers=g.adverts();
+ check(g.view==12&&offers.size()>7&&g.asking(offers[0])<=g.asking(offers.back()),"classified prices");
+ action(g,'d');action(g,'1');check(samePlace(g.trip().pin,g.s.cars[offers[7]].p,1),"classified pin");
+ g.init();g.me().p=g.s.cars[2].p;g.desk();g.trade('1');g.enter();
+ unsigned plate=g.s.motors.title[2].serial;
+ g.me().p=g.car().p=lot;g.desk();g.trade('s');
+ check(g.me().car<0&&g.me().money>55&&g.s.motors.title[2].serial!=plate&&g.driver().sales==0,"legitimate resale retires plate");
+ g.init();
+ for(int i=0;i<g.s.count;i++)if(abs(g.s.cars[i].traffic)==2){
+  g.trafficTick(i,step);check(g.s.motors.title[i].travel>0,"highway odometer");
+ }
+
  for(auto link:highway){
   bool free=true;double distance=(link.a-link.b).len();
   for(double t=0;t<distance;t+=9)if(!openAt(link.a+(link.b-link.a)*(t/distance),20))free=false;

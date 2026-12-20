@@ -38,6 +38,8 @@ void startArc(int i,bool reverse){
  r.t=0;r.wait=0;
 }
 void trafficTick(int i,double dt){
+ if(abs(s.cars[i].traffic)==2){coastTraffic(i,dt);return;}
+ V oldPos=s.cars[i].p;
  auto &a=s.cars[i];auto &r=s.coast.route[i];
  if(!r.node.x)planNext(i);
  if(!r.length&&(r.node-a.p).dot(dir(a.a))<=102){
@@ -65,7 +67,7 @@ void trafficTick(int i,double dt){
   if(!r.length&&r.wait>2.4&&openAt(a.p+dir(a.a)*62,15))startArc(i,true);
   return;
  }
- a.p=q;a.a=ang;r.wait=0;
+ s.motors.title[i].travel+=(q-oldPos).len();a.p=q;a.a=ang;r.wait=0;
  if(r.length){
   r.t=t;
   if(t>=1){a.a=heading(ang)*PI/2;a.traffic=(heading(ang)<2?1:-1);r={};}
@@ -94,5 +96,13 @@ void populate(){
   if(s.count>=fleet||!space(p,-1,0))continue;
   add({p,0,0,U(roll(2)?0xe1805d:0x528ecc)});
  }
- for(int i=0;i<s.count;i++)c.fuel[i]=i<2?87:32+roll(66);
+ for(int j=1;j<int(size(mile));j++)for(int sign:{-1,1}){
+  V u=(mile[j]-mile[j-1]).unit()*sign;
+  V p=(mile[j]+mile[j-1])*.5+u.left()*33;
+  if(s.count>=fleet||!space(p,-1,atan2(u.y,u.x)))continue;
+  c.route[s.count].t=sign==1?j:j-1;
+  add({p,atan2(u.y,u.x),0,sign==1?cream:blue,0,2*sign});
+  s.cars[s.count-1].v=100+(j*17+sign*7)%45;
+ }
+ for(int i=0;i<s.count;i++)c.fuel[i]=i<2?87:i>=164?65:32+roll(66);
 }

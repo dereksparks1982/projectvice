@@ -2,6 +2,10 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.8 • Gone by Morning
+
+**K → L** opens the Gazette. Page with A/D, press 1–7 to pin a real listing and buy at the vehicle with K → 1. Prices reflect mileage. Take a registered non-starter vehicle to a dealer and press **K → S** to sell. The collector request changes every three minutes. Sold plates retire. Nine new variants and two-way highway traffic join the fleet. This preview revises the fresh map slot layout.
+
 ## v0.0.7 • Sunshine State
 
 Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
@@ -114,7 +118,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 
 ### Saving
 
-Sunshine State and later use `$XDG_DATA_HOME/projectvice/sunshine.pv` or `~/.local/share/projectvice/sunshine.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
+Sunshine State and later use `$XDG_DATA_HOME/projectvice/sunshine8.pv` or `~/.local/share/projectvice/sunshine8.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
 
 ### Playtest limits
 

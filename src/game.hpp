@@ -84,6 +84,7 @@ struct Game {
  V booth(){return {3964,1042};}
  #include "home.inc"
  #include "builder.inc"
+ #include "market.inc"
  #include "garage.inc"
  #include "combat.inc"
  #include "traffic.inc"
@@ -209,6 +210,7 @@ struct Game {
     }
    }
    if(!following){if(speed>80){note("FENDER BENDER",1);tone=4;}a.v*=-.23;}}
+  s.motors.title[p.car].travel+=(a.p-start).len();
   double cost=(a.p-start).len()*(motorcycle?.0018:a.type==1?.0033:.003)*(1+speed/1400.);
   if(tank>0&&cost>0){
    if(tank<=cost)note("OUT OF GAS   /   H FOR ROADSIDE HELP");

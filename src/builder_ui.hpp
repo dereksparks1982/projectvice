@@ -96,6 +96,23 @@ void builderPanel(Game &g){
  b(0,490,W,50,ink);txt("WHEEL SELECT   CLICK PLACE   RIGHT ERASE   WASD PAN   T TELEPORT",480,504,2,cream);
  txt("U UNDO   R REDO   ENTER SAVE LAYER   ESC DISCARD DRAFT",480,527,2,mint);cursor(g);
 }
+void paperPanel(Game &g){
+ auto a=g.adverts();
+ box(65,37,830,466,0xefd9ae,ink,5);txt("PENINSULA GAZETTE",480,80,4,ink,0,true);
+ txt("OWNER SALES     /     "+to_string(g.page+1)+" OF "+to_string(max(1,(int(a.size())+6)/7)),480,120,2,deep);
+ b(92,138,775,3,deep);
+ for(int row=0;row<7;row++){
+  int k=g.page*7+row;if(k>=int(a.size()))break;
+  int i=a[k],y=166+row*36;auto &car=g.s.cars[i];
+  txt(to_string(row+1)+"  "+to_string(g.year(i))+" "+g.model(i).name,98,y,2,ink,-1);
+  txt(region(car.p),505,y,2,ink);
+  txt(to_string(g.mileage(i))+" MI",730,y,2,deep,1);
+  txt(g.money(g.asking(i)),857,y,2,ink,1);
+ }
+ b(92,403,775,3,deep);
+ txt("COLLECTOR SEEKS   "+string(rangeBook[g.wantedModel()].name)+"   /   PREMIUM FOR GOOD CONDITION",480,429,2,ink);
+ txt("1-7 PIN     A D PAGES     ESC CLOSE",480,470,2,deep);
+}
 void motorPanel(Game &g){
  box(100,45,760,450,ink,deep,5);int i=g.deskCar;
  txt("MOTOR EXCHANGE",135,85,3,mint,-1,true);txt(g.money(g.me().money),825,85,3,gold,1);
@@ -104,16 +121,17 @@ void motorPanel(Game &g){
  if(i>=0){
   auto &a=g.s.cars[i];
   string status=a.owner>=0?"REGISTERED":a.stolen?"STOLEN":a.traffic?"IN TRAFFIC":"FOR SALE";
-  txt(string(g.model(i).name)+"   /   PC "+to_string(19760+i)+"   /   "+status,480,211,2,gold);
+  txt(string(g.model(i).name)+"   /   PC "+to_string(g.s.motors.title[i].serial)+"   /   "+status,480,211,2,gold);
   if(a.stolen)txt("AT YARD   2  PAPERS "+g.money(g.model(i).price/3)+"   3  SELL "+g.money(g.offer(i)),480,250);
-  else if(a.owner<0&&!a.traffic)txt("1  BUY "+g.money(g.model(i).price)+(g.lockedCar(i)?"     THEFT REQUIRES KEY PRESS":""),480,250);
+  else if(a.owner<0&&!a.traffic)txt("1  BUY "+g.money(g.asking(i))+(g.lockedCar(i)?"     THEFT REQUIRES KEY PRESS":""),480,250);
+  else if(i>=2&&g.me().car==i&&a.owner==g.s.active)txt("S  SELL AT DEALER   "+g.money(g.collector(i)),480,250);
   else txt("PARK BESIDE A CAR TO BUY IT ON FOOT",480,250);
  }else txt("APPROACH A PARKED VEHICLE FOR ITS PRICE",480,224);
  txt("CHOP SALES  "+to_string(g.driver().sales)+(g.driver().sales>=3?"   KEY PRESS EARNED":"   KEY PRESS AT THREE"),480,292,2,mint);
  txt("AT PAD ON FOOT   5 SCOUT   6 UTILITY   7 TWIN PROP",480,338,2,ice);
  txt("PARTNER TRUST  "+to_string(g.driver().opinion),480,389,2,cream);
  txt(string(g.driver().contact[0]?"9 VERA CAR TIP":"VERA AT PALM COURT")+"    "+(g.driver().contact[1]?"LEN SALES +$25":"LEN AT BLUE ROOM"),480,421,2,mint);
- txt("G  GARAGE      ESC  CLOSE",480,466,2,gold);
+ txt("L  CLASSIFIEDS    G  GARAGE    ESC  CLOSE",480,466,2,gold);
 }
 void aircraft(Game &g){
  auto &f=g.flight;V p=g.me().p;

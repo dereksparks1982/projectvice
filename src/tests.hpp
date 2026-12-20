@@ -24,7 +24,7 @@ int tests(bool images){
   g.init();g.view=3;capture(g,"southmap");g.view=0;
   g.camera=trail[3];capture(g,"swamp");g.camera=mile[10];capture(g,"marathon");
   g.init();g.startEdit();g.brush=Flower;capture(g,"editor");
-  g.init();g.desk();capture(g,"desk");
+  g.init();g.desk();capture(g,"desk");action(g,'l');capture(g,"paper");
   g.init();g.enter();g.puncture(0,17,-14);g.rubberTick(15);capture(g,"rubber");
   g.init();g.me().p=pads[0];g.desk();g.trade('5');g.fly({},step);capture(g,"scout");
   g.init();g.me().p=routines[0][4].p;action(g,'o');capture(g,"visit");
