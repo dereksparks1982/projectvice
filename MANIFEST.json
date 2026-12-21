@@ -1,8 +1,8 @@
 {
  "project": "Project Vice",
- "version": "0.0.9",
+ "version": "0.0.10",
  "status": "playtest candidate",
- "base": "a2b20e5d9dec6772b94ece98a2abbcd717e375ca",
+ "base": "f536bb5b03742390f521d33a4a5f06f10d8a178a",
  "platform": "Linux x86_64",
  "program": "ProjectVice",
  "art": "original procedural pixel graphics",
@@ -56,6 +56,8 @@
   "src/region.hpp",
   "src/region_tests.inc",
   "src/search.inc",
+  "src/street.inc",
+  "src/street_tests.inc",
   "src/slots.hpp",
   "src/tests.hpp",
   "src/traffic.inc",
@@ -70,6 +72,7 @@
   "ROADMAP.md",
   "docs/UNDERCOVER.md",
   "docs/COUNTY.md",
-  "docs/SPARE-KEYS.md"
+  "docs/SPARE-KEYS.md",
+  "docs/ENCOUNTERS.md"
  ]
 }
