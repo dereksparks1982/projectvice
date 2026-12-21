@@ -1,6 +1,9 @@
 // Street Stories: unscripted carrier traffic. No marker is placed on the map.
 // The first family is a two-man lowrider carrying cocaine across town.
 static constexpr int StreetPassenger=46;
+unsigned streetRoll(unsigned limit){
+ auto &n=s.coast.street.random;n=n*1664525u+1013904223u;return (n>>8)%limit;
+}
 void streetResetPassenger(){
  auto &story=s.coast.street;int id=story.passenger;
  if(id<0||id>=crowd)return;
@@ -9,11 +12,12 @@ void streetResetPassenger(){
 void streetResolve(){
  auto &story=s.coast.street;
  streetResetPassenger();
- double next=s.time+75+roll(91);
+ double next=s.time+75+streetRoll(91);
  story={};story.passenger=StreetPassenger;story.nextAt=next;
 }
 void streetInit(){
- auto &story=s.coast.street;story={};story.passenger=StreetPassenger;story.nextAt=22+roll(24);
+ auto &story=s.coast.street;story={};story.passenger=StreetPassenger;story.random=s.seed^0x57ee77u;
+ story.nextAt=22+streetRoll(24);
 }
 bool streetSpawn(){
  auto &story=s.coast.street;
@@ -24,13 +28,13 @@ bool streetSpawn(){
   if(abs(a.traffic)!=1||occupied(i)||a.owner>=0||a.stolen||a.type==2||bike(a.type)||machine(a.type)||s.fight.body[i].hp<=0)continue;
   double d=min((a.p-s.h[0].p).len(),(a.p-s.h[1].p).len());
   if(d<520||d>4200)continue;
-  double score=abs(d-1500)+roll(80);
+  double score=abs(d-1500)+streetRoll(80);
   if(score<best){best=score;pick=i;}
  }
  if(pick<0){story.nextAt=s.time+12;return false;}
- story.car=pick;story.phase=1;story.cargo=1;story.amount=3+roll(4);
+ story.car=pick;story.phase=1;story.cargo=1;story.amount=3+streetRoll(4);
  story.driverHp=60;story.passengerHp=60;story.passenger=StreetPassenger;
- story.deadline=s.time+105+roll(50);story.shotAt=s.time;story.passengerOut=false;story.taken=false;
+ story.deadline=s.time+105+streetRoll(50);story.shotAt=s.time;story.passengerOut=false;story.taken=false;
  auto &a=s.cars[pick];a.color=0x9155a7;
  s.motors.title[pick].model=20; // Manta Coupe: the first lowrider carrier.
  auto &n=s.fight.people[StreetPassenger];n=Bystander{};n.p={-800,-800};
@@ -102,7 +106,7 @@ void streetTick(double){
  if(story.phase==2&&story.passengerHp>0&&!story.passengerOut&&s.time>=story.shotAt){
   V from=a.p+dir(a.a).left()*11;V rel=me().p-from;double range=rel.len();
   if(range>70&&range<365&&clear(from,me().p)&&belt().dead<=0){
-   story.shotAt=s.time+.82+roll(48)*.01;
+   story.shotAt=s.time+.82+streetRoll(48)*.01;
    V hit=me().p+rel.unit().left()*(jitter()*(8+range*.045));
    fxAt(from,hit,.11,-6,s.active);tone=5;
    if(samePlace(hit,me().p,me().car>=0?22:12))hurt(s.active,me().car>=0?6:12);
