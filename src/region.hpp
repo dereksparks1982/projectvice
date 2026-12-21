@@ -13,6 +13,12 @@ struct Trip {
  int race=0,delivered=0;
  double deadline=0;
 };
+struct StreetStory {
+ int car=-1,phase=0,cargo=0,amount=0;
+ int driverHp=60,passengerHp=60,passenger=46;
+ double nextAt=0,deadline=0,shotAt=0,drift=0;
+ bool passengerOut=false,taken=false;
+};
 struct RegionState {
  Route route[fleet];
  double fuel[fleet]{};
@@ -21,6 +27,8 @@ struct RegionState {
  double opens[pumps]{};
  Trip trip[2];
  Boat boats[docks];
+ StreetStory street;
+ int streetHeld[2]{};
  unsigned finds=0;
  int stage=0,ending=0;
  double bulletin=0;
