@@ -1,6 +1,6 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.9](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.10](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
@@ -8,7 +8,7 @@ Give the player control immediately. Keep the direct overhead camera, original p
 
 ## What runs today
 
-[Spare Keys](docs/SPARE-KEYS.md) is the current playtest guide. The next priority is the editable world and persistent simulation. The campaign can wait.
+[Street Stories](docs/ENCOUNTERS.md#street-stories-ambient-opportunities) is the newest playable system. The next priority remains the editable world and persistent simulation. The campaign can wait.
 
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
