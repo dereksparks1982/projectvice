@@ -1,6 +1,6 @@
 // Street Stories: unscripted carrier traffic. No marker is placed on the map.
 // The first family is a two-man lowrider carrying cocaine across town.
-constexpr int StreetPassenger=46;
+static constexpr int StreetPassenger=46;
 void streetResetPassenger(){
  auto &story=s.coast.street;int id=story.passenger;
  if(id<0||id>=crowd)return;
