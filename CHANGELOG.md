@@ -1,3 +1,16 @@
+# v0.0.10 — Street Stories
+
+- Added the first marker-free ambient opportunity: a Manta lowrider carrier mixed into ordinary traffic.
+- Carrier occupants react to a hijack attempt by fleeing; an armed passenger can fire from the moving vehicle.
+- Vehicle gunfire can injure the carrier occupants. Killing the driver leaves the vehicle rolling until it stops or collides.
+- Added persistent hidden boot cargo. The first carrier holds 3–6 cocaine packs that remain with the exact vehicle until taken or delivered.
+- Search a stopped carrier from behind with F. Stolen packs are carried separately from cash and can be fenced later at the chop yard.
+- The yard pays $85 per pack, or $105 after earning Kit's Blue Room contact.
+- Street Stories now owns an independent random stream so ambient-event selection cannot perturb normal traffic routing.
+- Added save validation and deterministic gameplay coverage for spawning, pursuit, return fire, driver loss, boot recovery and fencing.
+- Added the fresh `sunshine10.pv` save format.
+- Verified **1,404 / 1,404 gameplay checks** and a **120-frame SDL smoke test** on Ubuntu 24.04.
+
 # v0.0.9 — Mud & Steel
 
 - Added persistent sparse terrain deformation with surface type, rut depth, loose earth, compaction and height changes.
