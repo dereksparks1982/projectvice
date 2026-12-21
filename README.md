@@ -2,6 +2,16 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.10 • Street Stories
+
+The first **ambient opportunity** is now live. There is no mission marker and no call telling you to participate. A distinctive Manta lowrider can enter ordinary traffic carrying a hidden load of cocaine. Leave it alone and its errand continues without you.
+
+Try to jack the carrier and the occupants can bolt. The passenger fires from the moving car while the driver tries to escape. Gunfire can reach the occupants as well as damage the vehicle; killing the driver leaves the car rolling until it loses momentum or hits something. Once the carrier is stopped, get behind it on foot and press **F** when **SEARCH BOOT** appears. The cocaine stays with that exact vehicle through the confrontation and save state.
+
+Taking the packs does **not** immediately turn them into cash. Carry them to the chop yard on foot and press **F** to fence them. The ordinary rate is **$85 per pack**; Kit's Blue Room contact raises that to **$105 per pack**. Street Stories uses its own random stream so spawning an ambient event does not change unrelated traffic decisions.
+
+This build starts a fresh `sunshine10.pv` save. The system is deliberately small for its first playable family: one carrier type now, with more smugglers, burglars, couriers, suspicious meetings and contextual vehicle cargo planned on the same foundation.
+
 ## v0.0.9 • Mud & Steel
 
 The Everglades now has **persistent deformable ground**. Soft surfaces have their own grip, rain makes them nastier, repeated passes cut ruts, and dug or piled earth changes what vehicles can cross. Two working machines are parked in the Glades: a **Terrapin dozer** and **Gator excavator**. Enter with E. In the dozer, F or left-click lowers the blade; drive to cut and collect spoil, then right-click to dump it. In the excavator, stop and use F or left-click to dig toward the mouse, then right-click to dump the bucket. The altered ground is stored in the save.
