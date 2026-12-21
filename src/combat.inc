@@ -85,6 +85,7 @@ void motorHit(int i,V hit,int dmg,int who){
  if(abs(x)<19)m.glass=true;
  if(abs(x)>11&&(abs(y)>9||bike(a.type)))puncture(i,x,y);
  if(x>19)dmg+=dmg/2;
+ streetMotorHit(i,x,y,dmg,who);
  m.hp=max(0,m.hp-dmg);
  if(!m.hp){m.burn=.65;a.v=0;a.traffic=0;}
  else if(m.hp<=32&&!m.burn)m.burn=3;
@@ -249,6 +250,7 @@ bool scripted(){
 }
 void secondaryAction(){
  if(int drop=nearbyLoot();drop>=0){collect(drop);return;}
+ if(streetAction())return;
  if(shopAction()||regionalAction())return;
  if(int fruit=nearbyFruit();fruit>=0){eat(fruit);return;}
  if(scripted()){interact();return;}
