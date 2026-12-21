@@ -17,6 +17,7 @@ struct StreetStory {
  int car=-1,phase=0,cargo=0,amount=0;
  int driverHp=60,passengerHp=60,passenger=46;
  double nextAt=0,deadline=0,shotAt=0,drift=0;
+ unsigned random=1976;
  bool passengerOut=false,taken=false;
 };
 struct RegionState {
