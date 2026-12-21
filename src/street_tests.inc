@@ -8,7 +8,7 @@
   auto &a=g.s.cars[carrier];
   g.me().p=a.p-dir(a.a)*55;g.camera=g.me().p;
   check(g.streetGuard(carrier)&&g.s.coast.street.phase==2&&a.v>=205,"hijack attempt makes carrier flee");
-  int hp=g.belt().hp;g.s.coast.street.shotAt=g.s.time;g.me().p=a.p+V{120,0};
+  int hp=g.belt().hp;g.s.coast.street.shotAt=g.s.time;g.me().p=a.p+dir(a.a)*120;
   g.streetTick(step);check(g.s.coast.street.shotAt>g.s.time&&g.belt().hp<=hp,"armed passenger fires from carrier");
   g.streetMotorHit(carrier,24,0,200,0);
   check(g.s.coast.street.driverHp==0&&g.s.coast.street.phase==3&&!a.traffic,"driver can be shot");
