@@ -15,6 +15,11 @@ bool validCounty(const State &s){
  }
  for(auto &c:s.earth.cell)if(c.key&&(c.level< -12||c.level>12||c.material>SurfaceMud))return false;
  for(auto &m:s.machine)if(m.spoil<0||m.spoil>1200)return false;
+ auto &story=s.coast.street;
+ if(story.car< -1||story.car>=s.count||story.phase<0||story.phase>5||story.cargo<0||story.cargo>3||
+    story.amount<0||story.amount>20||story.driverHp<0||story.driverHp>60||
+    story.passengerHp<0||story.passengerHp>60||story.passenger<0||story.passenger>=crowd)return false;
+ for(int held:s.coast.streetHeld)if(held<0||held>99)return false;
  for(auto &t:s.motors.title){
   if(t.model<0||t.model>=int(size(rangeBook)))return false;
   for(auto &v:t.tyre)if(!(v.psi>=0&&v.psi<=32&&v.loss>=0&&v.loss<=6))return false;
