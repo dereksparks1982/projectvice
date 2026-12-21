@@ -29,6 +29,22 @@ The first two rows describe different possible versions of the incident. Choose 
 
 **First tuning proposal.** Keep one major live incident within earshot at a time. Allow ordinary city activity to continue. Give each event family a cooldown, suppress repeats until eligible alternatives have appeared, and let rare stories stay rare. A unique character cannot introduce themselves twice. Save the selection history so reloading does not immediately reroll the street.
 
+## Street stories: ambient opportunities
+
+The city should create worthwhile distractions while the player is already going somewhere else. These are **not missions waiting to be accepted**. They are ordinary people and vehicles doing things for their own reasons, using the same traffic, combat, police, property and persistence rules as the rest of the world.
+
+A typical street story can begin with nothing more than a suspicious-looking car. The player may follow it, ignore it, try to steal it, call the police, or stumble across the aftermath later. The game does not announce the correct choice because there is no required choice.
+
+**Carrier vehicles.** Some persistent vehicles can be assigned a purpose, destination, occupants and boot contents before the player notices them. A smuggler's lowrider might be carrying cocaine from a dock to a dealer; a burglar's wagon might contain stolen televisions and jewellery; a corrupt official might have cash and documents; most ordinary cars contain ordinary rubbish. Cargo belongs to that exact vehicle until somebody moves, sells, seizes or destroys it.
+
+**Intervention.** If the player interferes, the actors react according to who they are. They may flee, threaten, fight, abandon the vehicle, call allies or surrender. A wreck does not magically delete the cargo. Opening the boot after a chase can reveal whatever was already there. Police, rival crews and bystanders use the same witness and pursuit rules as they would anywhere else.
+
+**No forced escalation.** If the player sees suspicious activity and keeps driving, the event continues without them. The delivery can succeed, another crew can steal it, police can stop it, or nothing dramatic may happen at all. The world should not punish the player for refusing the distraction.
+
+**Follow-on consequences.** Taking valuable cargo can create later opportunities without converting the original event into a formal mission. A fence may offer to buy it, the original crew may search for it, a contact may hear about the incident, or a newspaper may report a version of what happened. These callbacks must come from the recorded outcome, not from a scripted assumption that the player participated.
+
+The important design rule is simple: **the interesting thing existed before the player touched it**.
+
 ### Starter encounters
 
 | Situation | How the player notices | A persistent consequence |
@@ -39,6 +55,7 @@ The first two rows describe different possible versions of the incident. Choose 
 | High Water | A stallholder on the flooded causeway is arguing with a man selling boat rides | A new ferry service may survive the flood |
 | The Witness | A bank customer follows a fleeing robber while loudly giving a radio interview | A mistaken description can implicate a completely unrelated driver |
 | Room 12 | A motel guest is auctioning off the contents of a room that is still occupied | The actual tenant later tries to recover a particular item |
+| Loaded Lowrider | Two armed men in a distinctive lowrider are making a nervous cross-town run | The exact car, cargo and surviving crew can reappear later |
 
 Only **Last Frame** is required for the first playable milestone. The others are candidates for expansion.
 
