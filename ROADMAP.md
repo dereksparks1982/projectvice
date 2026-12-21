@@ -13,8 +13,8 @@ Give the player control immediately. Keep the direct overhead camera, original p
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
 | Land and sea | Southern mainland, Everglades, southwest Keys highway, northern districts, 16 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and full aviation |
-| Street life | Traffic takes turns and U-turns. 160 street characters include clerks, witnesses, armed locals and a few territorial aggressors. | Factions, ownership changes, schedules, police reacting to civilian offences |
-| Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. | More interiors, witnesses who remember descriptions, crew jobs, businesses |
+| Street life | Traffic takes turns and U-turns. 160 street characters include clerks, witnesses, armed locals and a few territorial aggressors. | Ambient street opportunities, factions, ownership changes, schedules, police reacting to civilian offences |
+| Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. | Persistent vehicle cargo, unscripted criminal activity, more interiors, witnesses who remember descriptions, crew jobs and businesses |
 | Law | 14 patrols, calls, stops, six stars, searches, release, police plate alerts and unseen vehicle swaps | Wider routing tests, distinct agencies, marine and air response |
 | Protagonists | Ray starts undercover. Kit has his own money, car and gear. Switch with Tab. Focus, rage, four outfits, badge exposure, savings, boot storage and 44 equipment slots are available. | Cover identities, a shared ride, companion orders, betrayal and consequences |
 | Social life | Five-stop off-duty routines, lookout invitations, persistent trust, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
@@ -49,6 +49,7 @@ The first deformable-ground pass is playable in the Everglades. Soft surfaces no
 | Sunshine State | New southern peninsula and curved Keys chain, retaining the old town as a test map. Import a scaled tracing image and trace shorelines, bridges and canals. | Drive both directions and sail through a hand-drawn channel. |
 | Gone by Morning | Expand the persistent fleet, original model years, options, used lots, private sellers, auctions, papers, garage extensions and a collector market. | Spot the same rare convertible with the same driver days later. No duplicate spawn after taking it. |
 | Rubber and Steel | Add traction by axle, suspension, cooling, wheel damage, towable loads and custom parts. Develop rider lean, passengers, helmets and falls. | Follow a damaged NPC to the shoulder, tow the vehicle and recover its contents after repair. |
+| Street Stories | Add persistent ambient opportunities: suspicious vehicles, contextual boot cargo, independent criminal errands, optional player intervention and callbacks generated from the actual outcome. No mission marker is required. | Follow a suspicious lowrider, interrupt it, survive the reaction, open the wrecked car's boot and discover cargo that existed before the player got involved. |
 | Air and Sea | Continuous flight, weather, altitude, ownership, air traffic, rescue and coast patrol. | Fly between the mainland and Kestrel while traffic and both men continue to live in the world. |
 | Organised Crime | Front businesses, crew territory and police agencies. | A crew loses an island after losing its boats, trade and local allies. |
 | After Dark | Golf, optional outings, richer contact preferences, dates, clubs and walkable apartments. | A declined job returns later. Time away leaves earned relationships unchanged. |
@@ -115,7 +116,7 @@ Retain free roaming from the opening. Add an optional story route and an unrestr
 
 ## 4. Make islands worth fighting over
 
-Start with two organisations contesting two neighbouring docks and one bridge. Use the [eight proposed groups](docs/COUNTY.md#who-owns-a-block) as separate economic rivals. Move influence through freight, protection, cash, leadership, territory and alliances. Allow informants, divided loyalty and double agents. Keep quiet residential areas. The current street warning is an isolated encounter.
+Street Stories feeds directly into this layer: ambient smugglers, burglars, couriers and fences should already be moving goods before territory systems begin changing who controls them. Start with two organisations contesting two neighbouring docks and one bridge. Use the [eight proposed groups](docs/COUNTY.md#who-owns-a-block) as separate economic rivals. Move influence through freight, protection, cash, leadership, territory and alliances. Allow informants, divided loyalty and double agents. Keep quiet residential areas. The current street warning is an isolated encounter.
 
 Add lock-ups, chop shops, garages, safehouses, a bank job, hireable crew, business ownership, passive income and an evidence trail. Track cash, bags and cargo in individual boots. Tie a stolen car to its contents through towing, impound, recovery and an optional insurance claim. Preserve permanent weapon ownership. Keep station cash separate from quest goods.
 
