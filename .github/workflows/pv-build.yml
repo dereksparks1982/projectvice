@@ -1,0 +1,33 @@
+name: Project Vice validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'build.sh'
+      - '.github/workflows/pv-build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Linux executable
+        run: sh build.sh
+      - name: Gameplay checks
+        run: ./ProjectVice --test
+      - name: SDL smoke test
+        run: ./ProjectVice --smoke
+      - name: Commit tested executable
+        run: |
+          git config user.name "Project Vice Build"
+          git config user.email "actions@users.noreply.github.com"
+          git add ProjectVice
+          if ! git diff --cached --quiet; then
+            git commit -m "Build v0.0.10 Street Stories [skip ci]"
+            git push
+          fi
