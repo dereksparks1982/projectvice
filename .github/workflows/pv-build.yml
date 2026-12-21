@@ -16,6 +16,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install SDL runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 libsamplerate0 libdecor-0-0
       - name: Build Linux executable
         run: sh build.sh
       - name: Gameplay checks
