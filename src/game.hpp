@@ -91,6 +91,7 @@ struct Game {
  #include "market.inc"
  #include "garage.inc"
  #include "combat.inc"
+ #include "street.inc"
  #include "traffic.inc"
  #include "journey.inc"
  #include "undercover.inc"
@@ -117,7 +118,7 @@ struct Game {
   }
   camera=focus();s.tow=1;for(int i=0;i<50;i++)s.fight.people[i].p=pedestrianPos(i,0);
   populate();
-  openCounty();seedCars();
+  openCounty();seedCars();streetInit();
  }
  bool occupied(int id){return s.h[0].car==id||s.h[1].car==id;}
  bool space(V q,int id,double ang){
@@ -164,6 +165,7 @@ struct Game {
   }
   int id=nearest();if(id<0){note("NO CAR IN REACH",1);return;}
   Car &a=s.cars[id];
+  if(streetGuard(id))return;
   if(a.owner<0&&!a.stolen&&lockedCar(id)){note("NEED KEY PRESS   /   K VEHICLE DESK");return;}
   p.car=id;
   if(a.owner<0&&!a.stolen){
@@ -308,7 +310,9 @@ struct Game {
     V n=p.p+V{d.x,0};if(walk(n))p.p=n;
     n=p.p+V{0,d.y};if(walk(n))p.p=n;p.steps+=dt*(c.fast?16:10);}
   }
+  streetPreTick(dt);
   for(int i=0;i<s.count;i++)if(s.cars[i].traffic)trafficTick(i,dt);
+  streetTick(dt);
   journeyTick(dt);
   policeTick(dt);inviteTick();
   pocketCash();ambient(dt);
