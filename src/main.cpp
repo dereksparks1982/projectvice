@@ -14,8 +14,8 @@ constexpr double step=1./60;
 namespace fs=std::filesystem;
 string pathName(){
  const char* dir=getenv("XDG_DATA_HOME"),*home=getenv("HOME");
- if(dir&&*dir)return string(dir)+"/projectvice/sunshine9.pv";
- return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine9.pv";
+ if(dir&&*dir)return string(dir)+"/projectvice/sunshine10.pv";
+ return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine10.pv";
 }
 template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  auto ptr=reinterpret_cast<const unsigned char*>(&s);U a=2166136261u;
@@ -25,7 +25,7 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
 bool save(const Game &g,string path){
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
  ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s);
- f.write("PEN7703",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ f.write("PEN7710",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
@@ -33,7 +33,7 @@ bool save(const Game &g,string path){
 bool loadSave(Game &g,string path){
  State s{};char version[8];U sum=0;ifstream f(path,ios::binary);
  f.read(version,8);f.read((char*)&sum,sizeof sum);if(!f)return false;
- if(memcmp(version,"PEN7703",8))return false;
+ if(memcmp(version,"PEN7710",8))return false;
  f.read(reinterpret_cast<char*>(&s),sizeof s);
  if(!f||fingerprint(s)!=sum)return false;
  if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
@@ -186,7 +186,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.9",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.10",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -269,7 +269,7 @@ int main(int argc,char**argv){
  if(!loadCounty()){cerr<<"Missing or invalid county.map beside executable"<<endl;return 8;}
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.9"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.10"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
