@@ -1,8 +1,8 @@
 {
  "project": "Project Vice",
- "version": "0.0.10",
+ "version": "0.0.11",
  "status": "playtest candidate",
- "base": "f536bb5b03742390f521d33a4a5f06f10d8a178a",
+ "base": "632fed4a81bbb1fa519d687760d1e5c20adfe195",
  "platform": "Linux x86_64",
  "program": "ProjectVice",
  "art": "original procedural pixel graphics",
@@ -70,6 +70,7 @@
   "README.md",
   "CHANGELOG.md",
   "ROADMAP.md",
+  "docs/WORLD-BUILDER.md",
   "docs/UNDERCOVER.md",
   "docs/COUNTY.md",
   "docs/SPARE-KEYS.md",
