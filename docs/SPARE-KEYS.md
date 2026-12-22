@@ -68,9 +68,11 @@ Use **K → H** to locate a pad. Stand near it on foot with no active case. Pres
 
 ## World builder
 
-Press **F12** during normal play. This pauses the world and opens a separate editable layer. Select a brush by clicking its name or scrolling. Pan with WASD, hold Shift for speed, left-click to place and right-click to erase. The grid is 32 units. One item fits each cell. **U** undoes and **R** redoes up to 64 edits.
+Press **F12** during normal play. This pauses the world and opens a separate editable layer. Select a brush by clicking its name or scrolling. Pan with WASD, hold Shift for speed, left-click to place and right-click to erase. The grid is 32 units. **1–4** select Paint, Select, Line and Box. A complete line or box is one operation. **U** undoes and **R** redoes up to 64 operations.
 
-**Enter** commits the draft to `sunshine8.pv.world` beside the game save. **Esc** or F12 discards the draft. World edits persist across new games. Back up both files before experimenting. The editor holds up to 20,000 objects. Use it for local adjustments while full map streaming is in development.
+Select an object to nudge it with the arrow keys, duplicate it with **D** or delete it with **X**. Use **L/H** to choose and hide a layer; hidden layers are locked. **S** saves without closing. **V** playtests the draft and **F12** returns to the same editor session. **Enter** saves and leaves; **Esc** discards changes since the last save. **E** exports a plain-text copy to `~/Documents/ProjectVice/Peninsula-City.pvmap`.
+
+The working layer is `sunshine10.pv.world` beside the game save. World edits persist across new games. Back up or export substantial passes. The editor holds up to 20,000 objects. See the [complete builder guide](WORLD-BUILDER.md).
 
 Grass, sand, tarmac, paving, palms, bushes, flowers, crates, benches and lamps are visual props. The dealer, chop shop and helipad brushes create real service points. Terrain brushes currently paint over the existing map. They do not change shorelines, building collision or traffic lanes.
 

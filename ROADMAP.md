@@ -1,6 +1,6 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.10](README.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.11](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
@@ -8,7 +8,7 @@ Give the player control immediately. Keep the direct overhead camera, original p
 
 ## What runs today
 
-[Street Stories](docs/ENCOUNTERS.md#street-stories-ambient-opportunities) is the newest playable system. The next priority remains the editable world and persistent simulation. The campaign can wait.
+[Builder's Yard](docs/WORLD-BUILDER.md) is the newest playable system. The next priority is moving geography, roads, reusable buildings and population rules into that workspace while Street Stories expands the persistent simulation. The campaign can wait.
 
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Give the player control immediately. Keep the direct overhead camera, original p
 | Social life | Five-stop off-duty routines, lookout invitations, persistent trust, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
 | Sound | Local English speech bank, captions, nearby conversations, stereo attenuation and dispatch | More voices, conditional dialogue, CB, scanner and original broadcasts |
 | Garage | Free apartment panel and eight spaces each, 15 road models, tyre leaks, legal sales, registration, key press, tow-yard front | Larger streamed fleet, auction houses, detailed garages and impound |
-| Editing and flight | F12 overlay, 15 brushes, undo, redo, teleport, god mode, master keys, three aircraft, eight pads | Full world editing, vehicle spawners, continuous flight and air traffic |
+| Editing and flight | F12 workspace, 15 brushes, selection, line and box tools, four hideable layers, undo/redo, `.pvmap` export, reversible playtesting, teleport, god mode, master keys, three aircraft and eight pads | Geography and road authoring, building templates, traffic links, vehicle and population spawners, continuous flight and air traffic |
 | Platform | Native C++20 and SDL2 on Linux x86-64. Fresh Sunshine State save and editor layer. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
 
 The [field guide](docs/UNDERCOVER.md) describes actual controls. The sections below are work in order of priority. They are proposals without release dates.
@@ -45,7 +45,7 @@ The first deformable-ground pass is playable in the Everglades. Soft surfaces no
 
 | Working title | Scope | Demonstration |
 | --- | --- | --- |
-| The Architect | Extract hard-coded geography, spawns and roads from C++. Stream local districts. Extend F12 with a searchable thumbnail catalogue and editable properties. | Reopen a world, select a petrol station, change the owner and test it immediately. |
+| The Architect | Continue extracting hard-coded geography, spawns and roads from C++. Add reusable structures and traffic links to the new F12 workspace. | Trace a district, reopen it, move a petrol station, change its owner and test it immediately. |
 | Sunshine State | New southern peninsula and curved Keys chain, retaining the old town as a test map. Import a scaled tracing image and trace shorelines, bridges and canals. | Drive both directions and sail through a hand-drawn channel. |
 | Gone by Morning | Expand the persistent fleet, original model years, options, used lots, private sellers, auctions, papers, garage extensions and a collector market. | Spot the same rare convertible with the same driver days later. No duplicate spawn after taking it. |
 | Rubber and Steel | Add traction by axle, suspension, cooling, wheel damage, towable loads and custom parts. Develop rider lean, passengers, helmets and falls. | Follow a damaged NPC to the shoulder, tow the vehicle and recover its contents after repair. |

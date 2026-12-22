@@ -78,7 +78,21 @@
  g.init();g.driver().contact[0]=true;g.other().p=g.s.fight.people[48].p;
  g.witness(48,4,0);check(g.driver().opinion==-3&&!g.driver().contact[0],"witnessed betrayal changes trust");
  g.endInvite();g.s.time+=500;check(g.driver().opinion==-3,"trust does not decay");
- g.init();g.startEdit();g.mouse.at={65,59+3*26};g.paint(false);
+ g.init();g.startEdit();g.mouse.at={65,80+3*23};g.paint(false);
  check(g.brush==Paving&&g.draft.empty(),"click palette");
+ world={};world.path=file+".builder";g.init();g.startEdit();g.camera=g.me().p;g.mouse.at=center;g.editMode=EditLine;
+ g.paint(false);g.mouse.at=center+V{96,0};g.paint(false);
+ check(g.draft.size()==4&&g.history.size()==1,"line tool places one undoable stroke");
+ g.editKey('u');check(g.draft.empty(),"line undo");g.editKey('r');check(g.draft.size()==4,"line redo");
+ g.editMode=EditSelect;g.mouse.at=center;g.paint(false);check(g.selected>=0,"select object");
+ double oldx=g.draft[g.selected].p.x;g.editKey(1073741903);
+ check(g.draft[g.selected].p.x==oldx+32,"nudge selection");
+ g.mouse.at=center+V{160,0};g.editKey('d');check(g.draft.size()==5&&g.selected==4,"duplicate selection");
+ g.editKey('x');check(g.draft.size()==4&&g.selected<0,"delete selection");
+ g.editLayer=0;g.editKey('h');check(!(g.editVisible&1)&&g.propAt(g.draft[0].p)<0,"hidden layer locked");g.editKey('a');
+ g.editKey('s');check(g.view==8&&world.objects.size()==4&&fs::exists(world.path),"save draft without closing");
+ g.editKey('v');check(!g.view&&g.editPlay&&world.objects.size()==4,"playtest draft");
+ g.startEdit();check(g.view==8&&!g.editPlay&&g.draft.size()==4,"return from playtest");g.editKey(27);
+ fs::remove(world.path);world={};
  fs::remove(file);fs::remove(tmp);
 }

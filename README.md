@@ -2,6 +2,18 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+## v0.0.11 • Builder's Yard
+
+Press **F12** during ordinary play to open the expanded world builder. The game remains visible beneath a three-panel workspace: catalogue on the left, live world in the centre and tools, layers and selection details on the right.
+
+Use **1–4** for Paint, Select, Line and Box. Left-click paints or selects; right-click erases. A line or filled box is committed as one undoable stroke. With Select active, click an object and use the arrow keys to nudge it by one 32-unit cell, **D** to duplicate it and **X** to delete it. **U/R** undo and redo. **/** searches the catalogue and **P** samples an existing object.
+
+Ground, Nature, Props and Services can be hidden independently with **L** to choose a layer and **H** to show or hide it. Hidden layers are locked against selection and erasing. **A** restores all layers. Functional services retain editable operator and fuel-price properties through **O** and **−/=**.
+
+Press **S** to save without closing. **V** drops straight into the draft for a live playtest; press **F12** to return to the same selection and undo history. **Enter** saves and leaves, while **Esc** discards changes made since the last save. **E** exports a human-readable copy to `~/Documents/ProjectVice/Peninsula-City.pvmap`, ready to upload or keep as a map hand-off. The v0.0.10 game save remains compatible.
+
+See the [world-builder field guide](docs/WORLD-BUILDER.md) for the complete controls and safe workflow.
+
 ## v0.0.10 • Street Stories
 
 The first **ambient opportunity** is now live. There is no mission marker and no call telling you to participate. A distinctive Manta lowrider can enter ordinary traffic carrying a hidden load of cocaine. Leave it alone and its errand continues without you.
@@ -37,7 +49,7 @@ Keep `county.map` next to the executable. This editable file defines land areas,
 - **K** opens the Motor Exchange for purchases, sales, registration, contacts and flights.
 - **P → 4** checks on your partner. **J** joins a lookout invitation while it is on screen. **N** passes. No relationship upkeep.
 - **O** previews a nightlife visit at Palm Court or the Blue Room. Spending is opt-in.
-- **F12** opens the first world builder. Edit a separate layer with 13 brushes, including functional car lots, chop shops and helipads.
+- **F12** opens the world builder. Edit a separate layer with 15 brushes, selection, line and box tools, layers, export and live playtesting.
 
 See [Spare Keys](docs/SPARE-KEYS.md) for the garage rules, three aircraft, pressure loss, police recognition, partner activities, map tools and current limitations.
 
@@ -125,7 +137,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | H / B / T | Nearest gas or emergency reserve / repair at a pump for $35 / County Run |
 | M / Esc | Map / pause, close panel or resume |
 | U / K / O | Apartment and garage / vehicle desk / optional visit |
-| F12 | Open world builder |
+| F12 | Open the world builder; during a builder playtest, return to the same draft |
 | F / left-click / right-click in machinery | Operate blade or bucket / dump spoil |
 | F5 / F9 | Save / reload the single slot |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |

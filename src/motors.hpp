@@ -24,6 +24,9 @@ constexpr V lot{1470,1048},yard{5905,870};
 constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008},{12480,16460},{4800,15110},{9860,27000},{1520,29200}};
 enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,ToolsCount};
 constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID"};
+enum EditMode {EditPaint,EditSelect,EditLine,EditBox,EditModes};
+constexpr const char* editModes[]={"PAINT","SELECT","LINE","BOX"};
+constexpr const char* editLayers[]={"GROUND","NATURE","PROPS","SERVICES"};
 struct Prop {int type;V p;int owner=0,price=5;};
 constexpr const char* operators[]={"COUNTY","GULF STAR","PELICAN","SUN COAST"};
 struct Canvas {
@@ -39,15 +42,17 @@ struct Canvas {
    !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature=="PEN2"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>9)))return false;
   objects.swap(list);return true;
  }
- bool write()const{
-  if(path.empty())return false;
-  error_code ec;filesystem::create_directories(filesystem::path(path).parent_path(),ec);
+ bool write(const vector<Prop> &list,const string &destination="")const{
+  string target=destination.empty()?path:destination;
+  if(target.empty())return false;
+  error_code ec;filesystem::create_directories(filesystem::path(target).parent_path(),ec);
   if(ec)return false;
-  ofstream out(path+".tmp");out<<"PEN2 "<<objects.size()<<'\n';
-  for(auto &a:objects)out<<a.type<<' '<<a.p.x<<' '<<a.p.y<<' '<<a.owner<<' '<<a.price<<'\n';
+  ofstream out(target+".tmp");out<<"PEN2 "<<list.size()<<'\n';
+  for(auto &a:list)out<<a.type<<' '<<a.p.x<<' '<<a.p.y<<' '<<a.owner<<' '<<a.price<<'\n';
   out.close();if(!out)return false;
-  filesystem::rename(path+".tmp",path,ec);return !ec;
+  filesystem::rename(target+".tmp",target,ec);return !ec;
  }
+ bool write()const{return write(objects);}
 } world;
 struct Flight {int kind=0;double speed=0,angle=0;V origin;};
 struct Stop {V p;const char* name;int seconds,pay;};

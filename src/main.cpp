@@ -161,7 +161,7 @@ void pointerEvent(Game&g,const Event& ev){
  if(g.visit>0||g.flight.kind||g.view==9)return;
  if(g.view==8){
   if(ev.type==0x401){int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};g.paint((ev.scan&255)==3);}
-  if(ev.type==0x403)g.brush=(g.brush+(ev.key<0?1:ToolsCount-1))%ToolsCount;
+  if(ev.type==0x403){g.brush=(g.brush+(ev.key<0?1:ToolsCount-1))%ToolsCount;g.editLayer=g.propLayer(g.brush);g.editVisible|=1u<<g.editLayer;}
   return;
  }
  if(ev.type==0x403){
@@ -186,7 +186,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.10",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.11",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -269,7 +269,7 @@ int main(int argc,char**argv){
  if(!loadCounty()){cerr<<"Missing or invalid county.map beside executable"<<endl;return 8;}
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.10"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.11"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}

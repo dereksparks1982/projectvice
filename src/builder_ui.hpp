@@ -64,37 +64,62 @@ void cityLayer(Game &g,double t){
   for(int d:{-1,1}){b(q.x-46,q.y+d*22,92,3,gold);b(q.x+d*46,q.y-22,3,46,gold);}
   txt("P",q.x,q.y,2,gold);label("U HOME",q+V{0,69},mint);
  }
- for(auto &a:g.view==8?g.draft:world.objects)decor(a.type,a.p,t);
+ if(g.view==8){for(auto &a:g.draft)if(g.layerShown(a.type))decor(a.type,a.p,t);}
+ else for(auto &a:world.objects)decor(a.type,a.p,t);
  for(int id:{0,1})if(visible(routines[id][4].p,30))label(id?"BLUE ROOM":"PALM COURT",routines[id][4].p,pink);
  decor(Dealer,lot,t);decor(Chop,yard,t);for(auto p:pads)decor(Helipad,p,t);
  if(g.s.motors.accepted)label("LOOKOUT",g.s.motors.meet-V{0,46},gold);
 }
 void builderPanel(Game &g){
  V q=g.spot();
- if(g.mouse.at.x>=184&&g.mouse.at.y>=40&&g.mouse.at.y<=490){
-  origin(center-g.camera);box(q.x-16,q.y-16,32,32,deep,mint);decor(g.brush,q,g.s.time);origin();
+ if(g.editCanvas()){
+  origin(center-g.camera);
+  if(g.editMode==EditPaint){box(q.x-16,q.y-16,32,32,deep,mint);decor(g.brush,q,g.s.time);}
+  else if(g.editAnchorSet){
+   auto cells=g.editStroke(g.editAnchor,q,g.editMode==EditBox);
+   for(auto p:cells)if(visible(p)){box(p.x-16,p.y-16,32,32,deep,gold);decor(g.brush,p,g.s.time);}
+  }else box(q.x-16,q.y-16,32,32,deep,gold);
+  if(g.selected>=0&&g.selected<int(g.draft.size())){auto p=g.draft[g.selected].p;box(p.x-20,p.y-20,40,40,gold,cream,2);}
+  origin();
  }
  b(0,0,W,40,ink);txt("PEN CITY    /    WORLD BUILDER",20,20,2,mint,-1);
- txt(g.editStatus,575,20,2,gold);
- txt(to_string(int(q.x))+"   "+to_string(int(q.y)),937,20,2,cream,1);
- b(0,40,184,450,deep);
+ txt(g.editStatus,615,20,2,gold);
+ txt(to_string(int(q.x))+"   "+to_string(int(q.y)),940,20,2,cream,1);
+ b(0,40,184,418,deep);txt("CATALOGUE",12,56,2,mint,-1);
  auto list=g.palette();
  for(int row=0;row<int(list.size());row++){
-  int i=list[row],y=59+row*26;
-  if(g.brush==i)b(6,y-12,172,24,mint);
+  int i=list[row],y=80+row*23;
+  if(g.brush==i)b(5,y-10,174,21,mint);
   txt(brushes[i],36,y,2,g.brush==i?ink:cream,-1);
   if(i<=Paving)box(10,y-8,17,17,array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[i]);
-  else if(i<Crate){disk(18,y,9,0x34795b);disk(16,y-2,4,i==Flower?pink:mint);}
+  else if(i<Crate){disk(18,y,8,0x34795b);disk(16,y-2,3,i==Flower?pink:mint);}
   else txt(array<const char*,8>{"X","=","*","$","T","H","G","+"}[i-Crate],18,y,2,i==g.brush?ink:gold);
  }
- txt(g.invincible?"G  GOD ON":"G  GOD OFF",18,454,2,gold,-1);
- txt(g.masterKeys?"I  KEYS ON":"I  KEYS OFF",18,476,2,gold,-1);
- b(195,410,370,74,ink);
- txt(g.typing?"FIND "+g.filter+"_":"/ SEARCH    P SAMPLE    O OWNER",206,424,2,mint,-1);
- txt(string(operators[g.operatorId])+"   - =  FUEL "+to_string(g.price)+"/$1",206,447,2,cream,-1);
- txt("BRUSH  "+string(brushes[g.brush]),206,470,2,gold,-1);
- b(0,490,W,50,ink);txt("WHEEL SELECT   CLICK PLACE   RIGHT ERASE   WASD PAN   T TELEPORT",480,504,2,cream);
- txt("U UNDO   R REDO   ENTER SAVE LAYER   ESC DISCARD DRAFT",480,527,2,mint);cursor(g);
+ b(744,40,216,418,deep);txt("TOOLS",760,56,2,mint,-1);
+ for(int i=0;i<EditModes;i++){
+  int y=82+i*28;if(g.editMode==i)b(752,y-12,200,24,gold);
+  txt(to_string(i+1)+"  "+editModes[i],762,y,2,g.editMode==i?ink:cream,-1);
+ }
+ txt("LAYERS   L NEXT",760,196,2,mint,-1);
+ for(int i=0;i<4;i++){
+  int y=232+i*28;bool shown=g.editVisible&(1u<<i);
+  if(g.editLayer==i)b(752,y-12,200,24,road);
+  txt(string(shown?"O  ":"-  ")+editLayers[i],762,y,2,g.editLayer==i?gold:shown?cream:0x76778c,-1);
+ }
+ txt("H HIDE/SHOW   A ALL",760,346,2,ice,-1);
+ b(752,363,200,2,road);
+ txt("SELECTION",760,383,2,mint,-1);
+ if(g.selected>=0&&g.selected<int(g.draft.size())){
+  auto &a=g.draft[g.selected];
+  txt(brushes[a.type],760,406,2,gold,-1);
+  txt("X DELETE   D COPY",760,429,2,cream,-1);
+  txt("ARROWS MOVE",760,450,2,ice,-1);
+ }else txt("CLICK WITH TOOL 2",760,413,2,cream,-1);
+ b(0,458,W,82,ink);
+ txt(g.typing?"FIND "+g.filter+"_":"/ FIND   P SAMPLE   O OWNER   - = PRICE   T TEST POSITION",18,476,2,mint,-1);
+ txt(string(operators[g.operatorId])+"   "+to_string(g.price)+"/$1   /   "+to_string(g.draft.size())+" OBJECTS   /   "+brushes[g.brush],18,498,2,gold,-1);
+ txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,523,2,cream,-1);
+ cursor(g);
 }
 void paperPanel(Game &g){
  auto a=g.adverts();
@@ -195,4 +220,5 @@ void roadHud(Game &g){
   }
  }
  if(g.invincible||g.masterKeys)txt("GM",722,33,2,pink);
+ if(g.editPlay)meter("WORLD BUILDER PLAYTEST   /   F12 RETURN",265,446,430,gold);
 }

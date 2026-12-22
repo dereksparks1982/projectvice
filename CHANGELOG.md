@@ -1,3 +1,15 @@
+# v0.0.11 — Builder's Yard
+
+- Rebuilt F12 as a three-panel world-building workspace while keeping the game visible underneath it.
+- Added paint, select, straight-line and filled-box tools. A complete line or box is a single undo step.
+- Added object selection with grid nudging, duplication, deletion and direct editing of functional owner and fuel-price properties.
+- Added Ground, Nature, Props and Services layers. Layers can be hidden and locked independently while editing.
+- Added save-without-closing, save-and-exit, discard, and a reversible playtest loop. Press V to test the draft and F12 to return to the same editor session.
+- Added human-readable export to `~/Documents/ProjectVice/Peninsula-City.pvmap` for sharing or later import work.
+- Preserved the v0.0.10 `sunshine10.pv` game save and PEN2 world-layer format.
+- Added deterministic coverage for line strokes, atomic undo/redo, selection, movement, duplication, deletion, layer locking, draft saves and playtest return.
+- Verified **1,415 / 1,415 gameplay checks** and a **120-frame SDL smoke test** on Ubuntu 24.04.
+
 # v0.0.10 — Street Stories
 
 - Added the first marker-free ambient opportunity: a Manta lowrider carrier mixed into ordinary traffic.
