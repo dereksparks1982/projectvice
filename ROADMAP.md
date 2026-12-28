@@ -33,13 +33,21 @@ Keep `county.map` next to the executable. This editable file defines land areas,
 
 Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S** pins Lands End. Travel south from Port Lucero on the road at x 8640. Turn east into Peninsula City, then take the coastal highway through the Upper Keys and Marathon Sound. Follow the cream roads on the atlas. The gold pin shows a bearing. Four additional docks, five service stops and four more helipads cover the south. The northern neighbourhoods remain playable. Old saves and world layers are ignored.
 
+### 0.0.8 • Gone by Morning
+
+**K → L** opens the Gazette. Page with A/D, press 1–7 to pin a real listing and buy at the vehicle with K → 1. Prices reflect mileage. Take a registered non-starter vehicle to a dealer and press **K → S** to sell. The collector request changes every three minutes. Sold plates retire. Nine new variants and two-way highway traffic join the fleet. This preview revises the fresh map slot layout.
+
 ### 0.0.9 • Mud & Steel
 
 The first deformable-ground pass is playable in the Everglades. Soft surfaces now carry persistent rut, compaction, loose-material and height data. The Terrapin dozer cuts and carries spoil while the Gator excavator digs and fills toward the mouse. Large cuts and piles alter passability. Next terrain work is water saturation, suspension load, wheel-by-wheel sinkage, recovery gear and broader construction equipment.
 
-### 0.0.8 • Gone by Morning
+### 0.0.10 • Street Stories
 
-**K → L** opens the Gazette. Page with A/D, press 1–7 to pin a real listing and buy at the vehicle with K → 1. Prices reflect mileage. Take a registered non-starter vehicle to a dealer and press **K → S** to sell. The collector request changes every three minutes. Sold plates retire. Nine new variants and two-way highway traffic join the fleet. This preview revises the fresh map slot layout.
+The first marker-free ambient opportunity is live: a Manta carrier moves with ordinary traffic and keeps hidden cargo across pursuit, collision and save reload. Interruption, return fire and delivery feed the same persistent crime state. More independent offenders and callbacks remain the next Street Stories work.
+
+### 0.0.11 • Builder's Yard
+
+The F12 workspace now combines catalogue, live world and edit tools. Paint, select, line and box strokes have undo history; layers can be hidden and locked; functional objects retain editable properties; drafts can be saved, discarded or playtested reversibly. Road and building authorisation remains the next editor priority.
 
 ## Next build sequence
 

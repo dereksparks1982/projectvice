@@ -94,5 +94,5 @@
  g.editKey('v');check(!g.view&&g.editPlay&&world.objects.size()==4,"playtest draft");
  g.startEdit();check(g.view==8&&!g.editPlay&&g.draft.size()==4,"return from playtest");g.editKey(27);
  fs::remove(world.path);world={};
- fs::remove(file);fs::remove(tmp);
+ fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);
 }

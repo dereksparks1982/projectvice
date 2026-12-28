@@ -70,5 +70,5 @@
  check(g.s.coast.fuel[0]==100&&g.me().money==235,"custom station");
  g.init();world.objects={{Clinic,g.me().p}};g.belt().hp=50;action(g,'f');
  check(g.belt().hp==100&&g.me().money==230,"custom clinic");
- fs::remove(world.path);fs::remove(tmp);world={};
+ fs::remove(world.path);fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);world={};
 }

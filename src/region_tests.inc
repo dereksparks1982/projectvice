@@ -67,7 +67,7 @@
  g.s.coast.finds=15;g.s.coast.wallet[1]=8;g.s.fight.drops[1]={lanes,21,Pistol};
  check(save(g,file)&&loadSave(copy,file)&&copy.s.coast.fuel[1]==3.5&&copy.locked(3)&&copy.s.coast.stage==3&&
   copy.s.coast.finds==15&&copy.s.coast.wallet[1]==8,"persistent regional progress");
- fs::remove(file);fs::remove(tmp);
+ fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);
  g.init();
  int turns=0,mobile=0,total=0;bool bounded=true;
  double mileage[fleet]{};

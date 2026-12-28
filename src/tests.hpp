@@ -70,7 +70,9 @@ int tests(bool images){
  auto tmp=fs::temp_directory_path()/("pv-"+to_string(steady_clock::now().time_since_epoch().count()));
  auto file=(tmp/"test.pv").string();check(save(g,file),"save game");
  Game copy;copy.init();check(loadSave(copy,file)&&copy.s.active==1&&copy.s.rider==0&&copy.s.tow==2,"reload with actor roles intact");
- ofstream(file,ios::binary|ios::trunc)<<"bad";check(!loadSave(copy,file),"reject damage");fs::remove(file);fs::remove(tmp);
+ check(save(g,file),"second save creates backup");
+ ofstream(file,ios::binary|ios::trunc)<<"bad";check(!loadSave(copy,file),"reject damaged primary");check(loadSave(copy,file+".bak"),"recover valid backup");
+ fs::remove(file);fs::remove(file+".bak");fs::remove(tmp);
  g.init();run(1.5);g.enter();g.job();run(30,{0,-1});cout<<"Long drive: "<<g.me().p.x<<" / "<<g.me().p.y<<endl;
  check(g.me().p.x>5900,"cross to port by road");check(g.me().job==-1&&g.me().money==380,"delivery at actual curb");
  g.init();unsigned r=44;

@@ -122,5 +122,5 @@
  check(voices.left>0&&voices.right==voices.left,"centred dispatch");
  g.quietVoices=true;voices.mix(g);
  check(!voices.left&&!voices.right&&g.speech.left>0,"mute keeps caption");
- fs::remove(file);fs::remove(tmp);
+ fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);
 }

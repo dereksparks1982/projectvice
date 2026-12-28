@@ -1,0 +1,8 @@
+# Build outputs and local playtest files
+/ProjectVice
+*.pv
+*.world
+*.world.new
+*.world.bak
+*.pv.damaged-*
+*.pv.bak

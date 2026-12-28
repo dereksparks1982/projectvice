@@ -147,7 +147,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 
 ### Saving
 
-Mud & Steel uses `$XDG_DATA_HOME/projectvice/sunshine9.pv` or `~/.local/share/projectvice/sunshine9.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
+Builder's Yard uses `$XDG_DATA_HOME/projectvice/sunshine10.pv` or `~/.local/share/projectvice/sunshine10.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
 
 ### Playtest limits
 

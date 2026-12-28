@@ -17,6 +17,9 @@ string pathName(){
  if(dir&&*dir)return string(dir)+"/projectvice/sunshine10.pv";
  return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine10.pv";
 }
+string worldName(){
+ fs::path p(pathName());p.replace_extension(".world");return p.string();
+}
 template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  auto ptr=reinterpret_cast<const unsigned char*>(&s);U a=2166136261u;
  for(size_t i=0;i<n;i++)a=(a^ptr[i])*16777619u;
@@ -24,16 +27,29 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
 }
 bool save(const Game &g,string path){
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
- ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s);
- f.write("PEN7710",8);f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ if(fs::exists(path,ec)){
+  fs::copy_file(path,path+".bak",fs::copy_options::overwrite_existing,ec);
+  if(ec)return false;
+ }
+ ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s),size=sizeof(g.s);
+ f.write("PEN7711",8);f.write((const char*)&size,sizeof(size));f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
 #include "slots.hpp"
 bool loadSave(Game &g,string path){
  State s{};char version[8];U sum=0;ifstream f(path,ios::binary);
- f.read(version,8);f.read((char*)&sum,sizeof sum);if(!f)return false;
- if(memcmp(version,"PEN7710",8))return false;
+ f.read(version,8);if(!f)return false;
+ bool packed=!memcmp(version,"PEN7711",8);
+ U stateSize=0;
+ if(packed){
+  f.read((char*)&stateSize,sizeof stateSize);f.read((char*)&sum,sizeof sum);
+ }else{
+  if(memcmp(version,"PEN7710",8))return false;
+  f.read((char*)&sum,sizeof sum);
+ }
+ if(!f)return false;
+ if(packed&&(stateSize!=sizeof(State)))return false;
  f.read(reinterpret_cast<char*>(&s),sizeof s);
  if(!f||fingerprint(s)!=sum)return false;
  if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
@@ -198,12 +214,16 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
- if(!smoke&&!world.read(pathName()+".world")){cerr<<"Invalid world layer. Editing disabled."<<endl;world.path.clear();}
+ if(!smoke&&!world.read(worldName())&&worldName()!=pathName()+".world"&&!world.read(pathName()+".world")){cerr<<"Invalid world layer. Editing disabled."<<endl;world.path.clear();}
  if(!smoke&&fs::exists(pathName())){
   if(!loadSave(g,pathName())){
-   cerr<<"Could not read "<<pathName()<<". Save left intact."<<endl;
-   if(audio)SDL_CloseAudio();
-   SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 6;
+   if(loadSave(g,pathName()+".bak")){
+    cerr<<"Primary save damaged. Loaded backup "<<pathName()<<".bak."<<endl;
+   }else{
+    error_code ec;
+    fs::rename(pathName(),pathName()+".damaged-"+to_string(time(nullptr)),ec);
+    cerr<<"Could not read "<<pathName()<<". Moved damaged save aside and started fresh."<<endl;
+   }
   }
   g.note("WELCOME BACK   /   "+names[g.s.active],2);
  }
