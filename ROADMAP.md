@@ -1,5 +1,15 @@
 # Project Vice • Development roadmap
 
+[EDIT]
+
+Ray is an undercover cop working in Pen City he is from the smaller town. He meets Kit either as part of an investigation or some other way and they become a playable pair either seperate or by themselves. Kit is a woman born in Pen city and is white upper class rebel who has gotten to know a few to many people. Some of which could get her killed. Ray is white and came from trailer trash. 
+
+I want a hardcore mode where one or both characters can die for good and the playthrough is done. OR only one may die and you can still finish the story and play the game as normal but the story might be different because both of you are not there or they may reference her or his death defending on who is alive and because of this certain missions or opportunities might be gone. 
+
+On regular mode you just come back at the hospital or if you where knocked out you come back where you where or where you were taken if you were taken captive. Thats another thing I want the characters to be able to be upducted and if you have both characters you can use one to save the other. If both are taken captive then there should be some sort of opportunity for you to to escape on your own if together regardless. It shouldnt be easy. The game in general should be nearly as unforgiving as dark souls but maybe not as bad but NES challenging at least. 
+
+[EDIT END]
+
 [Play v0.0.11](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
 **Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
