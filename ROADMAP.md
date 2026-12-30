@@ -1,4 +1,122 @@
 # PROJECT VICE
+## Complete Development Roadmap
+
+**A living crime world. Every system connected. Every decision matters.**
+
+---
+
+# 1. PROJECT OVERVIEW
+
+Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
+
+The game takes place in a fictional southern Florida county during 1976.
+
+The player experiences the world through two protagonists:
+
+- **Ray:** A male undercover police officer with a working-class background, operating inside the criminal world of Peninsula County.
+- **Kit:** A female local woman from an affluent family, born in Peninsula City, rebellious and connected to people from many different walks of life.
+
+The player can control either character independently or work with both together.
+
+Project Vice is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
+
+The game is being developed around a custom engine and a modular system architecture.
+
+## Core principles
+
+1. One persistent open world.
+2. Two independent protagonists.
+3. Player freedom and meaningful consequences.
+4. Independent criminal, commercial and social systems.
+5. A believable southern Florida setting.
+6. A world that continues operating outside missions.
+7. Modular development through independent plugins.
+8. Support for future community-created modifications.
+9. No unnecessary hand-holding or tedious domestic chores.
+10. A complete, playable game rather than a collection of disconnected demonstrations.
+
+---
+
+# 2. MODULAR GAME ARCHITECTURE
+
+## The base game and plugin system
+
+Every major gameplay system must be treated as an independent mod or plugin.
+
+The base game provides the engine, world, characters and shared functionality. Additional systems are developed separately and plugged into the game as they are completed.
+
+This is a fundamental development requirement.
+
+We should not build every feature directly into one enormous collection of interconnected source files.
+
+Instead, we establish the base game and build additional systems as independent modules.
+
+### Base game responsibilities
+
+The base game provides:
+
+- Custom game engine.
+- Rendering and world simulation.
+- Map and environment loading.
+- Character movement and controls.
+- Ray and Kit character framework.
+- NPC framework.
+- Vehicle framework.
+- Police framework.
+- Inventory and equipment framework.
+- Dialogue and interaction framework.
+- Mission framework.
+- Economy and money framework.
+- Audio and radio framework.
+- Save and load system.
+- Input and controller support.
+- Plugin manager.
+- World editor.
+- Shared APIs for plugin communication.
+
+The base game should contain the functionality that other systems need to use.
+
+### Plugin responsibilities
+
+Each additional system is developed as a separate plugin.
+
+A plugin can introduce its own:
+
+- Gameplay mechanics.
+- NPCs and character relationships.
+- Missions and events.
+- Businesses and locations.
+- Vehicles and equipment.
+- Dialogue and interactions.
+- Configuration files.
+- Art, audio and other assets.
+- Persistent data and save information.
+- User interface elements.
+
+Plugins should use the base game's existing functionality whenever possible rather than duplicating it.
+
+For example, a criminal organisation plugin should use the existing NPC, police, vehicle, inventory and mission systems.
+
+### Proposed directory structure
+
+    Project Vice/
+    |
+    |-- BaseGame/
+    |   |-- Engine/
+    |   |-- Rendering/
+    |   |-- World/
+    |   |-- Characters/
+    |   |-- NPCs/
+    |   |-- Vehicles/
+    |   |-- Police/
+    |   |-- Missions/
+    |   |-- Economy/
+    |   |-- Inventory/
+    |   |-- Dialogue/
+    |   |-- Audio/
+    |   |-- SaveSystem/
+    |   |-- WorldEditor/
+    |   |-- PluginManager# PROJECT VICE
 ## Complete Game Design & Development Roadmap
 
 **Peninsula County, Florida, 1976**
