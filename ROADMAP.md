@@ -116,6 +116,1122 @@ For example, a criminal organisation plugin should use the existing NPC, police,
     |   |-- Audio/
     |   |-- SaveSystem/
     |   |-- WorldEditor/
+    |   |-- PluginManager/
+    |   |-- PluginAPI/
+    |
+    |-- Plugins/
+    |   |-- ProstitutionRing/
+    |   |-- DrugTrade/
+    |   |-- GangSystem/
+    |   |-- RobberySystem/
+    |   |-- BusinessSystem/
+    |   |-- StreetRacing/
+    |   |-- Aviation/
+    |   |-- MarineActivities/
+    |   |-- DatingAndSocial/
+    |   |-- CriminalOrganisations/
+    |
+    |-- Mods/
+    |   |-- Community/
+    |
+    |-- Assets/
+    |
+    |-- Saves/
+    |
+    |-- Config/
+
+This is the proposed logical structure. Exact source-code organisation can evolve as the engine develops.
+
+## Plugin manager
+
+The base game needs a dedicated plugin manager.
+
+It must support:
+
+- Discovering installed plugins.
+- Loading plugins when the game starts.
+- Enabling and disabling individual plugins.
+- Checking plugin compatibility.
+- Checking required dependencies.
+- Detecting missing files and assets.
+- Preventing incompatible plugins from loading.
+- Reporting plugin errors.
+- Managing plugin configuration.
+- Registering plugin content with the game.
+- Saving plugin-specific data.
+
+A plugin should not need to be rewritten every time another unrelated plugin is added.
+
+## Plugin API / SDK
+
+The base game must establish a common Plugin API early in development.
+
+This provides standard connections between plugins and the base game.
+
+Examples include:
+
+- Registering NPCs.
+- Creating missions.
+- Adding locations.
+- Registering businesses.
+- Creating vehicles.
+- Adding interactions.
+- Registering dialogue.
+- Accessing police responses.
+- Accessing the economy.
+- Registering events.
+- Saving and loading plugin data.
+- Adding interface elements.
+
+Plugins should communicate through approved interfaces and shared events rather than directly modifying unrelated systems.
+
+## Plugin dependencies and compatibility
+
+Each plugin must declare:
+
+- Plugin name.
+- Version.
+- Required game version.
+- Required plugins.
+- Optional plugins.
+- Dependencies.
+- Assets and resources.
+- Configuration requirements.
+
+The game should warn the player when a required dependency is missing or when two plugins are incompatible.
+
+## Independent plugin data
+
+Each plugin should own its own configuration and persistent gameplay data.
+
+For example, disabling the Street Racing plugin should not erase the player's money, vehicle ownership or unrelated criminal progress.
+
+The save system must distinguish between base-game information and plugin-specific information.
+
+If a plugin is temporarily disabled, its save data should be preserved.
+
+The game should also handle missing plugins safely when loading a saved game.
+
+## Third-party mod support
+
+The long-term goal is to let other developers create their own plugins.
+
+The Plugin API should eventually be documented and released as a Project Vice SDK.
+
+This creates the possibility of community-created:
+
+- Criminal organisations.
+- Businesses.
+- Missions.
+- Vehicles.
+- Maps.
+- Characters.
+- Weapons and equipment.
+- Gameplay systems.
+- Radio stations.
+- Entire new activities.
+
+The game should be designed with this possibility in mind from the beginning.
+
+---
+
+# 3. WORLD AND SETTING
+
+## Peninsula County, Florida, 1976
+
+The game takes place in a fictional county inspired by southern Florida.
+
+The setting should capture the atmosphere of the period through architecture, vehicles, music, clothing, businesses, law enforcement and local culture.
+
+### Main regions
+
+- Peninsula City.
+- Port Lucero.
+- Bayfront.
+- East Quay.
+- Grand Palm.
+- Nettle Key.
+- Everglades.
+- Upper Keys.
+- Marathon Sound.
+- Cypress back roads.
+
+### Peninsula City
+
+The primary urban centre.
+
+It contains:
+
+- Downtown business district.
+- Residential neighbourhoods.
+- Poorer working-class districts.
+- Wealthy neighbourhoods.
+- Hotels and entertainment districts.
+- Industrial areas.
+- Shopping areas.
+- Police stations.
+- Hospitals.
+- Garages.
+- Nightclubs.
+- Restaurants.
+- Waterfront areas.
+
+### Port Lucero
+
+A working port and industrial district.
+
+Includes:
+
+- Commercial docks.
+- Warehouses.
+- Shipping businesses.
+- Fishing operations.
+- Freight yards.
+- Boat services.
+- Criminal activity.
+- Waterfront employment.
+
+### Grand Palm
+
+An affluent district with expensive homes, exclusive clubs, hotels and wealthy residents.
+
+### Everglades
+
+A large rural and wilderness region with:
+
+- Back roads.
+- Small settlements.
+- Fishing locations.
+- Remote properties.
+- Airstrips.
+- Wildlife.
+- Hidden locations.
+- Criminal activity.
+
+### Keys and coastal regions
+
+The coastal regions should include:
+
+- Islands.
+- Bridges.
+- Marinas.
+- Beaches.
+- Fishing communities.
+- Resorts.
+- Small settlements.
+- Boating routes.
+- Ferry services.
+
+The county should feel geographically connected rather than like separate disconnected maps.
+
+---
+
+# 4. THE TWO PROTAGONISTS
+
+## Ray
+
+Ray is a male undercover police officer.
+
+He comes from a working-class background and is originally from a smaller town.
+
+He operates in Peninsula City while investigating organised crime.
+
+His life involves maintaining his cover, building criminal contacts, following police instructions and deciding how far he is willing to go to complete an investigation.
+
+Ray's gameplay includes:
+
+- Undercover investigations.
+- Criminal contacts.
+- Police assignments.
+- Informants.
+- Evidence gathering.
+- Surveillance.
+- Arrest opportunities.
+- Corrupt police encounters.
+- Maintaining his cover.
+- Personal relationships.
+- Independent criminal opportunities.
+
+Ray must balance his responsibilities to law enforcement against the opportunities and dangers of the criminal world.
+
+## Kit
+
+Kit is a woman born in Peninsula City.
+
+She comes from an affluent family but has a rebellious personality and knows people who operate outside respectable society.
+
+She has her own money, vehicle, equipment, contacts, work opportunities and personal life.
+
+Kit is not simply Ray's companion. She is a fully playable protagonist with her own story and motivations.
+
+Her gameplay includes:
+
+- Local criminal contacts.
+- Business opportunities.
+- Social relationships.
+- Independent missions.
+- Criminal investigations.
+- Personal rivalries.
+- Driving and vehicle activities.
+- Access to wealthy and working-class circles.
+- Independent choices and consequences.
+
+## Character switching
+
+The player can switch between Ray and Kit.
+
+Each character maintains separate:
+
+- Position.
+- Money.
+- Equipment.
+- Inventory.
+- Relationships.
+- Wanted status.
+- Criminal reputation.
+- Adrenaline.
+- Personal activities.
+- Mission progress where appropriate.
+
+The inactive character can continue living independently through the game's character and NPC simulation systems.
+
+## Cooperative character mechanics
+
+When both characters are together, the player can issue companion commands:
+
+- Follow.
+- Wait.
+- Cover.
+- Drive.
+- Meet up.
+- Split up.
+- Call for help.
+
+One character can drive while the other aims.
+
+The characters can work together, disagree, betray one another or develop different loyalties.
+
+Their relationship must reflect the player's decisions.
+
+## Character death and captivity
+
+Character death should have meaningful consequences.
+
+In standard mode, hospital recovery and other appropriate systems can allow the game to continue.
+
+Hardcore mode can use permanent death.
+
+If one protagonist dies, the surviving character can continue the campaign with altered dialogue, opportunities and relationships.
+
+If both die in Hardcore mode, the playthrough ends.
+
+Captivity is another possible gameplay state. The other protagonist may attempt a rescue.
+
+Even if both characters are captured, the game should provide a difficult escape opportunity rather than automatically ending the playthrough.
+
+---
+
+# 5. CRIME AND CRIMINAL ORGANISATIONS
+
+Criminal activity should exist throughout the county.
+
+The criminal world should contain independent organisations, rivalries, alliances, businesses and individuals.
+
+Criminal organisations should not simply stand around waiting for the player.
+
+They should conduct their own activities and respond to changes in the world.
+
+Potential criminal activities include:
+
+- Robbery.
+- Burglary.
+- Vehicle theft.
+- Smuggling.
+- Drug trafficking.
+- Gambling.
+- Extortion.
+- Protection rackets.
+- Fraud.
+- Illegal businesses.
+- Organised prostitution.
+- Corruption.
+- Fencing stolen property.
+
+Criminal organisations should have:
+
+- Leadership.
+- Members.
+- Territory.
+- Businesses.
+- Finances.
+- Relationships.
+- Rivals.
+- Internal disputes.
+- Police attention.
+- Independent activities.
+
+The player can become involved with these organisations through Ray, Kit or both.
+
+---
+
+# 6. POLICE AND LAW ENFORCEMENT
+
+Police activity is a major part of the world simulation.
+
+The game should include:
+
+- Patrol officers.
+- Detectives.
+- Traffic enforcement.
+- Police dispatch.
+- Investigations.
+- Vehicle searches.
+- Foot pursuits.
+- Roadblocks.
+- Witness reports.
+- Vehicle plate alerts.
+- Criminal intelligence.
+- Corrupt officers.
+- Undercover operations.
+
+## Wanted system
+
+The game uses a six-star wanted system.
+
+Police response should become more serious as the player's criminal activity escalates.
+
+The response should involve more than simply spawning additional police vehicles.
+
+Police should communicate, investigate, search areas and react to evidence and witness reports.
+
+## Special response units
+
+SWAT and higher-level specialist response units should be available for extreme situations.
+
+These are law-enforcement gameplay systems, not map locations or military bases.
+
+The player should be able to encounter different levels of police response depending on the severity of the situation.
+
+---
+
+# 7. WORLD SIMULATION AND NPCs
+
+The county should operate independently of the player.
+
+NPCs should have:
+
+- Names and identities.
+- Occupations.
+- Homes.
+- Routines.
+- Relationships.
+- Money.
+- Personal interests.
+- Vehicles.
+- Daily activities.
+- Reactions to events.
+
+The world should include workers, business owners, criminals, police officers, residents, tourists and other characters.
+
+NPCs should remember important interactions where appropriate.
+
+Businesses should open and close according to their schedules.
+
+Vehicles should travel throughout the county.
+
+Criminal groups should conduct activities independently.
+
+Police should investigate reported crimes.
+
+Events should continue even when the player is elsewhere.
+
+The existing random encounter and Street Stories systems should be expanded through this framework.
+
+---
+
+# 8. VEHICLES, AVIATION AND MARINE GAMEPLAY
+
+Vehicles are an important part of Project Vice.
+
+The game should support:
+
+- Cars.
+- Trucks.
+- Motorcycles.
+- Commercial vehicles.
+- Emergency vehicles.
+- Boats.
+- Aircraft.
+
+Vehicle ownership, storage, damage, repair, fuel and persistence should be supported.
+
+The player should be able to purchase, steal, store and customise vehicles where appropriate.
+
+## Aviation
+
+Aviation gameplay should include:
+
+- Small aircraft.
+- Larger aircraft.
+- Airports.
+- Airstrips.
+- Helipads.
+- Aircraft ownership.
+- Aircraft storage.
+- Flight activities.
+
+The world should include both a major airport and smaller aviation facilities.
+
+## Marine gameplay
+
+The coastal setting should support:
+
+- Boats.
+- Fishing.
+- Marinas.
+- Docks.
+- Ferries.
+- Salvage.
+- Coastal travel.
+- Water-based criminal activities.
+
+Weather and storms should influence the environment and certain activities.
+
+---
+
+# 9. ECONOMY AND BUSINESSES
+
+The economy should connect to the rest of the world.
+
+The player should be able to earn and spend money through legitimate and criminal activities.
+
+Potential systems include:
+
+- Employment.
+- Business ownership.
+- Vehicle purchases.
+- Property.
+- Restaurants.
+- Nightclubs.
+- Garages.
+- Hotels.
+- Gambling.
+- Deliveries.
+- Fares.
+- Criminal enterprises.
+
+Businesses should have operating hours, employees, customers and financial activity.
+
+The economy should be shared through the base game so that plugins can add their own businesses and financial activities without duplicating the underlying money system.
+
+---
+
+# 10. SOCIAL LIFE AND RELATIONSHIPS
+
+Project Vice should include optional social gameplay.
+
+The player can develop friendships, romantic relationships, rivalries and personal connections.
+
+These relationships should influence dialogue, opportunities and character behaviour.
+
+Potential activities include:
+
+- Restaurants.
+- Bars.
+- Nightclubs.
+- Bowling.
+- Social visits.
+- Dating.
+- Entertainment.
+- Local events.
+- Personal favours.
+
+Relationships should be optional and should not become a collection of repetitive domestic chores.
+
+---
+
+# 11. RADIO, MUSIC AND AUDIO
+
+The radio system should support multiple stations and music styles appropriate to 1976.
+
+Stations should have their own identities, presenters, advertisements and programming.
+
+Potential station types include:
+
+- Rock.
+- Disco.
+- Soul.
+- Funk.
+- Country.
+- Latin.
+- Talk radio.
+- News.
+- Police radio.
+
+The audio system should also support:
+
+- Vehicle audio.
+- Environmental sound.
+- NPC dialogue.
+- Police dispatch.
+- Radio advertisements.
+- Mission-specific audio.
+- Plugin-registered audio content.
+
+Plugins should be able to add radio stations without changing the base radio system.
+
+---
+
+# 12. WEATHER AND ENVIRONMENT
+
+The environment should contribute to the atmosphere and gameplay.
+
+Potential conditions include:
+
+- Sunshine.
+- Rain.
+- Heavy rain.
+- Thunderstorms.
+- Tropical storms.
+- Fog.
+- Nighttime conditions.
+
+Weather can influence visibility, traffic, NPC behaviour, aviation and marine activities.
+
+The county should have a believable day-and-night cycle.
+
+---
+
+# 13. WORLD EDITOR
+
+Project Vice should include an accessible in-game world editor.
+
+The editor should allow the player or developer to modify the actual game world.
+
+Planned capabilities:
+
+- Place and remove objects.
+- Edit roads.
+- Create buildings and locations.
+- Adjust terrain.
+- Place NPCs.
+- Place vehicles.
+- Create spawn points.
+- Create mission locations.
+- Configure world events.
+- Undo and redo.
+- Save and load maps.
+- Export `.pvmap` files.
+- Test changes immediately.
+
+The editor should have a visible menu button so the player does not have to remember a keyboard shortcut.
+
+The existing editor concept includes freezing gameplay while editing and allowing changes to be tested immediately.
+
+---
+
+# 14. GAMEPLAY PLUGINS
+
+The following are proposed independent plugins.
+
+Each should be developed separately and connected to the base game through the Plugin API.
+
+## Plugin: Prostitution Ring
+
+A standalone criminal enterprise and investigation system.
+
+The plugin introduces an organised prostitution operation operating in Peninsula County.
+
+Its world content can include:
+
+- Nightclubs.
+- Hotels.
+- Apartments.
+- Employees.
+- Management characters.
+- Criminal contacts.
+- Financial records.
+- Investigations.
+- Missing-person cases.
+- Corrupt police connections.
+- Missions and branching outcomes.
+
+The system should distinguish between consenting adult sex workers and individuals who are being exploited, threatened or coerced.
+
+The gameplay should focus on organised crime, corruption, exploitation, investigation and player decisions rather than graphic sexual content.
+
+### Character involvement
+
+**Ray:** Investigates the organisation undercover, gathers evidence and discovers corruption within law enforcement.
+
+**Kit:** Has local connections to the club and its employees. Her personal relationships can provide access to information and opportunities.
+
+### Example plugin characters
+
+- Victor Marlowe: Public-facing owner of the operation.
+- Frank D'Angelo: Operations manager.
+- Lorraine Bell: Senior employee with knowledge of the organisation.
+- Detective Harold Briggs: Corrupt police detective.
+
+### Example missions
+
+1. A Friendly Introduction.
+2. Under the Table.
+3. The Missing Account.
+4. The Other Side of Town.
+5. The Books.
+6. A Police Matter.
+7. The Velvet Rope.
+8. Everybody Has a Price.
+9. No Way Out.
+10. Closing Time.
+
+### Branching outcomes
+
+The player can expose the organisation, make a deal, sell information, protect individuals, cooperate with rival criminals or allow the operation to continue under new management.
+
+The outcome should influence the county.
+
+Businesses may close or change ownership, employees may relocate, police investigations may continue, rival factions may compete for territory and relationships may change.
+
+The plugin should use the existing base-game systems for NPCs, missions, dialogue, police, businesses, money and save data.
+
+It must not create separate replacements for those systems.
+
+## Plugin: Drug Trade
+
+A separate criminal economy system.
+
+Potential features:
+
+- Criminal suppliers.
+- Buyers.
+- Dealers.
+- Distribution networks.
+- Rival organisations.
+- Financial transactions.
+- Police investigations.
+- Territory disputes.
+- Missions and encounters.
+
+The plugin should integrate with the existing economy, NPC and police systems.
+
+## Plugin: Gang System
+
+A dedicated organisation and territory system.
+
+Features:
+
+- Gang membership.
+- Leadership.
+- Rivalries.
+- Alliances.
+- Territory.
+- Gang reputation.
+- Recruitment.
+- Independent gang activities.
+- Gang-related missions.
+- Changing relationships.
+
+## Plugin: Robbery System
+
+A separate system for criminal theft and robbery activities.
+
+Potential content:
+
+- Shop robberies.
+- Residential burglaries.
+- Vehicle theft.
+- Business robberies.
+- Jewellery theft.
+- Random encounters.
+- Police response.
+- Evidence and witness systems.
+
+## Plugin: Business System
+
+Allows the player and NPCs to own and operate businesses.
+
+Potential businesses:
+
+- Restaurants.
+- Bars.
+- Nightclubs.
+- Garages.
+- Hotels.
+- Shops.
+- Entertainment venues.
+
+The plugin should connect to the base economy and NPC systems.
+
+## Plugin: Street Racing
+
+Features:
+
+- Street races.
+- Racing contacts.
+- Rival drivers.
+- Wagers.
+- Vehicle reputation.
+- Race events.
+- Police interference.
+- Persistent racing rivalries.
+
+## Plugin: Aviation
+
+Features:
+
+- Aircraft activities.
+- Aircraft ownership.
+- Flight missions.
+- Aviation contacts.
+- Airports and airstrips.
+- Aircraft storage.
+- Aviation-related criminal activities.
+
+## Plugin: Marine Activities
+
+Features:
+
+- Fishing.
+- Boat ownership.
+- Marine transport.
+- Salvage.
+- Boat races.
+- Coastal encounters.
+- Marine criminal activities.
+
+## Plugin: Dating and Social Life
+
+Features:
+
+- Social contacts.
+- Friendships.
+- Dating.
+- Relationships.
+- Social events.
+- Character-specific interactions.
+- Relationship consequences.
+
+---
+
+# 15. EXISTING GAMEPLAY AND DEVELOPMENT STATUS
+
+The following is the known development inventory and should be checked against the current GitHub main branch before implementation planning.
+
+| System | Known development position |
+|---|---|
+| County map | Existing southern mainland, Everglades, Keys and northern districts |
+| Docks and boats | Existing marine content and coastal activities |
+| Traffic | Existing traffic simulation |
+| NPCs | Existing street characters and routines |
+| Robbery | Existing petrol station robbery content |
+| Story | Existing Mercer Jewels story device |
+| Police | Existing patrols, dispatch, searches and wanted system |
+| Characters | Ray and Kit switching and separate character data |
+| Activities | Bowling, deliveries, fares and off-duty activities |
+| Audio | Local speech bank, captions and dispatch |
+| Vehicles | Garages and vehicle ownership |
+| Aviation | Existing aircraft and helipad content |
+| World editor | Existing F12 editor concept and map tools |
+
+These are existing development references, not a claim that every feature is complete or production-ready.
+
+The revised development process should audit the actual repository and classify every feature as:
+
+- Complete.
+- Partially implemented.
+- Prototype.
+- Planned.
+- Needs repair.
+- Needs integration.
+
+The plugin architecture should be introduced without unnecessarily discarding working gameplay.
+
+---
+
+# 16. DEVELOPMENT ROADMAP
+
+## Phase 1: Base Game Foundation
+
+Establish the reliable foundation.
+
+Priorities:
+
+1. Stabilise the custom engine.
+2. Establish the base-game directory structure.
+3. Identify shared game systems.
+4. Establish the Plugin Manager.
+5. Define the Plugin API.
+6. Establish plugin configuration and metadata.
+7. Establish plugin dependency handling.
+8. Establish plugin-specific save data.
+9. Ensure the existing world loads correctly.
+10. Preserve current working gameplay.
+
+**Milestone:** The base game can load a simple independent test plugin.
+
+## Phase 2: First Working Plugins
+
+Develop several small plugins to prove the architecture.
+
+Priorities:
+
+1. Test NPC registration.
+2. Test dialogue registration.
+3. Test new locations.
+4. Test mission registration.
+5. Test plugin configuration.
+6. Test enabling and disabling plugins.
+7. Test persistent plugin data.
+8. Test dependency checking.
+
+**Milestone:** Multiple independent plugins can run together without interfering with each other.
+
+## Phase 3: Core Gameplay Systems
+
+Develop the major gameplay modules.
+
+Priorities:
+
+1. Criminal organisations.
+2. Drug trade.
+3. Robbery system.
+4. Business system.
+5. Street racing.
+6. Aviation.
+7. Marine activities.
+8. Social and relationship systems.
+
+**Milestone:** Major gameplay systems operate as independent modules.
+
+## Phase 4: Story and Character Expansion
+
+Expand Ray and Kit's individual campaigns and shared experiences.
+
+Priorities:
+
+1. Undercover investigations.
+2. Criminal contacts.
+3. Character-specific missions.
+4. Joint missions.
+5. Branching story outcomes.
+6. Betrayal and loyalty.
+7. Captivity and rescue.
+8. Persistent character consequences.
+
+**Milestone:** Both protagonists have meaningful independent and shared gameplay.
+
+## Phase 5: Living County
+
+Expand the simulation.
+
+Priorities:
+
+1. Independent NPC schedules.
+2. Business activity.
+3. Criminal organisation behaviour.
+4. Police investigations.
+5. Traffic and transportation.
+6. Random encounters.
+7. Persistent world events.
+8. Weather and environmental interaction.
+
+**Milestone:** Peninsula County feels active outside the player's immediate activities.
+
+## Phase 6: World Editor and Modding
+
+Expand the editor and community support.
+
+Priorities:
+
+1. Improve in-game editing.
+2. Map creation and export.
+3. Plugin SDK documentation.
+4. Plugin examples.
+5. Third-party plugin support.
+6. Compatibility tools.
+7. Community mod structure.
+
+**Milestone:** Other developers can create and install compatible Project Vice plugins.
+
+## Phase 7: Integration and Quality
+
+The final stage focuses on making all systems work together.
+
+Priorities:
+
+1. Performance.
+2. Save reliability.
+3. Plugin compatibility.
+4. NPC consistency.
+5. Police consistency.
+6. Mission stability.
+7. World simulation stability.
+8. User interface consistency.
+9. Linux packaging.
+10. Complete standalone testing.
+
+**Milestone:** A reliable, expandable Project Vice release.
+
+---
+
+# 17. DEVELOPMENT RULES
+
+These rules govern future development.
+
+1. The base game is the foundation.
+2. Every major new gameplay system is an independent plugin.
+3. Establish shared APIs rather than creating duplicate systems.
+4. Plugins must be independently configurable.
+5. Plugins must declare dependencies.
+6. Plugin-specific save data must be preserved.
+7. Existing working features must not be casually removed.
+8. New plugins must integrate with the living world.
+9. The world editor remains part of the game.
+10. Development must prioritise meaningful batches of work.
+11. GitHub main remains the authoritative project version.
+12. Local development should be synchronised from GitHub before building.
+13. Planning documents do not authorise code changes or builds.
+14. The established game layout should not be changed without an explicit request.
+15. Every major development batch should deliver a meaningful improvement.
+
+---
+
+# 18. LONG-TERM VISION
+
+Project Vice should become a complete, expandable crime-world platform.
+
+The base game supplies the world, engine and shared systems.
+
+Plugins provide the individual gameplay experiences.
+
+The player should be able to expand the game without requiring the entire engine to be rewritten every time a new system is introduced.
+
+The same architecture should eventually allow community developers to contribute their own content.
+
+The ultimate goal is a persistent, interconnected southern Florida world where Ray and Kit live their own lives, criminal organisations operate independently, law enforcement responds dynamically and the player's actions permanently influence the county.
+
+**PROJECT VICE**
+
+*One world. Two protagonists. Countless possibilities. Expandable by design.*# PROJECT VICE
+## Complete Development Roadmap
+
+**A living crime world. Every system connected. Every decision matters.**
+
+---
+
+# 1. PROJECT OVERVIEW
+
+Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
+
+The game takes place in a fictional southern Florida county during 1976.
+
+The player experiences the world through two protagonists:
+
+- **Ray:** A male undercover police officer with a working-class background, operating inside the criminal world of Peninsula County.
+- **Kit:** A female local woman from an affluent family, born in Peninsula City, rebellious and connected to people from many different walks of life.
+
+The player can control either character independently or work with both together.
+
+Project Vice is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
+
+The game is being developed around a custom engine and a modular system architecture.
+
+## Core principles
+
+1. One persistent open world.
+2. Two independent protagonists.
+3. Player freedom and meaningful consequences.
+4. Independent criminal, commercial and social systems.
+5. A believable southern Florida setting.
+6. A world that continues operating outside missions.
+7. Modular development through independent plugins.
+8. Support for future community-created modifications.
+9. No unnecessary hand-holding or tedious domestic chores.
+10. A complete, playable game rather than a collection of disconnected demonstrations.
+
+---
+
+# 2. MODULAR GAME ARCHITECTURE
+
+## The base game and plugin system
+
+Every major gameplay system must be treated as an independent mod or plugin.
+
+The base game provides the engine, world, characters and shared functionality. Additional systems are developed separately and plugged into the game as they are completed.
+
+This is a fundamental development requirement.
+
+We should not build every feature directly into one enormous collection of interconnected source files.
+
+Instead, we establish the base game and build additional systems as independent modules.
+
+### Base game responsibilities
+
+The base game provides:
+
+- Custom game engine.
+- Rendering and world simulation.
+- Map and environment loading.
+- Character movement and controls.
+- Ray and Kit character framework.
+- NPC framework.
+- Vehicle framework.
+- Police framework.
+- Inventory and equipment framework.
+- Dialogue and interaction framework.
+- Mission framework.
+- Economy and money framework.
+- Audio and radio framework.
+- Save and load system.
+- Input and controller support.
+- Plugin manager.
+- World editor.
+- Shared APIs for plugin communication.
+
+The base game should contain the functionality that other systems need to use.
+
+### Plugin responsibilities
+
+Each additional system is developed as a separate plugin.
+
+A plugin can introduce its own:
+
+- Gameplay mechanics.
+- NPCs and character relationships.
+- Missions and events.
+- Businesses and locations.
+- Vehicles and equipment.
+- Dialogue and interactions.
+- Configuration files.
+- Art, audio and other assets.
+- Persistent data and save information.
+- User interface elements.
+
+Plugins should use the base game's existing functionality whenever possible rather than duplicating it.
+
+For example, a criminal organisation plugin should use the existing NPC, police, vehicle, inventory and mission systems.
+
+### Proposed directory structure
+
+    Project Vice/
+    |
+    |-- BaseGame/
+    |   |-- Engine/
+    |   |-- Rendering/
+    |   |-- World/
+    |   |-- Characters/
+    |   |-- NPCs/
+    |   |-- Vehicles/
+    |   |-- Police/
+    |   |-- Missions/
+    |   |-- Economy/
+    |   |-- Inventory/
+    |   |-- Dialogue/
+    |   |-- Audio/
+    |   |-- SaveSystem/
+    |   |-- WorldEditor/
     |   |-- PluginManager# PROJECT VICE
 ## Complete Game Design & Development Roadmap
 
