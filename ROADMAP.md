@@ -1,4 +1,1220 @@
-# Project Vice • Development roadmap
+# PROJECT VICE
+## Complete Game Design & Development Roadmap
+
+**Peninsula County, Florida, 1976**
+
+*Two people. Two different worlds. One county full of secrets.*
+
+---
+
+# 1. The vision
+
+Project Vice is a 2D, top-down, open-world crime and life simulation set in a fictional Florida county in 1976.
+
+The game takes inspiration from the freedom, atmosphere, humour and open-world possibilities of the classic Grand Theft Auto games, particularly the feeling of exploring a living world where the player is free to make their own entertainment.
+
+Project Vice is not intended to be a collection of missions connected by loading screens. It is intended to be a world that continues to exist whether the player is participating in its events or not.
+
+Players should be able to:
+
+- Follow the main story.
+- Explore the county without completing missions.
+- Steal, purchase, collect and customise vehicles.
+- Work legitimate jobs.
+- Become involved in organised crime.
+- Investigate suspicious activity.
+- Build friendships and relationships.
+- Buy property and establish businesses.
+- Fly aircraft and operate boats.
+- Fish, bowl, gamble, race and participate in everyday activities.
+- Play as either of the two protagonists.
+- Bring the protagonists together or allow them to live separate lives.
+- Make decisions that permanently affect the world.
+
+The central philosophy is simple:
+
+**The player should be able to create their own stories without the game constantly telling them what to do.**
+
+The world should be entertaining even when absolutely nothing important is happening.
+
+# 2. The setting
+
+## Peninsula County
+
+The game takes place in a fictional county inspired by southern Florida during 1976.
+
+The county contains a mixture of coastal towns, residential neighbourhoods, commercial districts, beaches, industrial areas, marinas, islands, countryside, wetlands and major transport routes.
+
+The setting should capture the character of Florida during the 1970s, including its cars, architecture, clothing, businesses, music, advertisements, police vehicles and local culture.
+
+### Main geographical areas
+
+- Peninsula City: The principal urban centre, with downtown streets, residential districts, commercial buildings and nightlife.
+- Port Lucero: A working port town with warehouses, freight operations, docks and industrial activity.
+- Bayfront: A coastal district with waterfront businesses, apartments, marinas and tourist attractions.
+- East Quay: An industrial waterfront neighbourhood with shipping operations and organised criminal interests.
+- Grand Palm: An affluent district featuring expensive properties, hotels, private clubs and wealthy residents.
+- Nettle Key: A smaller coastal community with fishing boats, freight activity and secluded waterfront locations.
+- The Everglades: Wetlands, dirt roads, isolated settlements, wildlife, fishing locations and hidden routes.
+- The Upper Keys: A chain of islands connected by coastal highways, bridges and marine routes.
+- Marathon Sound: A southern coastal region with marinas, beaches, boating and aviation opportunities.
+- Cypress back roads: Rural routes, salvage yards, farms and isolated properties.
+
+These areas should have their own visual identity, local population, economy, businesses, criminal influences and everyday activities.
+
+### Transportation geography
+
+The county should support:
+
+- Major highways.
+- Local streets.
+- Dirt roads.
+- Bridges and causeways.
+- Canals and waterways.
+- Marinas and docks.
+- Ferry routes.
+- Airports and airstrips.
+- Industrial freight routes.
+- Remote trails and hidden locations.
+
+Geography should influence the simulation. A closed bridge should change traffic routes. A storm should affect boats and aviation. A busy port should generate commercial traffic and opportunities for criminal activity.
+
+# 3. The protagonists
+
+The game revolves around two playable characters: Ray and Kit.
+
+They are not interchangeable characters wearing different clothes. They have different backgrounds, personalities, relationships, ambitions, resources and reasons for becoming involved in the events of Peninsula County.
+
+Their differences should influence how they experience the world.
+
+## 3.1 Ray
+
+**Role:** Undercover police officer.
+
+**Background:** Working-class upbringing in a smaller town outside Peninsula County.
+
+Ray comes from a poor background. He did not grow up surrounded by wealth or privilege. His upbringing was considerably different from Kit's, and he has had to work his way into the position he occupies.
+
+He is an undercover police officer operating in Pen City and surrounding areas.
+
+His assignment places him in contact with criminals, questionable businesses, corrupt individuals and people who have no idea who he really works for.
+
+Ray must maintain his cover while deciding how far he is prepared to go to complete his investigation.
+
+### Ray's character foundations
+
+- Male.
+- White.
+- Working-class background.
+- Originally from a smaller town.
+- Undercover police officer.
+- Has an official handler.
+- Must maintain a believable civilian identity.
+- Has access to police information and certain official resources.
+- Can develop relationships with criminal groups.
+- Can become increasingly exposed as his investigation progresses.
+
+### Ray's personality
+
+Ray should be practical and streetwise. He understands working people because he comes from that environment himself.
+
+He is not automatically a perfect policeman or a heroic figure. He has weaknesses, personal ambitions and the ability to make very questionable decisions.
+
+His upbringing should influence his attitude towards wealthy people, authority, money and social class.
+
+He may be uncomfortable in certain upper-class environments, while Kit may be completely at home there.
+
+Their contrasting backgrounds should create natural conversations, arguments and humour.
+
+### Ray's undercover responsibilities
+
+Ray must balance three competing interests:
+
+1. His official responsibilities to law enforcement.
+2. His developing relationships with criminal organisations and local contacts.
+3. His own survival, finances and personal ambitions.
+
+His cover can become compromised through:
+
+- Flashing his badge in the wrong circumstances.
+- Being recognised by someone from his police career.
+- Leaving evidence behind.
+- Being connected to police vehicles or equipment.
+- Developing suspicious relationships.
+- Being identified by criminals.
+- Becoming involved in activities that contradict his official cover.
+
+His handler should be a recurring character with their own personality, priorities and questionable methods.
+
+Ray should not be able to solve every problem simply by identifying himself as a police officer.
+
+## 3.2 Kit
+
+**Role:** Second playable protagonist.
+
+**Background:** Born and raised in Pen City. Comes from an upper-class family.
+
+Kit is a woman who grew up in a very different environment from Ray.
+
+She was born in Pen City and comes from an affluent background. However, she is rebellious and has become acquainted with people who are considerably more dangerous than the respectable people her family would prefer her to associate with.
+
+Her connections give her access to parts of the county that Ray might struggle to enter without attracting attention.
+
+Unfortunately, some of those connections could get her killed.
+
+### Kit's character foundations
+
+- Female.
+- White.
+- Born in Pen City.
+- Upper-class upbringing.
+- Rebellious personality.
+- Has connections with questionable and dangerous individuals.
+- Has her own money, vehicle and equipment.
+- Has independent contacts and activities.
+- Has her own ambitions and personal problems.
+
+### Kit's personality
+
+Kit should not simply be Ray's assistant or a female version of him.
+
+She has her own identity, opinions, strengths and weaknesses.
+
+Her privileged upbringing does not mean she is sheltered or incapable. Her rebellion should have consequences, and her relationships with dangerous people should be more complicated than simply knowing a few criminals.
+
+She may understand wealthy society, business owners and influential families better than Ray.
+
+At the same time, her association with criminal circles can place her in situations where her upbringing offers absolutely no protection.
+
+Kit should be capable of making decisions Ray disagrees with, and Ray should be capable of making decisions Kit considers foolish.
+
+### Kit's independent world
+
+Kit has:
+
+- Her own finances.
+- Her own vehicle.
+- Her own equipment.
+- Her own contacts.
+- Her own friendships.
+- Her own social life.
+- Her own potential romantic relationships.
+- Her own criminal connections.
+- Her own opportunities and problems.
+
+She must continue to exist as a character when the player is controlling Ray.
+
+Likewise, Ray must continue to exist when the player is controlling Kit.
+
+# 4. Ray and Kit's relationship
+
+The relationship between Ray and Kit is one of the central foundations of Project Vice.
+
+They come from different social backgrounds and have different motivations.
+
+Ray is an undercover officer trying to maintain his cover. Kit is a rebellious local woman whose connections may prove useful, dangerous or both.
+
+Their meeting should develop naturally through the story.
+
+The exact circumstances of their first meeting can be developed as part of the opening storyline, but the important point is that their partnership must have a believable reason to exist.
+
+They should not immediately become inseparable simply because the game needs two protagonists.
+
+### Their relationship should develop through:
+
+- Shared experiences.
+- Arguments.
+- Humour.
+- Personal sacrifices.
+- Mutual assistance.
+- Financial disagreements.
+- Secrets.
+- Betrayals.
+- Loyalty.
+- Trust.
+- Competing ambitions.
+
+They should be able to become close friends, reluctant partners or something considerably less friendly.
+
+The player should influence their relationship through actions rather than simply selecting dialogue options.
+
+### Cooperation
+
+When together, the characters should be able to:
+
+- Travel in the same vehicle.
+- Drive while the other aims.
+- Follow one another.
+- Wait at a location.
+- Provide cover.
+- Meet at designated locations.
+- Split up.
+- Reunite.
+- Call for help.
+- Participate in joint criminal activities.
+- Help each other escape dangerous situations.
+
+### Character switching
+
+The player should be able to switch between Ray and Kit using the existing character-switching system.
+
+Switching characters must not reset their independent circumstances.
+
+Each character retains their own:
+
+- Position.
+- Money.
+- Bank balance.
+- Equipment.
+- Weapons.
+- Vehicle ownership.
+- Wanted status.
+- Adrenaline.
+- Relationships.
+- Injuries.
+- Personal activities.
+- Current commitments.
+
+The inactive character should continue living independently through the world simulation.
+
+# 5. Character development and progression
+
+Both characters should develop through their experiences.
+
+Progression should not be limited to increasing health or weapon damage.
+
+### Individual progression
+
+Ray can develop:
+
+- Undercover experience.
+- Police contacts.
+- Criminal contacts.
+- Reputation.
+- Driving ability.
+- Combat ability.
+- Investigation opportunities.
+- Knowledge of criminal organisations.
+
+Kit can develop:
+
+- Local connections.
+- Business relationships.
+- Criminal contacts.
+- Social influence.
+- Reputation.
+- Driving ability.
+- Combat ability.
+- Access to exclusive locations.
+- Independent income opportunities.
+
+### Shared progression
+
+The pair can develop:
+
+- Shared properties.
+- Joint businesses.
+- Shared vehicles.
+- Joint contacts.
+- Mutual trust.
+- Shared criminal opportunities.
+- Shared enemies.
+- Long-term consequences.
+
+Neither character should need to follow the same progression path.
+
+# 6. Death, captivity and difficulty
+
+Project Vice should be challenging.
+
+The game should avoid making every mistake harmless. Dangerous situations should have consequences, and preparation should matter.
+
+The intended difficulty should be demanding, drawing inspiration from classic NES-era games and the unforgiving nature of Dark Souls without making the game unnecessarily frustrating.
+
+## Standard mode
+
+In standard mode:
+
+- Death results in a hospital or clinic respawn.
+- Some loose cash may be lost.
+- Owned weapons and savings remain protected according to the existing save rules.
+- Being knocked unconscious can result in waking up where the character fell.
+- If abducted, the character may wake up at the captors' destination.
+- Arrest results in police booking and appropriate consequences.
+- Undelivered criminal cargo may be confiscated.
+
+## Hardcore mode
+
+Hardcore mode introduces permanent character death.
+
+The rules should support two possible outcomes:
+
+**One character dies:**
+
+- The surviving character can continue the playthrough.
+- The story changes to reflect the death.
+- Dialogue and relationships change.
+- Certain missions and opportunities may disappear.
+- Some characters may become enemies.
+- Other characters may become allies.
+- The surviving protagonist must deal with the consequences.
+
+**Both characters die:**
+
+- The playthrough ends permanently.
+
+The game should make the risks clear before the player begins a Hardcore save.
+
+## Captivity
+
+Characters can be abducted or captured.
+
+If one character is captured, the player can switch to the other and attempt a rescue.
+
+If both are captured, the game must still provide a difficult escape opportunity.
+
+Escape should require the player to make use of the environment, available equipment, opportunities and decisions.
+
+Captivity should not simply be a game-over screen.
+
+# 7. The living world
+
+The county must operate independently of the protagonists.
+
+Residents should have routines, employment, relationships, vehicles and personal circumstances.
+
+The world should not freeze simply because the player leaves an area.
+
+### Civilian simulation
+
+NPCs should:
+
+- Travel between locations.
+- Go to work.
+- Visit shops.
+- Eat at restaurants.
+- Attend entertainment venues.
+- Visit friends.
+- Drive their own vehicles.
+- React to crime.
+- Witness accidents.
+- Report suspicious activity.
+- Remember important encounters.
+- Develop relationships with other NPCs.
+
+The county should contain ordinary people, not just criminals and potential targets.
+
+Most residents should be decent company.
+
+### Persistent events
+
+Events should exist before the player becomes involved.
+
+A suspicious vehicle should already have its occupants, cargo, destination and purpose before the player notices it.
+
+The player can:
+
+- Investigate.
+- Follow.
+- Intervene.
+- Report it.
+- Steal the vehicle.
+- Ignore it.
+
+If ignored, the event should continue without the player.
+
+Its outcome should be determined by the simulation rather than changed to force the player into a mission.
+
+### Street Stories
+
+Street Stories are ambient opportunities that arise naturally.
+
+They should not require a mission marker or a formal acceptance system.
+
+Examples include:
+
+- A suspicious vehicle travelling between districts.
+- A dispute outside a nightclub.
+- A stolen vehicle being transported.
+- A suspicious delivery.
+- A witness trying to attract attention.
+- A stranded motorist.
+- A robbery in progress.
+- A strange incident at a marina.
+- A local business dealing with criminal pressure.
+
+The world should remember what happened and use those outcomes to create future encounters.
+
+# 8. Crime and criminal organisations
+
+Crime is a major part of the game, but it should not be the only activity available.
+
+The county contains different criminal groups with their own territory, businesses, rivalries and financial interests.
+
+### Proposed organisations
+
+| Organisation | Area | Main interests |
+|---|---|---|
+| Harbour Kings | East Quay | Docks, stevedores and shipping |
+| Tiburones | Nettle Key | Boats and night freight |
+| Marconi outfit | Grand Palm | Hotels, lending and permits |
+| Iron Saints | Mainland highway | Tow yards and motorcycle operations |
+| Sunset Syndicate | Resort strip | Nightclubs and race betting |
+| Swamp Rats | Cypress back roads | Salvage and inland routes |
+| Corsairs | Outer cays | Offshore transfers and wrecks |
+| Brotherhood | Port Lucero | Warehouse security and political influence |
+
+These are proposed organisations, not necessarily permanent enemies.
+
+Each should have internal disagreements, financial problems, leadership struggles and opportunities for cooperation.
+
+### Criminal activities
+
+- Vehicle theft.
+- Robbery.
+- Burglary.
+- Smuggling.
+- Illegal gambling.
+- Street racing.
+- Fencing stolen goods.
+- Criminal deliveries.
+- Organised jobs.
+- Armed confrontations.
+- Business protection.
+- Black-market trading.
+- Criminal investigations.
+
+### Territory
+
+Territorial influence should affect:
+
+- NPC behaviour.
+- Business ownership.
+- Local prices.
+- Vehicle traffic.
+- Radio chatter.
+- Criminal opportunities.
+- Police activity.
+- Access to certain locations.
+
+Territory should not simply be a coloured area on a map.
+
+The player should be able to understand who controls an area by observing the people and businesses operating there.
+
+# 9. Law enforcement and the wanted system
+
+Law enforcement must be an important part of the world.
+
+The police should react according to the severity of an incident, the information available to them and the circumstances of the crime.
+
+### Existing systems
+
+- Police patrols.
+- Police dispatch.
+- Six wanted stars.
+- Police searches.
+- Police vehicle identification.
+- Plate alerts.
+- Arrest and release.
+- Police pursuits.
+- Vehicle swapping to evade detection.
+
+### Future improvements
+
+- Improved police routing.
+- Different law enforcement agencies.
+- Marine police response.
+- Aviation response.
+- More realistic witness reports.
+- Better search behaviour.
+- Improved roadblocks.
+- Police intelligence.
+- Persistent investigation records.
+
+### Police response levels
+
+The game should include normal patrol officers, progressively stronger police responses, SWAT and a specialist unit above SWAT for extreme situations.
+
+The specialist unit should be reserved for exceptionally serious incidents.
+
+Police escalation should be believable and should not turn every ordinary crime into a military operation.
+
+### Ray's special circumstances
+
+Ray's undercover identity creates additional gameplay.
+
+He can sometimes use his badge or police connections, but doing so may expose his identity.
+
+Kit should not have the same official access.
+
+The distinction between their legal identities should matter.
+
+# 10. Vehicles and transportation
+
+Vehicles are a major part of the game.
+
+The county should contain a broad selection of vehicles appropriate to 1976.
+
+### Vehicle categories
+
+- Cars.
+- Trucks.
+- Vans.
+- Motorcycles.
+- Bicycles.
+- Buses.
+- Taxis.
+- Emergency vehicles.
+- Police vehicles.
+- Boats.
+- Fishing vessels.
+- Commercial vessels.
+- Helicopters.
+- Fixed-wing aircraft.
+
+### Vehicle ownership
+
+Players should be able to:
+
+- Steal vehicles.
+- Purchase vehicles.
+- Sell vehicles.
+- Register vehicles.
+- Store vehicles.
+- Customise vehicles.
+- Repair vehicles.
+- Recover damaged vehicles.
+- Collect rare vehicles.
+- Expand garage capacity.
+
+Vehicle ownership should be persistent.
+
+A rare vehicle should not randomly disappear and respawn elsewhere with a different identity.
+
+### Vehicle simulation
+
+Future development should include:
+
+- Suspension behaviour.
+- Traction by axle.
+- Tyre damage.
+- Engine cooling.
+- Vehicle damage.
+- Mechanical failures.
+- Vehicle recovery.
+- Towable loads.
+- Passenger systems.
+- Motorbike rider behaviour.
+- Vehicle cargo.
+- More detailed customisation.
+
+### Vehicle economy
+
+The county should contain:
+
+- Dealerships.
+- Used-car lots.
+- Private sellers.
+- Auctions.
+- Tow yards.
+- Garages.
+- Repair shops.
+- Vehicle collectors.
+
+The vehicle market should develop its own personality.
+
+# 11. Aviation and marine activities
+
+Florida should feel like a place where aircraft and boats are part of everyday life.
+
+### Aviation
+
+The game should eventually support:
+
+- Small private aircraft.
+- Larger aircraft.
+- Helicopters.
+- Airports.
+- Smaller airstrips.
+- Helipads.
+- Aircraft ownership.
+- Aircraft maintenance.
+- Flight routes.
+- Air traffic.
+- Aviation-related missions and activities.
+
+### Marine activities
+
+- Fishing boats.
+- Speedboats.
+- Commercial vessels.
+- Ferries.
+- Marinas.
+- Boat ownership.
+- Marine transport.
+- Salvage.
+- Water-based criminal activity.
+- Coastal exploration.
+
+The existing three aircraft and eight helipads provide a foundation for continued aviation development.
+
+# 12. Economy, work and businesses
+
+The player should have legitimate ways to earn money.
+
+Not every financial opportunity should involve stealing something.
+
+### Employment and activities
+
+- Taxi driving.
+- Vehicle recovery.
+- Deliveries.
+- Freight work.
+- Fishing.
+- Boat transport.
+- Construction.
+- Vehicle repairs.
+- Commercial driving.
+- Other local employment.
+
+### Businesses
+
+The county should contain businesses that can be visited, worked at, purchased or influenced.
+
+Potential businesses include:
+
+- Restaurants.
+- Bars.
+- Nightclubs.
+- Hotels.
+- Garages.
+- Vehicle dealerships.
+- Marinas.
+- Warehouses.
+- Gambling establishments.
+- Shops.
+- Entertainment venues.
+
+Businesses should have owners, employees, finances and local reputations.
+
+Property ownership should be more than a purchase screen.
+
+# 13. Social life and relationships
+
+Project Vice should include a meaningful social simulation.
+
+The protagonists should have lives beyond crime.
+
+### Social activities
+
+- Bowling.
+- Pool.
+- Darts.
+- Restaurants.
+- Bars.
+- Nightclubs.
+- Golf.
+- Tennis.
+- Live music.
+- Beach outings.
+- Gambling.
+- Fishing.
+- Social gatherings.
+
+### Friendships
+
+Recurring characters should have their own schedules and personalities.
+
+Friendships should develop through interaction and shared experiences.
+
+Friends may offer:
+
+- Information.
+- Introductions.
+- Transportation.
+- Assistance.
+- Business opportunities.
+- Unique activities.
+
+### Dating
+
+The game should support adult romantic relationships.
+
+The existing proposed contacts include:
+
+- Donna, a diner waitress.
+- Valerie, a detective.
+- Carmen, a freight skipper.
+- Bonnie, a mechanic.
+- Sandy, a lifeguard.
+- Rita, a club regular.
+
+Each should have an individual personality and interests.
+
+Relationships should not require repetitive gift-giving or constant maintenance.
+
+The player should be free to decline invitations, miss calls or spend time elsewhere without an arbitrary relationship penalty.
+
+Ray and Kit should each have their own potential relationships.
+
+# 14. Radio, music and entertainment
+
+Radio should be a major part of the atmosphere.
+
+The year is 1976, so the music, broadcasting style, advertisements and news should reflect the period.
+
+### Radio stations
+
+Different stations should cover different musical styles and audiences.
+
+Potential programming includes:
+
+- Rock.
+- Disco.
+- Soul.
+- Funk.
+- Country.
+- Pop.
+- Talk radio.
+- News.
+- Local advertisements.
+- Comedy.
+- Traffic reports.
+
+Radio presenters should have personalities and recurring broadcasts.
+
+### Additional entertainment
+
+The county should contain:
+
+- Cinemas.
+- Bowling alleys.
+- Nightclubs.
+- Bars.
+- Live music venues.
+- Arcades.
+- Sporting facilities.
+- Local newspapers.
+
+Radio and newspapers should react to important events in the world.
+
+They should report known facts, rumours and competing accounts rather than magically knowing everything.
+
+# 15. Weather and environmental simulation
+
+The weather should influence the world.
+
+### Weather conditions
+
+- Sunshine.
+- Cloud cover.
+- Rain.
+- Thunderstorms.
+- Tropical storms.
+- Heavy wind.
+- Fog.
+- Flooding.
+
+Weather should affect:
+
+- Vehicle handling.
+- Visibility.
+- Pedestrian behaviour.
+- Boating.
+- Aviation.
+- Traffic.
+- Outdoor activities.
+- Certain criminal opportunities.
+
+The county should have a functioning day and night cycle.
+
+Shops, entertainment venues and NPC routines should respond to time.
+
+# 16. World editing and creation tools
+
+The Builder's Yard and F12 World Editor are central to the future development of Project Vice.
+
+The editor should become the main workspace for creating and modifying the county.
+
+### Existing editor features
+
+- F12 workspace.
+- Selection tools.
+- Brush tools.
+- Line tools.
+- Box tools.
+- Layer visibility.
+- Undo and redo.
+- `.pvmap` export.
+- Reversible playtesting.
+- Teleportation.
+- God mode.
+- Master keys.
+- Aircraft placement and testing.
+
+### Future editor features
+
+- Geography authoring.
+- Road creation.
+- Building templates.
+- Reusable structures.
+- Traffic links.
+- Population spawners.
+- Vehicle spawners.
+- Business placement.
+- Ownership assignment.
+- District editing.
+- Waterways.
+- Airport and airstrip creation.
+- NPC schedules.
+- Criminal organisation placement.
+
+The editor should make it possible to create an area, save it, reopen it, modify it and immediately test it in the game.
+
+The long-term goal is to reduce the amount of hard-coded world design inside the C++ engine.
+
+# 17. Current development status
+
+This section separates existing playable systems from planned improvements.
+
+| System | Current state | Main remaining work |
+|---|---|---|
+| World | Southern mainland, Everglades, Keys highway and northern districts | More detailed geography and additional islands |
+| Water | Docks, boats, ferries, salvage and storms | Expanded marine simulation |
+| Street life | Traffic, turning, U-turns and 160 street characters | Schedules, ambient events and stronger persistence |
+| Crime | Petrol stations, robbery and Mercer Jewels | More interiors, cargo and criminal activities |
+| Police | Patrols, dispatch, six stars, searches and plate alerts | Improved routing and agency variety |
+| Characters | Ray and Kit, switching, independent finances and equipment | Deeper cooperation, cover identities and consequences |
+| Social life | Bowling, deliveries, fares, contacts and off-duty routines | Expanded relationships and nightlife |
+| Sound | Local speech bank, captions and dispatch | More voices and broadcasts |
+| Vehicles | Existing vehicle fleet, garages and ownership | Larger persistent fleet and mechanical simulation |
+| Editing | F12 workspace and map export | Full geography and population authoring |
+| Aviation | Three aircraft and eight helipads | Continuous flight and air traffic |
+| Platform | Native C++20 and SDL2 on Linux x86-64 | Profiles, controls and broader hardware testing |
+
+# 18. The story and campaign
+
+The campaign should develop around Ray and Kit's lives and the circumstances that bring them together.
+
+It should not require the player to complete every available activity.
+
+The Mercer Jewels incident provides an early example of how their competing interests can shape the story.
+
+### Mercer Jewels
+
+The existing jewellery bag can become an important early branching decision.
+
+Ray has reasons to hand the evidence to his handler.
+
+Kit may have reasons to fence the jewellery or use it to resolve her own financial problems.
+
+The player may also choose to keep it.
+
+Each decision should create different consequences.
+
+Possible outcomes:
+
+- Ray earns credibility with his handler.
+- Kit gains money but creates new enemies.
+- A third party begins searching for the missing bag.
+- A corrupt official becomes implicated.
+- The protagonists disagree about what should happen next.
+
+### The story should allow:
+
+- Cooperation.
+- Separation.
+- Betrayal.
+- Reconciliation.
+- Competing loyalties.
+- Criminal advancement.
+- Police investigations.
+- Financial problems.
+- Personal relationships.
+- Permanent consequences.
+
+### Possible endings
+
+- Expose a criminal or political operation.
+- Keep an operation running under new management.
+- Hand one faction over to another.
+- Disappear south with Kit.
+- Allow one protagonist to pursue a different future.
+- Reach an ending shaped by the death of the other protagonist.
+
+These are possibilities, not compulsory story routes.
+
+# 19. Development priorities
+
+Project Vice should be developed in meaningful stages.
+
+The objective is to strengthen the existing playable game before adding large amounts of disconnected content.
+
+## Phase 1: Foundation and world building
+
+**Primary objective:** Make the world editor the central tool for creating the county.
+
+Tasks:
+
+- Continue extracting geography from hard-coded C++.
+- Add reusable buildings.
+- Add road authoring.
+- Add traffic links.
+- Support district creation.
+- Improve map importing and tracing.
+- Improve building placement.
+- Support population and vehicle spawners.
+
+**Demonstration:** Create a district, save it, reopen it, move a petrol station and immediately test the changes.
+
+## Phase 2: Geography and the Florida world
+
+**Primary objective:** Expand and improve Peninsula County.
+
+Tasks:
+
+- Improve the southern peninsula.
+- Develop the curved Keys chain.
+- Expand islands and coastlines.
+- Improve canals and waterways.
+- Add more detailed bridges.
+- Add additional rural roads.
+- Improve beaches and waterfront areas.
+- Expand airport and airstrip geography.
+
+**Demonstration:** Drive across the county and sail through a channel created in the editor.
+
+## Phase 3: Persistent vehicles and mechanical simulation
+
+**Primary objective:** Make vehicles feel like permanent possessions and individual machines.
+
+Tasks:
+
+- Expand the vehicle fleet.
+- Add original vehicle models and year variants.
+- Expand used-car lots.
+- Add private sellers.
+- Add auctions.
+- Improve garages.
+- Add mechanical damage.
+- Improve tyres and suspension.
+- Add vehicle cargo.
+- Improve towing and recovery.
+
+**Demonstration:** Encounter a rare vehicle, see it again days later with the same identity and driver, and recover it after an accident.
+
+## Phase 4: Street Stories and world simulation
+
+**Primary objective:** Make the county feel alive without requiring missions.
+
+Tasks:
+
+- Add independent criminal errands.
+- Add suspicious vehicles.
+- Add contextual vehicle cargo.
+- Improve NPC routines.
+- Improve witness memory.
+- Add persistent ambient incidents.
+- Add more businesses and ownership changes.
+- Improve police reactions to civilian crimes.
+
+**Demonstration:** Follow a suspicious vehicle, intervene in its activity, discover its existing cargo and encounter consequences later.
+
+## Phase 5: Ray and Kit
+
+**Primary objective:** Expand the two protagonists into fully developed independent characters.
+
+Tasks:
+
+- Develop their personal histories.
+- Expand their individual contacts.
+- Add cover identities for Ray.
+- Add more Kit-specific opportunities.
+- Improve character switching.
+- Add companion commands.
+- Add shared vehicle activities.
+- Add independent off-screen routines.
+- Add betrayal and loyalty systems.
+- Add character-specific dialogue.
+- Improve injury, arrest and captivity systems.
+
+**Demonstration:** Play as Ray while Kit conducts an independent activity, receive a call from her, meet up and complete an event together.
+
+## Phase 6: Law enforcement and criminal organisations
+
+**Primary objective:** Create a more sophisticated relationship between crime, police and territory.
+
+Tasks:
+
+- Improve police routing.
+- Add distinct agencies.
+- Expand marine and aviation response.
+- Improve investigations.
+- Expand SWAT response.
+- Add the specialist extreme-response unit.
+- Improve faction territory.
+- Add criminal leadership changes.
+- Add rivalries and negotiations.
+- Add more criminal activities.
+
+**Demonstration:** A criminal incident changes a district's influence, affects local businesses and produces a police response based on the actual circumstances.
+
+## Phase 7: Social life and the economy
+
+**Primary objective:** Give the protagonists a meaningful life outside the main story.
+
+Tasks:
+
+- Expand jobs.
+- Add more businesses.
+- Expand dating and friendships.
+- Add nightlife.
+- Add more minigames.
+- Expand property ownership.
+- Add business income.
+- Improve local shopping.
+- Add more entertainment venues.
+
+**Demonstration:** Spend an evening bowling, meet a recurring contact, receive a business opportunity and return to the same venue later to find that the world has changed.
+
+## Phase 8: Aviation, marine and environmental systems
+
+**Primary objective:** Complete the transportation and environmental experience.
+
+Tasks:
+
+- Continuous aircraft flight.
+- Air traffic.
+- Aircraft ownership.
+- Marine traffic.
+- Expanded boating.
+- Weather effects.
+- Water simulation improvements.
+- Flooding.
+- More realistic storms.
+- Additional aviation and marine activities.
+
+**Demonstration:** Fly between airports, land, travel to a marina and continue the journey by boat.
+
+## Phase 9: Story, consequences and endings
+
+**Primary objective:** Bring the separate systems together into a complete campaign.
+
+Tasks:
+
+- Develop the opening story.
+- Establish Ray and Kit's meeting.
+- Expand the Mercer Jewels storyline.
+- Develop criminal and police storylines.
+- Add major character decisions.
+- Add branching dialogue.
+- Add betrayal and reconciliation.
+- Add permanent death consequences.
+- Add multiple endings.
+- Connect campaign events to free roam.
+
+**Demonstration:** Complete a major story decision and continue playing in a county that remembers what happened.
+
+## Phase 10: Game completion and refinement
+
+**Primary objective:** Turn the expanding project into a polished and reliable game.
+
+Tasks:
+
+- Improve performance.
+- Improve save reliability.
+- Add player profiles.
+- Add control rebinding.
+- Improve text scaling.
+- Improve long-session stability.
+- Improve accessibility.
+- Test different hardware.
+- Refine gameplay balance.
+- Improve onboarding.
+- Complete documentation.
+
+**Demonstration:** Start a new game, play through the opening, save, reload and continue without losing world or character state.
+
+# 20. Technical principles
+
+Project Vice should preserve its existing technical direction.
+
+### Engine
+
+- Native C++20.
+- SDL2.
+- Linux x86-64 as the current platform target.
+
+### Persistence
+
+Persistent state should be based on stable identities.
+
+Vehicles, characters, businesses, criminal cargo and important events should retain their identities across saves.
+
+Avoid creating duplicate vehicles, characters or cargo when an area is unloaded and reconstructed.
+
+### Simulation
+
+Use the same underlying rules for the player and NPCs wherever possible.
+
+NPCs should not be given artificial advantages or disadvantages simply because the player is nearby.
+
+Events should retain their facts when the player leaves the area.
+
+### Editor
+
+World creation should progressively move into editable data rather than remain buried in engine code.
+
+### Development discipline
+
+- Preserve existing working systems.
+- Avoid replacing established mechanics without a clear reason.
+- Build meaningful batches rather than endless tiny test builds.
+- Keep the playable game available throughout development.
+- Make each major development stage demonstrable.
+- Keep documentation consistent with the actual game.
+- Do not mark planned systems as complete until they are playable.
+
+# 21. Essential design rules
+
+These principles should guide every future feature.
+
+1. **The world exists independently of the player.**
+2. **Ray and Kit are two distinct protagonists, one man and one woman.**
+3. **Neither protagonist should become a disposable companion.**
+4. **Character switching must preserve individual circumstances.**
+5. **The player should be free to ignore missions and activities.**
+6. **Events must have consistent facts and believable outcomes.**
+7. **Consequences should persist.**
+8. **The county should contain ordinary life, not just criminal activity.**
+9. **The year 1976 must influence the world, its culture and its technology.**
+10. **Difficulty should be challenging without being unfair.**
+11. **Permanent death should matter when Hardcore mode is selected.**
+12. **The game should reward exploration and curiosity.**
+13. **The world editor should become a central development tool.**
+14. **New systems should connect to existing systems instead of becoming isolated features.**
+
+# 22. The ultimate goal
+
+Project Vice should become a complete, open-world 1976 Florida experience.
+
+A player should be able to begin the game as Ray, discover his undercover assignment, become involved with Kit and gradually develop two completely different lives within the same county.
+
+One afternoon might involve an undercover meeting, a suspicious delivery and a police investigation.
+
+The next might involve Kit taking her car to the beach, meeting a friend, going bowling and getting into an argument with somebody she knows.
+
+Another day might involve a boat trip, an aircraft purchase, a criminal opportunity or a long drive through the Keys.
+
+The player should be able to follow the story, abandon it for a while, make terrible decisions, recover from mistakes and discover things that were never placed on a mission list.
+
+The county should remember what happened.
+
+The characters should remember who helped them and who betrayed them.
+
+And when the player finally reaches the end of the story, the world should still be worth exploring.
+
+**Project Vice is not just about committing crimes. It is about living two lives in a world that never stops moving.**# Project Vice • Development roadmap
 
 [EDIT]
 
