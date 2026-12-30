@@ -8,6 +8,283 @@ I want a hardcore mode where one or both characters can die for good and the pla
 
 On regular mode you just come back at the hospital or if you where knocked out you come back where you where or where you were taken if you were taken captive. Thats another thing I want the characters to be able to be upducted and if you have both characters you can use one to save the other. If both are taken captive then there should be some sort of opportunity for you to to escape on your own if together regardless. It shouldnt be easy. The game in general should be nearly as unforgiving as dark souls but maybe not as bad but NES challenging at least. 
 
+
+If you're building **Race ’n Chase**, and want to capture what makes Grand Theft Auto special without simply copying its missions or setting, you need to understand the ingredients that make GTA, GTA.
+
+Here is a breakdown of the defining features across the series, excluding GTA 6.
+
+# **The features that make GTA what it is**
+
+## **1. Open-world freedom**
+
+[Some Fun Technical Facts about GTA San Andreas](https://images.openai.com/static-rsc-4/5dqsZ2K_axqWc_FBsuApiUVUKoZGTLy9hc-2MOooHWVrGBcrV7LbCHCN2qPo9__j5yvyV-ytBCBfUbmvDVE1zt6nwzAZLsmBCcmftDR6EHkEf6EpjEhkruGV5WtI0eMpUOdFRpAZf8qcBcdwvgALwHLOA2DhxBLO1Cm4T4jR4KM?purpose=inline)
+
+[Steam Community :: Guide :: Grand Theft Auto Vice City: Classic Edition](https://images.openai.com/static-rsc-4/F4HwNhLZADYncWzvxqQDsn0P6GxToQ2pynjTCaJIdaYYmLU7W-Ni-gLRtV_7DArIsLTkh12tZUPuc_k_grGZxoEBSDSs8SozUGRP_zSUoF2UQoE-R9JiilJXEn2t9QajgmtAzeG9qaRW4ug0od2QDQv-lB6oH-lKO7Wzzitn7r4?purpose=inline)
+
+[Grand Theft Auto V PS5 review – worth the wait for GTA 6? | T3](https://images.openai.com/static-rsc-4/t6V79G5gogkpofX0sVYcQZuxsi4W7eZBeVzPEwNYzBCVBl08aLguYJm_opoW5yotMyycbXk6ehnqHVG3mwu5_9zX5kpWv0z3yY1iP5QJnjyvbSy3LJMq-BlRnIoR8jJ_RHA7zfCNbaeyK_rbdDXa2P20M9ZwJ1RMZyXSrDkiS7M?purpose=inline)
+
+[GTA: San Andreas: todos os códigos para PC e Android](https://images.openai.com/static-rsc-4/RUd9dAoz37Fsn24WzdtZqCjGdTlWYNNwjnbBkfSKMyqGfPOE7LDGPzQVh3SQQggCWR_sZ9LMvPM-mBUNDKCjdvto-MmmTS0CXgtN7OMpIrO1lm31v3SZx4VgHeBq_ZN-MOSiEUQu54-HDFc_NIKFlGhjeRvFYfSgoHmI5_9zB5g?purpose=inline)
+
+14
+
+- Large, explorable cities and countryside.
+- Freedom to travel almost anywhere.
+- No requirement to follow the main story.
+- Hidden locations and secret areas.
+- Day and night cycles.
+- Dynamic weather.
+- Discoverable landmarks.
+- Interiors and enterable buildings.
+- Multiple districts with distinct identities.
+
+## **2. Vehicles and transportation**
+
+[Kikizo | News: GTA San Andreas: Impressions, Gameplay Videos, New Screens & Uncut Trailer (Page 3)](https://images.openai.com/static-rsc-4/QGZDqqA_f2ansquZuTVuZuEb-TKzjEK9NxNRNRmX4UnF1bB-wN2XS4buLttotjSRqRD6MQe8EXkOd0lB9xR6xHcC9GK_yP1HZpOgUQjzfRQAi7UjOEeafdsPKjZ7eikEbZGWoTOCkjUhOcig6DVT4IqVoZGj5UUkmRlxf7VqKNM?purpose=inline)
+
+[EarthDiamond459 (@earthdiamond459) on X](https://images.openai.com/static-rsc-4/_-wX5b6CKtr9vl0mlmjWvrK4X2g5imKuRcxaOGx_e5ajO4qCnLP9ckQePmvfAc4LiOG480Ahmvz7MGr1np84TXBstf5AK2OXkpq9DDY4LIvVw9Qv3IQuhVIG5tpPwgSw7zX2QH91P1SfhFCg8gVJliK4obUFPJy2bB_pYJirJac?purpose=inline)
+
+[Test - Grand Theft Auto : Vice City - Gamatomic](https://images.openai.com/static-rsc-4/O72fGX15HkVkd6dZumqBIGM1m7WTv_0EjDRNINl3u66dJND8WVMP4Q_ALyaslj-v0OIBgNKAWEOC_TMLmxHeLYzvP-jCLPKwLxDKNpDj8V3HKgS_4GiILaPdGLSBUDvru4E-a0ybuepk2YS-6arBXktm869ht-6VuyejlZWnvQc?purpose=inline)
+
+10
+
+- Steal, buy and drive vehicles.
+- Cars, trucks, motorcycles and bicycles.
+- Boats and watercraft.
+- Helicopters and airplanes.
+- Vehicle damage and destruction.
+- Vehicle customization.
+- Garages and vehicle storage.
+- Different vehicle handling characteristics.
+- Traffic systems and civilian drivers.
+- Public transportation.
+
+## **3. Police and wanted system**
+
+[20 Years Ago, ‘Grand Theft Auto: San Andreas’ Perfectly Re-Created Nineties Los Angeles](https://images.openai.com/static-rsc-4/dRlLmIGN_gGjTFJlrThnIAlgmHmfbSc4k5vPYDibRpGr2seUVGvuqeD1e73kYUO96PST2lkjaSb0aP454Flrsf3AZAp2iPACJZ5n-uzWSbOBpjfsZavR-ix0d5JgU8mWZcYGuhoa4_I3Qfk6SDJ8OgvhlfbZMzK07L03Fkpeafo?purpose=inline)
+
+[Cómo escapar de la policía en GTA 5](https://images.openai.com/static-rsc-4/a9Iu2L3xFIvS45bWXdpf7BRaA4K8SWxxDfYVFUT0nlI4Tr0TpuJ-r6UU9QEjePV9SHwRAbU12QMasOtAlYK5biHoO3mz_qnpJux5xsUtxepHixxOmPaXosEt-BkQXHpSBLm4jkTWUKsYFPkyqDKmPWeMLuuYKxW4clO264u8WhA?purpose=inline)
+
+[GTA Vice City cheat codes for money, helicopter, car, health, and more - GeekBite](https://images.openai.com/static-rsc-4/_BbvgyioaLvev-mOX_Qg62RNB0dyM1Lq0Aqh4jUAf8pSk_yj9wB6BqbAm3EQzP2DErTgpy2d9kMUPNxK_539QR-myKxfCbdRhBu6sWOeRmj-mUwel-9HSv5BVCQQjD1Zq8fXIX6di9vg3q5L3KSdWotAxlBxfIEE7VmSewvkMJE?purpose=inline)
+
+12
+
+- Wanted levels.
+- Police pursuits.
+- Roadblocks.
+- Police patrols.
+- Police helicopters.
+- SWAT response.
+- Higher-level tactical response units.
+- Police intelligence and search behaviour.
+- Losing the police through hiding or escaping.
+- Police stations and law enforcement vehicles.
+- Different responses depending on the severity of crimes.
+
+## **4. Crime and criminal activities**
+
+- Car theft.
+- Robberies.
+- Bank heists.
+- Drug-related criminal storylines.
+- Gang warfare.
+- Assassinations.
+- Illegal street racing.
+- Smuggling.
+- Armed confrontations.
+- Fences and black-market businesses.
+- Criminal organisations.
+- Property and business ownership.
+
+## **5. Combat and weapons**
+
+[GTA:サンアンドレアス：決定版‐Part6～縄張り制覇。処刑ミッションを戦車でクリアしたぜ！ | ジャンク公式ゲームブログ　Powered by(笑)](https://images.openai.com/static-rsc-4/09DUXpWZkt4hPk3Gc9cXmhAG12l9mdufoF7WbJerv8nb8GVTMnvDJkLyuMGieXZzmyIV5CvuHe3C7nVNUHAo_zO_bebpK-bvB_04-8ik4uA6VqQJMTTZ0_e5uodhm6fu0Xe3CN3yT7FoHQFLkEJpH1dNlnDhrpvsWdNsgD39f2o?purpose=inline)
+
+[- YouTube](https://images.openai.com/static-rsc-4/34ZNS0Hu02w30GrRma-FaREihIiKcytVWj8C9xSYu98MZaMaBWTW18wnpZzr9RrTvZcQ_zqwMugo72Qw9F5bk0JcjoF7Edp1B4X1NrQvuz6u7ykqPO9CYDG9XLroIglNlfVei4WoUzEINpU4jyYYWcBUnXvsm2asfHlJMg4ukU4?purpose=inline)
+
+14
+
+- Melee combat.
+- Handguns.
+- Shotguns.
+- Rifles.
+- Explosives.
+- Weapon shops.
+- Weapon selection and inventory.
+- Ammunition management.
+- Cover mechanics.
+- Different fighting styles.
+- NPC combat behaviour.
+
+## **6. Living world and NPCs**
+
+- Pedestrians with individual behaviours.
+- Civilian traffic.
+- NPC conversations.
+- Random encounters.
+- Gang territories.
+- Factions and rival groups.
+- Civilian reactions to crime.
+- Emergency services.
+- Shops and businesses.
+- NPC schedules and routines.
+- Random world events.
+
+## **7. Missions and storytelling**
+
+- Main storyline.
+- Side missions.
+- Strangers and random encounters.
+- Character development.
+- Cinematic cutscenes.
+- Mission checkpoints.
+- Multiple mission types.
+- Heists and elaborate criminal operations.
+- Optional activities.
+- Collectibles and hidden packages.
+
+## **8. Activities and minigames**
+
+[GTA San Andreas - Wysoka stawka, lowridery, wyścig | Eurogamer.pl](https://images.openai.com/static-rsc-4/Dh63YxfHil3iAojBS-4FqHdilPeY2WFYmV2kh8uCBmd7a1kcIxzkLhTmrOa2qKd6iJBWAQFnWuvEE7yGaImz2AOwOU8BLYJiwAiomS8Nbb_WWGMhZ_2dq3BZBlxaGYuDtfZeVzkZ_tNQCljaD2-azsf_3r5VufBFbdt9JDLNXIs?purpose=inline)
+
+[I'm going to play GTA 6 for the side activities above…](https://images.openai.com/static-rsc-4/kqkGtE3od6l5qM8-ILmsofPoA0UAzEvSXvcheEvANjuCA78ppYn7DkPNVT6Bif1P7lWiDgdvQLKAkZkaNxpp1L4oXcPs82bDrpa9fiBmt_LQw5QhS9NILTpVlMlX3sHZM06EqhgZ5Mi_ENqSbp3btItP9_SIHKkUu2jVmRdnzkc?purpose=inline)
+
+[Steam Community :: Grand Theft Auto IV: The Complete Edition](https://images.openai.com/static-rsc-4/ftYZQSXeSDKgk7Z-g_qMSV1N3ioODd2Aj6KWAyR9EgY_RXLJfMsyXyApqvMduJnbXgZnOnr27xqS-KmOSiR5wy9rigcbpbvplNPOAHQGEl_x1HqladE84cykZYph0gYGbHGNcYYXvgj-RZJEoB8KbNA9qhGmelicJ_TwYqfpHcI?purpose=inline)
+
+7
+
+- Street racing.
+- Taxi driving.
+- Ambulance missions.
+- Firefighter missions.
+- Police missions.
+- Paramedic activities.
+- Delivery jobs.
+- Gambling.
+- Bowling.
+- Golf.
+- Tennis.
+- Gym and fitness.
+- Flying schools.
+- Driving schools.
+- Hunting.
+- Fishing.
+- Stunt challenges.
+
+## **9. Economy and businesses**
+
+- Earn money through missions.
+- Purchase properties.
+- Buy vehicles.
+- Buy weapons.
+- Purchase clothing.
+- Businesses that generate income.
+- Restaurants and food.
+- Clothing stores.
+- Ammunition stores.
+- Vehicle dealerships.
+- Gambling establishments.
+
+## **10. Character customisation**
+
+- Clothing.
+- Hairstyles.
+- Facial hair.
+- Tattoos.
+- Body shape.
+- Physical fitness.
+- Character statistics.
+- Skills and abilities.
+- Different playable characters in certain entries.
+
+## **11. Radio, music and entertainment**
+
+[Here's Some More GTA: Trilogy Definitive Edition Comparison Videos And Screenshots To Start Your Day](https://images.openai.com/static-rsc-4/cEZb3SwIiFSWLg2ee_ZS_x3UbAvMs3YbN_l5CQu-wH-H04XqDDp_wa-pTIaoIvX_uucsesaW87dMZHZwtQGi8DgpyF2u412nYN7F3vSu03-u3S6DqsMZzHouzuQnFbZU8-DIzuPq_TtjIUTwd9ABd9oUCMI9K7GJqgU-6YmXRPA?purpose=inline)
+
+[Press X to Preserve - Drawn Distant](https://images.openai.com/static-rsc-4/JTtq0HbzX_1xU9UiNNGtSejjkXpT6O-PihRp-QCCu5MjSQ3P9VwdNlNLC0xEq6FIc3Z5lJBopSD74GYC4kPXR8alTWPgPVXlyfjmbNFfanADe3YekVATSA0mL282UZKJ_vFvk_IxFc8pXItiuYxiV0N7AVjxdwwRambNAwtx2Xs?purpose=inline)
+
+[Grand Theft Auto's radio stations were created after a chance chat on a beach | indy100](https://images.openai.com/static-rsc-4/ddIXpFneiAUIGkRfGzEZK6TvOBIBfz_p3deUfOW0KBao1N5hy1z-hq5utgSl941MKrtzACbAbzbD9aQf_3sTDzCPWKfxH2Nx-tZNSXWH20eUCDXiWKq65UaIDmd0ugKbeOT80wm4oHiSD1tdLi2OujPOx7ydhBMjuzRx5Qd_2sY?purpose=inline)
+
+8
+
+- Multiple radio stations.
+- Different musical genres.
+- Talk radio.
+- News broadcasts.
+- Commercials.
+- DJ personalities.
+- Vehicle radio controls.
+- Satirical television programmes.
+- In-game newspapers and news reports.
+
+## **12. World design and atmosphere**
+
+- Distinctive cities.
+- Beaches and coastlines.
+- Residential neighbourhoods.
+- Downtown business districts.
+- Industrial zones.
+- Airports.
+- Ports and harbours.
+- Countryside.
+- Mountains and wilderness.
+- Deserts.
+- Suburbs.
+- Bridges and tunnels.
+- Shopping districts.
+
+## **13. Multiplayer and online features**
+
+- Multiplayer free roam.
+- Competitive racing.
+- Deathmatches.
+- Cooperative missions.
+- Player-created activities.
+- Property ownership.
+- Vehicle collections.
+- Character progression.
+- Online businesses.
+- Social interaction.
+
+## **14. Secrets, Easter eggs and exploration**
+
+- Hidden packages.
+- Collectible objects.
+- Secret vehicles.
+- Hidden interiors.
+- Unusual encounters.
+- References to popular culture.
+- Mysterious locations.
+- Unlockable rewards.
+- Environmental storytelling.
+
+# **The GTA identity checklist**
+
+These are the elements I consider absolutely fundamental to the GTA formula.
+
+| Feature                      | Importance |
+| ---------------------------- | ---------- |
+| Open-world freedom           | Essential  |
+| Vehicle stealing and driving | Essential  |
+| Police wanted system         | Essential  |
+| Criminal activities          | Essential  |
+| Living civilian population   | Essential  |
+| Large explorable cities      | Essential  |
+| Combat and weapons           | Essential  |
+| Missions and storyline       | Essential  |
+| Radio stations               | Essential  |
+| Side activities              | Essential  |
+| Vehicle variety              | Essential  |
+| Exploration and secrets      | Essential  |
+| Businesses and economy       | Important  |
+| Character customisation      | Important  |
+| Multiplayer                  | Optional   |
+| Dynamic weather              | Important  |
+
+**My biggest recommendation for Race ’n Chase:** Don't concentrate exclusively on making a crime game. Make a believable world where crime is only one thing the player can get involved in.
+
+The magic of GTA is that you can spend an hour completing missions, another hour driving around listening to the radio, or another hour causing absolute chaos with the police.
+
+That freedom is the real foundation.
 [EDIT END]
 
 [Play v0.0.11](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
