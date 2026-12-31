@@ -6,9 +6,11 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 
 ## Editor and driving playtest
 
-The F12 builder can paint land, water and drivable roads, use adjustable brushes and polygons, zoom, and trace a supplied BMP image or show a stylised Key West guide. Shorelines, roads and decorations save together in a PEN4 map export. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
+The F12 builder can paint land, water and drivable roads, clear generated plants, use adjustable brushes and polygons, zoom, and trace a supplied BMP image or show a stylised Key West guide. Shorelines, roads, vegetation edits and decorations save together in a PEN5 map export. Existing buildings and roads cannot yet be wiped. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
 
 Driving uses tire slip and axle load inspired by the MIT-licensed `spacejack/carphysics2d` project, tuned for steadier rear grip at speed; car spacing uses Box2D's segment-distance code. These are not a complete rigid-body collision simulation. Source versions and licenses are in `vendor/`.
+
+The editor uses Clipper2 for polygon geometry. An optional Tracy build helps profile performance; see [engine notes](docs/ENGINE.md).
 
 ## v0.0.12 • One Island
 

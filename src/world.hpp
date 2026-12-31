@@ -11,6 +11,8 @@ vector<Building> sites;
 constexpr int TerrainCell=32;
 unordered_map<int,bool> terrainEdits;
 unordered_set<int> roadEdits;
+unordered_set<int> clearedNature;
+bool drawingPlacedNature=false;
 unsigned terrainRevision=0;
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
@@ -20,6 +22,10 @@ int terrainOverride(V p){
 }
 bool editedRoad(V p){
  return p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&roadEdits.count(terrainKey(p));
+}
+bool natureCleared(V p){
+ return !drawingPlacedNature&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&
+  (clearedNature.count(terrainKey(p))||terrainOverride(p)==0);
 }
 #include "south.hpp"
 #include "coast.hpp"
@@ -142,6 +148,7 @@ string region(V p){
  return "FLORIDA STRAIT";
 }
 void palm(int x,int y,int r){
+ if(natureCleared({double(x),double(y)}))return;
  if(!visible({double(x),double(y)},70))return;
  disk(x+6,y+7,r*2/3,0x456e53);
  for(int i=0;i<8;i++){V u=dir(i*PI/4+.18),p{double(x),double(y)};
@@ -150,6 +157,7 @@ void palm(int x,int y,int r){
  disk(x,y,5,0x176252);b(x-3,y-3,4,4,gold);
 }
 void pineCanopy(int x,int y,int r){
+ if(natureCleared({double(x),double(y)}))return;
  disk(x+4,y+5,r+3,0x40573e);
  for(int i=0;i<3;i++){
   int w=r-i*5;
@@ -160,15 +168,18 @@ void pineCanopy(int x,int y,int r){
  disk(x,y,3,0x8a9b62);
 }
 void cypressCanopy(int x,int y,int r){
+ if(natureCleared({double(x),double(y)}))return;
  disk(x+5,y+7,r+4,0x3c5640);
  for(auto [dx,dy,scale]:{tuple<int,int,int>{-7,0,8},{5,-7,9},{8,6,7},{-3,8,7}})disk(x+dx,y+dy,r-scale,0x456943);
  disk(x-3,y-4,r/3,0x708957);disk(x+5,y+5,r/4,0x557846);
 }
 void mangroveCanopy(int x,int y,int r){
+ if(natureCleared({double(x),double(y)}))return;
  for(int i=0;i<8;i++){V u=dir(i*PI/4+.18);line({double(x),double(y)},{x+u.x*(r+10),y+u.y*(r+10)},2,0x695c3e);}
  disk(x+3,y+5,r+3,0x354b3d);disk(x-3,y-3,r,0x4b704b);disk(x+5,y-2,r-5,0x638452);
 }
 void palmettoClump(int x,int y,int r){
+ if(natureCleared({double(x),double(y)}))return;
  disk(x+4,y+5,r+3,0x536344);
  for(int i=0;i<5;i++){
   V u=dir(i*2*PI/5+.15);
@@ -177,6 +188,7 @@ void palmettoClump(int x,int y,int r){
  disk(x,y,4,0x746b42);
 }
 void sawgrassTuft(int x,int y,unsigned n){
+ if(natureCleared({double(x),double(y)}))return;
  for(int i=0;i<7;i++){
   double a=(n%360)*PI/180.+i*PI/3.5;int len=12+(n>>(i%16))%12;
   line({double(x),double(y)},{x+cos(a)*len,y-sin(a)*len},2,i%3?0x8f9c58:0xb2a866);
@@ -194,7 +206,7 @@ void mainlandFlora(V cam){
  for(int gx=max(0,int(cam.x-600)/spacing);gx<=int(cam.x+600)/spacing;gx++){
   unsigned n=terrainNoise(gx,gy);
   V p{double(gx*spacing+40+int(n%161)),double(gy*spacing+34+int((n>>8)%171))};
-  if(!mainIslandLand(p)||builtDistrictAt(p))continue;
+  if(!mainIslandLand(p)||builtDistrictAt(p)||natureCleared(p))continue;
   int mx=int(p.x)%640,my=int(p.y)%640;
   if(abs(mx-320)<135||abs(my-320)<135)continue;
   switch(mainlandBiome(p)){

@@ -1,5 +1,6 @@
 # Build outputs and local playtest files
 /ProjectVice
+/ProjectVice-tracy
 *.pv
 *.world
 *.world.new

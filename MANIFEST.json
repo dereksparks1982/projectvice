@@ -16,7 +16,11 @@
   "licenses/SDL2.txt",
   "licenses/libsamplerate.txt",
   "vendor/box2d/LICENSE",
-  "vendor/carphysics2d/LICENSE"
+  "vendor/carphysics2d/LICENSE",
+  "vendor/tracy/LICENSE",
+  "vendor/tracy/public/libbacktrace/LICENSE",
+  "vendor/tracy/public/common/tracy_lz4.cpp",
+  "vendor/clipper2/LICENSE"
  ],
  "source": [
   "build.sh",
@@ -34,6 +38,9 @@
   "vendor/box2d/include/box2d/math_types.h",
   "vendor/box2d/include/box2d/types.h",
   "vendor/carphysics2d/Car.js",
+  "vendor/tracy/public/",
+  "vendor/clipper2/include/clipper2/clipper.core.h",
+  "vendor/clipper2/include/clipper2/clipper.version.h",
   "vendor/README.md",
   "src/earth.hpp",
   "src/machinery.inc",

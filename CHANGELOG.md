@@ -1,5 +1,8 @@
 # Editor and driving playtest
 
+- Allow built-in vegetation and land to be erased in the editor; persist vegetation masks in PEN5 while retaining PEN1–PEN4 compatibility. Built-in roads and buildings remain.
+- Use Clipper2 integer geometry for editor polygon fills, preserving the existing boundary rule.
+- Add an optional localhost-only Tracy profiling build for frame, simulation, voice, drawing and presentation timing.
 - Reduce high-speed steering bite and bias tire grip toward the rear for more predictable cornering; handbrake still loosens rear grip.
 - Add a translucent, user-supplied BMP reference for tracing terrain without changing the playable world.
 - Add editable, driveable roads and bridges with police pathfinding and map persistence; civilian traffic route authoring remains planned.

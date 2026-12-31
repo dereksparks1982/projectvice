@@ -1,8 +1,10 @@
 #include "platform.hpp"
 #include "paint.hpp"
 #include "world.hpp"
+#include <clipper2/clipper.core.h>
 #include "game.hpp"
 #include "ui.hpp"
+#include "../vendor/tracy/public/tracy/Tracy.hpp"
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -286,13 +288,16 @@ int run(bool smoke){
   const uint8_t*k=SDL_GetKeyboardState(nullptr);
   Controls c{(k[7]||k[79])-(k[4]||k[80]),(k[22]||k[81])-(k[26]||k[82]),(k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
   if(smoke){lag=step;if(frames==40)action(g,'e');if(frames==60)action(g,9);if(frames==90)action(g,'m');}
-  while(lag>=step){g.update(c,step);lag-=step;}
+  {ZoneScopedN("Simulation");while(lag>=step){g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
-  voices.mix(g);
+  {ZoneScopedN("Voice mixing");voices.mix(g);}
   silent=g.muted||g.view==1;siren=g.alert(g.s.active);motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
-  draw(g);
-  if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
-  SDL_RenderPresent(renderer);
+  {ZoneScopedN("Draw");draw(g);}
+  {ZoneScopedN("Present");
+   if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
+   SDL_RenderPresent(renderer);
+  }
+  FrameMark;
   if(smoke){if(++frames>=120)loop=false;}
   else this_thread::sleep_until(t+microseconds(16000));
  }

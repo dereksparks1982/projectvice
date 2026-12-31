@@ -49,7 +49,8 @@ V coconut(int index){
  return j.p+V{index%2?114.:-114.,index%3?137.:-137.};
 }
 bool ripe(int i){
- return s.county.picked[i]<=s.time&&fmod(s.time+i*11,52.)>17;
+ V palm=crossings()[i].p+V{i%2?132.:-132.,i%3?135.:-135.};
+ return !natureCleared(palm)&&s.county.picked[i]<=s.time&&fmod(s.time+i*11,52.)>17;
 }
 int nearbyFruit(){
  if(afloat()||me().car>=0)return -1;

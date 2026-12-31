@@ -35,7 +35,7 @@ void glades(V cam,double t){
  for(int y=max(shoreY,int(cam.y-330)/52*52);y<cam.y+320;y+=52)for(int x=max(0,int(cam.x-550)/57*57);x<cam.x+535;x+=57){
   unsigned n=x*37u+y*1333u;n^=n>>8;
   V p{x+double(n%39),y+double(n%31)};auto z=terrain(p);
-  if(z.street||!z.soil||p.y<11500)continue;
+  if(z.street||!z.soil||p.y<11500||natureCleared(p))continue;
   if(z.soil==Wetland||z.soil==Reed){
    for(int j=0;j<7;j++){
     int a=p.x+int(n%13)-7+j*3;

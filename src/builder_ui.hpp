@@ -1,6 +1,7 @@
 #pragma once
 void decor(int type,V p,double t){
  if(!visible(p))return;
+ bool wasPlaced=drawingPlacedNature;drawingPlacedNature=true;
  int x=p.x,y=p.y;
  switch(type){
  case Grass:case Sand:case Asphalt:case Paving:{
@@ -17,11 +18,12 @@ void decor(int type,V p,double t){
  case FuelPoint:box(x-12,y-17,24,34,red);box(x-8,y-12,16,11,cream);b(x+13,y-9,4,22,ink);break;
  case Clinic:box(x-15,y-15,30,30,cream);txt("+",x,y,3,red);break;
  case Helipad:disk(x,y,32,ink);disk(x,y,29,cream);disk(x,y,26,road);txt("H",x,y,4,gold);break;
- case LandPaint:case WaterPaint:case RoadPaint:break;
+ case LandPaint:case WaterPaint:case RoadPaint:case ClearNature:break;
  case Pine:pineCanopy(x,y,23);break;
  case Rock:disk(x,y,13,0x6c7073);disk(x-3,y-4,8,0x98968d);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);
  }
+ drawingPlacedNature=wasPlaced;
 }
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
@@ -44,7 +46,7 @@ void decor(int type,V p,double t){
    V p=point({double(s.r.x),double(s.r.y)});
    b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
   }
-  for(auto &a:g.draft)if(!terrainProp(a.type)&&a.type!=RoadPaint&&g.layerShown(a.type)){
+  for(auto &a:g.draft)if(!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
    U c=a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;

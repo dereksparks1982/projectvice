@@ -136,6 +136,27 @@
  g.editPolygon={{4016,27024},{4112,27024},{4112,27120},{4016,27120}};
  g.editKey(13);check(land({4048,27056})&&!land({4208,27056}),"polygon fills only its interior");
  g.editKey('u');check(!land({4048,27056}),"polygon is a single undo operation");
+ for(vector<V> poly:{
+   vector<V>{{4016,27024},{4176,27024},{4176,27184},{4016,27184}},
+   vector<V>{{4016,27024},{4176,27024},{4176,27088},{4080,27088},{4080,27184},{4016,27184}},
+   vector<V>{{4016,27024},{4176,27184},{4016,27184},{4176,27024}}
+  }){
+  for(int reverseOrder=0;reverseOrder<2;reverseOrder++){
+   if(reverseOrder)reverse(poly.begin(),poly.end());
+   g.editPolygon=poly;unordered_set<int> actual,expected;
+   for(auto p:g.polygonCells())actual.insert(terrainKey(p));
+   for(int y=27024;y<=27184;y+=32)for(int x=4016;x<=4176;x+=32){
+    V p{double(x),double(y)};bool inside=false;
+    for(size_t i=0,j=poly.size()-1;i<poly.size();j=i++){
+     V a=poly[i],b=poly[j];
+     if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+    }
+    if(inside)expected.insert(terrainKey(p));
+   }
+   check(actual==expected,"polygon geometry preserves boundary and even-odd fill");
+  }
+ }
+ g.editPolygon.clear();
  g.editMode=EditPaint;g.editDragging=true;g.editDragRecorded=false;
  g.editCells({{4016,27024}});g.editCells({{4048,27024},{4080,27024}});
  g.editDragging=false;g.editKey('u');
@@ -191,6 +212,40 @@
  check(!editedRoad(bridgePoint),"road eraser removes authored road");
  g.editKey('u');check(editedRoad(bridgePoint),"road eraser is undoable");
  g.editKey(27);fs::remove(world.path);world={};applyTerrain({});
+
+ g.init();world.path=file+".base-edits";g.startEdit();
+ V basePoint{1200,1200};
+ check(land(basePoint),"base eraser starts on built-in land");
+ g.brush=LandPaint;g.editCells({basePoint},true);
+ if(!g.pendingWater.empty())g.editKey('y');
+ check(!land(basePoint)&&terrainOverride(basePoint)==0,"eraser turns built-in land to water");
+ g.editKey('u');check(land(basePoint),"undo restores built-in terrain");
+ g.editKey('r');check(!land(basePoint),"redo removes built-in terrain again");
+ g.editKey('u');
+ g.brush=Palm;g.editCells({basePoint},true);
+ check(natureCleared(basePoint),"vegetation eraser suppresses built-in plants");
+ auto savedPixels=buf;V savedOrigin=offset;origin(center-basePoint);fill(buf.begin(),buf.end(),0);
+ palm(basePoint.x,basePoint.y,29);
+ check(none_of(buf.begin(),buf.end(),[](U pixel){return pixel!=0;}),"cleared built-in tree is not drawn");
+ decor(Palm,basePoint,0);
+ check(any_of(buf.begin(),buf.end(),[](U pixel){return pixel!=0;}),"placed tree remains visible in cleared cell");
+ buf=move(savedPixels);origin(savedOrigin);
+ g.editKey('u');check(!natureCleared(basePoint),"undo restores built-in vegetation");
+ g.editKey('r');check(natureCleared(basePoint),"redo suppresses built-in vegetation again");
+ V fruitPalm=crossings()[0].p+V{-132,-135};
+ V fruitCell{floor(fruitPalm.x/32)*32+16,floor(fruitPalm.y/32)*32+16};
+ g.s.time=22;check(g.ripe(0),"junction palm has ripe fruit before clearing");
+ g.brush=ClearNature;g.editCells({fruitCell});
+ check(!g.ripe(0),"cleared junction palm no longer supplies coconuts");
+ g.editKey('u');
+ g.editKey('s');Canvas baseFile;
+ check(baseFile.read(world.path)&&natureCleared(basePoint),"vegetation suppression survives save and load");
+ g.brush=ClearNature;g.editCells({basePoint},true);
+ check(!natureCleared(basePoint),"clear trees eraser restores generated vegetation");
+ g.editKey(27);check(natureCleared(basePoint),"discard restores saved vegetation edit");
+ {ofstream legacy(world.path);legacy<<"PEN4 1\n"<<ClearNature<<" 1200 1200 0 5\n";}
+ Canvas invalidNature;check(!invalidNature.read(world.path),"PEN4 rejects newer vegetation records");
+ fs::remove(world.path);world={};applyTerrain({});
 
  g.init();g.s.count=2;g.me().car=0;g.s.cars[0].p={3840,10148};g.s.cars[0].a=0;
  g.s.cars[1].p={3890,10148};g.s.cars[1].a=0;g.s.cars[1].traffic=0;

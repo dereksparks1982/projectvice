@@ -38,7 +38,7 @@ Keep the world separate from what each character knows. Log the incident, who wi
 
 ## Research references
 
-Study the design questions below. No upstream code or assets have been imported. This plan supersedes the earlier idea of combining existing browser projects. Use original implementations and review the exact license and provenance of anything ever proposed for inclusion.
+Study the design questions below. This plan supersedes the earlier idea of combining existing browser projects. Review the exact license and provenance of anything proposed for inclusion; see `vendor/README.md` for code already imported.
 
 | Reference | Question to investigate |
 | --- | --- |
@@ -52,5 +52,7 @@ Study the design questions below. No upstream code or assets have been imported.
 ## Risks and validation
 
 Build the engine alongside the first street. Profile one dense intersection and a long island drive before choosing final traffic counts or map dimensions. Track frame time, simulation time, memory, loading stalls and save size. Test encounters with fixed seeds and unexpected inputs. Run manual checks for driving feel, readability, sound-off play and whether players can find their own fun.
+
+For frame profiling, run `TRACY=1 sh build.sh`, then launch `./ProjectVice-tracy` and connect a locally installed Tracy v0.15.1 viewer to localhost. The optional build records frame boundaries and simulation, voice mixing, drawing and presentation zones. It listens only on localhost and disables broadcast discovery; captures may contain source and machine information. The ordinary `sh build.sh` produces `ProjectVice` without the profiling client.
 
 Keep test fixtures separate from player saves. Preserve the last readable save during migrations and keep an accepted release available for rollback. Bundle approved runtime dependencies, resources and notices. Verify a clean offline launch and avoid first-run downloads.

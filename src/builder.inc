@@ -38,7 +38,8 @@ vector<int> palette(){
  for(int i=0;i<ToolsCount;i++)if(string(brushes[i]).find(filter)!=string::npos)list.push_back(i);
  return list;
 }
-int propLayer(int type){return terrainProp(type)||type==RoadPaint?0:type==Pine?1:type==Rock?2:type<=Paving?0:type<=Flower?1:type<=Lamp?2:3;}
+int propLayer(int type){return terrainProp(type)||type==RoadPaint?0:type==Pine||type==ClearNature?1:type==Rock?2:type<=Paving?0:type<=Flower?1:type<=Lamp?2:3;}
+bool vegetationBrush(int type){return type==Palm||type==Pine||type==Bush||type==Flower;}
 bool layerShown(int type){return editVisible&(1u<<propLayer(type));}
 bool editCanvas(){return mouse.at.x>=184&&mouse.at.x<744&&mouse.at.y>=40&&mouse.at.y<458;}
 const Prop* service(int kind){
@@ -82,14 +83,22 @@ V spot(){
 }
 int propAt(V q,bool sameLayer=false){
  for(int i=int(draft.size())-1;i>=0;i--)
-  if(layerShown(draft[i].type)&&(!sameLayer||(terrainProp(draft[i].type)==terrainProp(brush)&&(draft[i].type==RoadPaint)==(brush==RoadPaint)&&propLayer(draft[i].type)==propLayer(brush)))&&samePlace(draft[i].p,q,3))return i;
+  if(layerShown(draft[i].type)&&(!sameLayer||(terrainProp(draft[i].type)==terrainProp(brush)&&(draft[i].type==RoadPaint)==(brush==RoadPaint)&&(draft[i].type==ClearNature)==(brush==ClearNature)&&propLayer(draft[i].type)==propLayer(brush)))&&samePlace(draft[i].p,q,3))return i;
  return -1;
 }
 bool editOne(V q,bool erase){
  if(q.x<0||q.y<0||q.x>=MX||q.y>=MY)return false;
  if(!layerShown(brush)){editStatus="LAYER LOCKED";return false;}
  int hit=propAt(q,true);
- if(erase){if(hit<0)return false;draft.erase(draft.begin()+hit);selected=-1;return true;}
+ if(erase){
+  if(hit>=0){draft.erase(draft.begin()+hit);selected=-1;return true;}
+  if(brush==LandPaint&&land(q)&&draft.size()<20000){draft.push_back({WaterPaint,q,0,5});return true;}
+  if(vegetationBrush(brush)&&draft.size()<20000){
+   for(auto &a:draft)if(a.type==ClearNature&&samePlace(a.p,q,3))return false;
+   draft.push_back({ClearNature,q,0,5});return true;
+  }
+  return false;
+ }
  if(brush>=Dealer&&brush<=Clinic&&!openAt(q)){editStatus="NEED OPEN LAND";return false;}
  if(draft.size()>=20000&&hit<0){editStatus="LAYER FULL";return false;}
  if(hit>=0)draft.erase(draft.begin()+hit);
@@ -104,14 +113,14 @@ bool waterHazard(const vector<V> &cells){
    if(lane(q.x)||lane(q.y))return true;
   }
   for(auto &s:sites)if(s.r.covers(q,32))return true;
-  for(auto &a:draft)if(!terrainProp(a.type)&&samePlace(a.p,q,32))return true;
+  for(auto &a:draft)if(!terrainProp(a.type)&&a.type!=ClearNature&&samePlace(a.p,q,32))return true;
  }
  return false;
 }
 bool roadHazard(const vector<V> &cells){
  for(auto q:cells){
   for(auto &s:sites)if(s.r.covers(q,32))return true;
-  for(auto &a:draft)if(a.type>Paving&&!terrainProp(a.type)&&a.type!=RoadPaint&&samePlace(a.p,q,32))return true;
+  for(auto &a:draft)if(a.type>Paving&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&samePlace(a.p,q,32))return true;
  }
  return false;
 }
@@ -130,7 +139,7 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
   editStatus=erase?"ERASE LAND UNDER OBJECT: Y YES N NO":
    brush==WaterPaint?"WATER UNDER ROAD/OBJECT: Y YES N NO":"ROAD UNDER OBJECT: Y YES N NO";return;
  }
- if(!erase){
+ if(!erase||brush==LandPaint||vegetationBrush(brush)){
   unordered_set<int> added;
   for(auto q:cells)if(q.x>=0&&q.x<MX&&q.y>=0&&q.y<MY&&propAt(q,true)<0)added.insert(terrainKey(q));
   if(draft.size()+added.size()>20000){editStatus="LAYER FULL";return;}
@@ -182,11 +191,17 @@ vector<V> expandedStroke(V a,V z){
   int x0=max(0,int(minX)/32),x1=min(MX/32-1,int(maxX)/32);
   int y0=max(0,int(minY)/32),y1=min(MY/32-1,int(maxY)/32);
   if((x1-x0+1)*(y1-y0+1)>20000){editStatus="POLYGON TOO LARGE";return result;}
+  Clipper2Lib::Path64 polygon;
+  for(auto p:editPolygon)polygon.emplace_back(int64_t(p.x),int64_t(p.y));
   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
-   V p{x*32.+16,y*32.+16};bool inside=false;
-   for(size_t i=0,j=editPolygon.size()-1;i<editPolygon.size();j=i++){
-    V a=editPolygon[i],b=editPolygon[j];
-    if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+   V p{x*32.+16,y*32.+16};
+   auto relation=Clipper2Lib::PointInPolygon(Clipper2Lib::Point64(int64_t(p.x),int64_t(p.y)),polygon);
+   bool inside=relation==Clipper2Lib::PointInPolygonResult::IsInside;
+   if(relation==Clipper2Lib::PointInPolygonResult::IsOn){
+    for(size_t i=0,j=editPolygon.size()-1;i<editPolygon.size();j=i++){
+     V a=editPolygon[i],b=editPolygon[j];
+     if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+    }
    }
    if(inside)result.push_back(p);
   }
@@ -312,12 +327,12 @@ void editKey(int key){
  if(key=='h'){editVisible^=1u<<editLayer;editStatus=(editVisible&(1u<<editLayer))?"LAYER SHOWN":"LAYER HIDDEN";return;}
  if(key=='a'){editVisible=15;editStatus="ALL LAYERS SHOWN";return;}
  if(key=='x'&&selected>=0&&selected<int(draft.size())){
-  if(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint){
+  if(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint||draft[selected].type==ClearNature){
    brush=draft[selected].type;editCells({draft[selected].p},true);return;
   }
   editCheckpoint();draft.erase(draft.begin()+selected);applyTerrain(draft);selected=-1;editStatus="UNSAVED";return;
  }
- if(selected>=0&&selected<int(draft.size())&&(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint)&&
+ if(selected>=0&&selected<int(draft.size())&&(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint||draft[selected].type==ClearNature)&&
     (key=='d'||key==1073741904||key==1073741903||key==1073741906||key==1073741905)){
   editStatus="PAINT OR ERASE TERRAIN/ROADS";return;
  }
