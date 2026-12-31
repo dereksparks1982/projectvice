@@ -180,8 +180,11 @@ void action(Game&g,int key){
 void capture(Game&g,string name){
  draw(g);ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
 }
-void pointerEvent(Game&g,const Event& ev){
- if(g.visit>0||g.flight.kind||g.view==9||(worldWiped&&g.view!=8))return;
+void pointerEvent(Game&g,const Event& ev,bool secondaryModifier=false){
+ if(ev.type==0x402&&(ev.scan&255)==3&&g.mouse.drive){g.mouse.drive=false;return;}
+ if(ev.type==0x402&&(ev.scan&255)==1&&g.mouse.brake){g.mouse.brake=false;return;}
+ if(g.visit>0||g.flight.kind||g.view==9)return;
+ if(worldWiped&&g.view!=8&&!(g.view==0&&g.me().car>=0&&!g.afloat()))return;
  if(g.view==8){
   if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm)return;
   if(ev.type>=0x400&&ev.type<=0x402){
@@ -218,7 +221,19 @@ void pointerEvent(Game&g,const Event& ev){
  if(g.view==6){chooseUnder(g,ev.type==0x401&&ev.scan%256==1);return;}
  if(ev.type!=0x400){
   int button=ev.scan&255;
+  if(g.view==0&&g.me().car>=0&&!g.afloat()){
+   if(button==1){g.mouse.brake=ev.type==0x401;return;}
+   if(button==4||button==5){
+    if(machine(g.car().type)){
+     if(ev.type==0x401)g.machineryPointer(button==5,true);
+    }else if(!worldWiped)g.press(button==5,ev.type==0x401);
+    return;
+   }
+  }
   if(button==1||button==3){
+   if(button==3&&g.view==0&&g.me().car>=0&&!g.afloat()&&ev.type==0x401&&!secondaryModifier){
+    g.mouse.drive=true;return;
+   }
    if(g.me().car>=0&&machine(g.car().type)){if(ev.type==0x401)g.machineryPointer(button==3,true);return;}
    g.press(button==3,ev.type==0x401);
   }
@@ -274,7 +289,10 @@ int run(bool smoke){
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
    if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
-   if(ev.type>=0x400&&ev.type<=0x403){pointerEvent(g,ev);continue;}
+   if(ev.type>=0x400&&ev.type<=0x403){
+    const uint8_t *keys=SDL_GetKeyboardState(nullptr);
+    pointerEvent(g,ev,keys[225]||keys[229]);continue;
+   }
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
    if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;

@@ -50,7 +50,7 @@ This build starts a fresh `sunshine10.pv` save. The system is deliberately small
 
 ## v0.0.9 • Mud & Steel
 
-The Everglades now has **persistent deformable ground**. Soft surfaces have their own grip, rain makes them nastier, repeated passes cut ruts, and dug or piled earth changes what vehicles can cross. Two working machines are parked in the Glades: a **Terrapin dozer** and **Gator excavator**. Enter with E. In the dozer, F or left-click lowers the blade; drive to cut and collect spoil, then right-click to dump it. In the excavator, stop and use F or left-click to dig toward the mouse, then right-click to dump the bucket. The altered ground is stored in the save.
+The Everglades now has **persistent deformable ground**. Soft surfaces have their own grip, rain makes them nastier, repeated passes cut ruts, and dug or piled earth changes what vehicles can cross. Two working machines are parked in the Glades: a **Terrapin dozer** and **Gator excavator**. Enter with E. In the dozer, F or mouse side button 1 lowers the blade; drive to cut and collect spoil, then side button 2 dumps it. In the excavator, stop and use F or side button 1 to dig toward the mouse, then side button 2 dumps the bucket. The altered ground is stored in the save.
 
 This is the first terrain pass, not a claim of SnowRunner-level soil simulation yet. It gives us the important bones: surface type, rain, compaction, loose material, rut depth, excavation, fill and persistent consequences.
 
@@ -144,9 +144,11 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | Key | Action |
 | --- | --- |
 | WASD or arrows | Walk. In a vehicle use W/S for throttle and reverse, A/D to turn. |
+| Hold right mouse in a road vehicle | Drive toward the pointer; farther from the vehicle means faster. Release to coast. Keyboard steering, throttle and brake override the mouse. |
+| Left mouse / side buttons in a vehicle | Hold left to brake; side button 1 uses the primary action and side button 2 the secondary action. Shift + right-click also uses the secondary action. |
 | Mouse | Aim independently of walking or steering |
 | Wheel / Q | Cycle slots / open loadout. Select a group and item, or scroll then Q to equip. Esc cancels. |
-| Left / right click | Punch, shoot or use / secondary action shown in loadout |
+| Left / right click on foot | Punch, shoot or use / secondary action shown in loadout |
 | R | Reload equipped weapon |
 | Shift / Space | Run / dodge on foot. Space brakes in a vehicle. |
 | E | Enter a car, ride a motorbike or board a boat. Slow down before getting out. Witnesses may report theft. |
@@ -162,7 +164,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | M / Esc | Map / pause, close panel or resume |
 | U / K / O | Apartment and garage / vehicle desk / optional visit |
 | F12 | Open the world builder; during a builder playtest, return to the same draft |
-| F / left-click / right-click in machinery | Operate blade or bucket / dump spoil |
+| F or side button 1 / side button 2 in machinery | Operate blade or bucket / dump spoil |
 | F5 / F9 | Save / reload the single slot |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |

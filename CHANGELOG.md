@@ -1,5 +1,6 @@
 # Editor and driving playtest
 
+- Add pointer-directed driving: hold right mouse in a vehicle, with speed controlled by pointer distance; left mouse brakes and the side buttons use primary and secondary actions.
 - Add four pre-generated city and town layouts based on citygen, with editable roads, solid building footprints, collision and reversible editor placement.
 - Add a confirmed, undoable whole-map wipe (**0**) that removes all built-in content, with a blank-world playtest and numbered backups of the previous world layer. World layers now save as PEN6; PEN1–PEN5 still load.
 - Allow built-in vegetation and land to be erased in the editor; persist vegetation masks in PEN5 while retaining PEN1–PEN4 compatibility. Individual built-in roads and buildings cannot be erased.

@@ -88,7 +88,7 @@ template<int vehicles,int citizens,int slots=Arms> struct CombatData {
 using Fight=CombatData<fleet,crowd>;
 struct Mouse {
  V at{597,272};
- bool held=false,right=false,zoom=false,block=false;
+ bool held=false,right=false,zoom=false,block=false,drive=false,brake=false;
  double hold=0;
  void cancel(){V a=at;*this={};at=a;}
 };

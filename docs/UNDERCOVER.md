@@ -66,6 +66,6 @@ Try the job again with the door open. The difference is in what the officers can
 ## Other things to try
 
 - **Z** toggles slow motion while aiming or driving. **J** toggles rage for stronger melee and reduced incoming damage. Each partner has one recovering adrenaline bar shared by both abilities.
-- Ride a civilian motorcycle outside Mercer or look for a police model south of Last Frame. Steer with WASD and aim independently with the mouse. Left-click fires. Heavy weapons and throwables require getting off the bike.
+- Ride a civilian motorcycle outside Mercer or look for a police model south of Last Frame. Steer with WASD or hold right mouse to drive toward the pointer. Left mouse brakes; mouse side button 1 fires. Heavy weapons and throwables require getting off the bike.
 - A ripe coconut near a junction palm restores up to ten health with **F**. A clinic can restore full health. There is no hunger clock.
 - Listen near a group on the pavement, then walk away. Nearby English lines pan and fade. Walls muffle them. Dispatch stays centred. **Y** mutes voices while keeping captions and effects. **V** toggles all sound. The speech bank covers selected dialogue. Some prompts are text-only.

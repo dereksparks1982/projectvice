@@ -130,6 +130,37 @@ int tests(bool images){
   Event e{};e.type=type;e.scan=button;e.key=int(at.x);int y=int(at.y);memcpy(e.tail,&y,4);pointerEvent(g,e);
  };
  auto scroll=[&](int y,bool flipped=false){Event e{};e.type=0x403;e.key=y;e.tail[0]=flipped;pointerEvent(g,e);};
+ auto setupMouseCar=[&](){
+  g.init();g.s.count=1;g.me().car=0;g.car().p=g.me().p={3200,960};g.car().a=0;g.car().v=0;g.camera=g.me().p;
+ };
+ auto mouseSpeed=[&](double distance){
+  setupMouseCar();point(0x401,3,center+V{distance,0});
+  for(int i=0;i<120;i++){
+   g.mouse.at=center+g.car().p-g.camera+V{distance,0};
+   g.drive(g.me(),{},step);
+  }
+  return g.car().v;
+ };
+ double slowMouse=mouseSpeed(70),fastMouse=mouseSpeed(300);
+ check(slowMouse>5&&fastMouse>slowMouse+30,"pointer distance controls vehicle speed");
+ point(0x402,3,center);double beforeCoast=g.car().v;g.drive(g.me(),{},.2);
+ check(!g.mouse.drive&&g.car().v<beforeCoast,"releasing right button stops mouse throttle");
+ setupMouseCar();point(0x401,3,center+V{0,220});
+ for(int i=0;i<80;i++)g.drive(g.me(),{},step);
+ check(g.car().a>.05,"vehicle steers toward pointer");
+ action(g,27);check(!g.mouse.drive,"pause cancels mouse driving");
+ setupMouseCar();point(0x401,3,center+V{220,0});
+ for(int i=0;i<30;i++)g.drive(g.me(),{0,1},step);
+ check(g.car().v<0,"keyboard reverse overrides mouse throttle");
+ g.car().v=80;point(0x401,1,center);g.drive(g.me(),{},.2);
+ check(g.mouse.brake&&g.car().v<50,"left mouse brakes despite held throttle");
+ point(0x402,1,center);check(!g.mouse.brake,"releasing left mouse releases brake");
+ g.mouse.at=center+g.car().p-g.camera;
+ g.car().v=60;for(int i=0;i<30;i++)g.drive(g.me(),{},step);
+ check(g.car().v<30,"pointer close to car slows vehicle");
+ worldWiped=true;setupMouseCar();
+ point(0x401,3,center+V{200,0});check(g.mouse.drive,"mouse driving available in blank world");
+ point(0x402,3,center);worldWiped=false;
  sandbox();
  for(int i=1;i<=Arms;i++){scroll(-1);check(g.belt().weapon==i%Arms,"cycle "+to_string(i));}
  scroll(1);check(g.belt().weapon==Baton,"reverse wrap");scroll(1,true);check(g.belt().weapon==Fists,"natural scroll");
@@ -162,11 +193,12 @@ int tests(bool images){
  check(g.s.fight.people[1].wait>0&&g.me().car<0,"F speaks to a pedestrian");
  g.me().p=storePos[0];g.equip(Pistol);action(g,'f');action(g,'1');
  check(g.belt().reserve[Pistol]==72&&g.me().money==225,"buy ammunition");
- sandbox();action(g,'e');g.equip(Bat);point(0x401,1,east());check(g.belt().swing==0,"no melee in car");
- g.equip(SMG);point(0x401,1,east());check(g.belt().shots==1&&g.s.fight.body[0].hp==145,"drive-by clears own vehicle");
+ sandbox();action(g,'e');g.equip(Bat);point(0x401,4,east());check(g.belt().swing==0,"no melee in car");
+ g.equip(SMG);point(0x401,4,east());check(g.belt().shots==1&&g.s.fight.body[0].hp==145,"side button fires drive-by clear of own vehicle");
+ point(0x402,4,east());check(!g.mouse.held,"side button release stops firing");
  sandbox();g.equip(Remote);point(0x401,1,east());run(.6);
  check(g.s.fight.effects[0].kind==Remote&&g.s.fight.effects[0].ttl>0,"charge persists");
- point(0x401,3,east());check(g.s.fight.body[0].hp<145,"remote detonation");
+ action(g,'e');point(0x401,5,east());check(g.me().car>=0&&g.s.fight.body[0].hp<145,"side button triggers vehicle secondary action");
  for(int i=0;i<Arms;i++){
   sandbox();g.equip(i);point(0x401,1,east());point(0x402,1,east());run(1.2);
   check(g.belt().rounds[i]==max(0,gear[i].mag-1),"primary "+string(gear[i].name));

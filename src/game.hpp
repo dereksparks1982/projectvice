@@ -211,32 +211,48 @@ struct Game {
  }
  void drive(Hero&p,Controls c,double dt){
   Car &a=s.cars[p.car];double speed=abs(a.v),oldVelocity=a.v;
+  if(mouse.brake)c.fast=true;
+  double steer=c.x,throttle=c.y;
+  double targetDistance=-1;
+  if(mouse.drive){
+   V target=mouseWorld()-a.p;
+   targetDistance=target.len();
+   if(!c.x&&target.len()>24){
+    double heading=atan2(target.y,target.x)-a.a;
+    double error=atan2(sin(heading),cos(heading));
+    steer=clamp(error*1.8-tires[p.car].yaw*.4,-1.,1.);
+   }
+  }
   double &tank=s.coast.fuel[p.car];V start=a.p;
   bool motorcycle=bike(a.type),heavy=machine(a.type);
   double dirt=groundGrip(s.earth,a.p,wet());if(heavy)dirt=min(1.,dirt+.28);
+  if(targetDistance>=0&&!c.y&&!c.fast){
+   double targetSpeed=model(p.car).top*grip(p.car)*dirt*clamp((targetDistance-24.)/240.,0.,1.);
+   throttle=-clamp((targetSpeed-a.v)/30.,-1.,1.);
+  }
   if(c.fast)a.v*=pow(wet()?.046:.018,dt);
   else if(tank<=0)a.v*=pow(.17,dt);
-  else if(c.y)a.v-=c.y*(a.v*c.y>0?285:motorcycle?196:155)*dt*(heavy?1.:.55+.45*dirt);
+  else if(throttle)a.v-=throttle*(a.v*throttle>0?285:motorcycle?196:155)*dt*(heavy?1.:.55+.45*dirt);
   else a.v*=pow(.47,dt);
   if(s.fight.body[p.car].hp==0){a.v=0;return;}
   a.v=clamp(a.v,-113.*dirt,model(p.car).top*grip(p.car)*dirt);if(abs(a.v)<.35)a.v=0;
   auto &motion=tires[p.car];
   tireStep(motion,a.v/10.,(a.v-oldVelocity)/(10.*max(dt,.001)),
-   c.x*(power==1?1.15:1.),clamp(dirt*grip(p.car),.18,1.),c.fast,dt);
+   steer*(power==1?1.15:1.),clamp(dirt*grip(p.car),.18,1.),c.fast,dt);
   auto &t=s.motors.title[p.car].tyre;
   double pull=motorcycle?0:((t[0].psi-t[1].psi)*2+t[2].psi-t[3].psi)/225.;
   double an=a.a+motion.yaw*dt+dt*pull*clamp(a.v/90.,-1.,1.);
   if(space(a.p,p.car,an,true))a.a=an;
   V q=a.p+dir(a.a)*(a.v*dt)+dir(a.a).left()*(motion.lateral*10*dt);
   // Ease straight starts off the curb into the outbound lane.
-  if(!worldWiped&&a.p.y<11500&&!c.x&&a.v>0&&abs(sin(a.a))<.045){
+  if(!worldWiped&&a.p.y<11500&&!steer&&a.v>0&&abs(sin(a.a))<.045){
    for(int y:rows)if(abs(a.p.y-y)<100&&(a.p.y-y)*cos(a.a)>0){
     double delta=y+copysign(34.,cos(a.a))-a.p.y;
     q.y+=clamp(delta,-a.v*dt*.35,a.v*dt*.35);
    }
   }
   if(space(q,p.car,a.a,true))a.p=q;
-  else if(!c.x&&space(a.p+dir(a.a)*(a.v*dt),p.car,a.a,true))a.p=a.p+dir(a.a)*(a.v*dt);
+  else if(!steer&&space(a.p+dir(a.a)*(a.v*dt),p.car,a.a,true))a.p=a.p+dir(a.a)*(a.v*dt);
   else {bool following=false;
    for(int i=0;i<s.count;i++){
     auto &lead=s.cars[i];
@@ -247,7 +263,7 @@ struct Game {
    if(!following){if(speed>80){note("FENDER BENDER",1);tone=4;}a.v*=-.23;motion={};}}
   double moved=(a.p-start).len();
   if(moved>.4){
-   V side=dir(a.a).left();double slip=clamp(speed/max(80.,double(model(p.car).top))+abs(c.x)*.12,0.,1.);
+   V side=dir(a.a).left();double slip=clamp(speed/max(80.,double(model(p.car).top))+abs(steer)*.12,0.,1.);
    if(heavy)slip*=.45;
    earthTrack(s.earth,a.p+side*12,slip,wet());earthTrack(s.earth,a.p-side*12,slip,wet());
    machineryWork(p.car,moved);
