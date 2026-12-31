@@ -22,16 +22,17 @@ struct MotorPool {unsigned seq=30000;Title title[fleet];Driver driver[2];int inv
 constexpr V homes[]={{1300,1515},{6590,1045}};
 constexpr V lot{1470,1048},yard{5905,870};
 constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008},{12480,16460},{4800,15110},{9860,27000},{1520,29200}};
-enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,LandPaint,WaterPaint,Pine,Rock,ToolsCount};
-constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK"};
+enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,LandPaint,WaterPaint,Pine,Rock,RoadPaint,ToolsCount};
+constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD"};
 enum EditMode {EditPaint,EditSelect,EditLine,EditBox,EditPolygon,EditModes};
 constexpr const char* editModes[]={"PAINT","SELECT","LINE","BOX","POLYGON"};
 constexpr const char* editLayers[]={"GROUND","NATURE","PROPS","SERVICES"};
 struct Prop {int type;V p;int owner=0,price=5;};
 bool terrainProp(int type){return type==LandPaint||type==WaterPaint;}
 void applyTerrain(const vector<Prop> &list){
- terrainEdits.clear();
+ terrainEdits.clear();roadEdits.clear();
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
+ else if(a.type==RoadPaint)roadEdits.insert(terrainKey(a.p));
  ++terrainRevision;
 }
 constexpr const char* operators[]={"COUNTY","GULF STAR","PELICAN","SUN COAST"};
@@ -42,11 +43,11 @@ struct Canvas {
   path=file;ifstream in(file);
   if(!in)return !std::filesystem::exists(file);
   string signature;int count;
-  if(!(in>>signature>>count)||(signature!="PEN1"&&signature!="PEN2"&&signature!="PEN3")||count<0||count>20000)return false;
+  if(!(in>>signature>>count)||(signature!="PEN1"&&signature!="PEN2"&&signature!="PEN3"&&signature!="PEN4")||count<0||count>20000)return false;
   vector<Prop> list(count);
   for(auto &a:list)if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||a.type>=ToolsCount||
    !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature!="PEN1"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>9))||
-   (signature!="PEN3"&&a.type>=LandPaint))return false;
+   ((signature=="PEN1"||signature=="PEN2")&&a.type>=LandPaint)||(signature!="PEN4"&&a.type>=RoadPaint))return false;
   if(in>>signature)return false;
   objects.swap(list);applyTerrain(objects);return true;
  }
@@ -55,7 +56,7 @@ struct Canvas {
   if(target.empty())return false;
   error_code ec;filesystem::create_directories(filesystem::path(target).parent_path(),ec);
   if(ec)return false;
-  ofstream out(target+".tmp");out<<"PEN3 "<<list.size()<<'\n';
+  ofstream out(target+".tmp");out<<"PEN4 "<<list.size()<<'\n';
   for(auto &a:list)out<<a.type<<' '<<a.p.x<<' '<<a.p.y<<' '<<a.owner<<' '<<a.price<<'\n';
   out.close();if(!out)return false;
   filesystem::rename(target+".tmp",target,ec);return !ec;

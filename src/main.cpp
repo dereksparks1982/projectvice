@@ -187,10 +187,7 @@ void pointerEvent(Game&g,const Event& ev){
    }else if(ev.type==0x400&&g.editDragging&&g.editCanvas()){
     V q=g.spot();
     if((q-g.editDragLast).len()>=32){
-     vector<V> cells;
-     for(auto p:g.editStroke(g.editDragLast,q,false)){
-      auto brush=g.brushCells(p);cells.insert(cells.end(),brush.begin(),brush.end());
-     }
+     vector<V> cells=g.expandedStroke(g.editDragLast,q);
      g.editCells(move(cells),g.editDragErase);g.editDragLast=q;
     }
    }else if(ev.type==0x402){g.editDragging=false;g.editDragRecorded=false;}

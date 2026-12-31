@@ -6,7 +6,7 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 
 ## Editor and driving playtest
 
-The F12 builder can paint land and water, use adjustable brushes and polygons, zoom, and show a stylised Key West guide. Shorelines and decorations save together in a PEN3 map export. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
+The F12 builder can paint land, water and drivable roads, use adjustable brushes and polygons, zoom, and show a stylised Key West guide. Shorelines, roads and decorations save together in a PEN4 map export. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
 
 Driving uses tire slip and axle load inspired by the MIT-licensed `spacejack/carphysics2d` project; car spacing uses Box2D's segment-distance code. These are not a complete rigid-body collision simulation. Source versions and licenses are in `vendor/`.
 

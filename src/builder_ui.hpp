@@ -17,7 +17,7 @@ void decor(int type,V p,double t){
  case FuelPoint:box(x-12,y-17,24,34,red);box(x-8,y-12,16,11,cream);b(x+13,y-9,4,22,ink);break;
  case Clinic:box(x-15,y-15,30,30,cream);txt("+",x,y,3,red);break;
  case Helipad:disk(x,y,32,ink);disk(x,y,29,cream);disk(x,y,26,road);txt("H",x,y,4,gold);break;
- case LandPaint:case WaterPaint:break;
+ case LandPaint:case WaterPaint:case RoadPaint:break;
  case Pine:pineCanopy(x,y,23);break;
  case Rock:disk(x,y,13,0x6c7073);disk(x-3,y-4,8,0x98968d);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);
@@ -29,7 +29,7 @@ void decor(int type,V p,double t){
   for(int y=40;y<458;y+=3)for(int x=184;x<744;x+=3){
    V p=g.camera+(V{x+1.5,y+1.5}-center)*(1/scale);
    if(land(p)){
-    U colour=p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
+    U colour=editedRoad(p)?road:p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
     b(x,y,3,3,colour);
    }
   }
@@ -44,7 +44,7 @@ void decor(int type,V p,double t){
    V p=point({double(s.r.x),double(s.r.y)});
    b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
   }
-  for(auto &a:g.draft)if(!terrainProp(a.type)&&g.layerShown(a.type)){
+  for(auto &a:g.draft)if(!terrainProp(a.type)&&a.type!=RoadPaint&&g.layerShown(a.type)){
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
    U c=a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
@@ -117,7 +117,7 @@ void builderPanel(Game &g){
    preview(q,gold);
   }
   else if(g.editAnchorSet){
-   auto cells=g.editStroke(g.editAnchor,q,g.editMode==EditBox);
+   auto cells=g.editMode==EditBox?g.editStroke(g.editAnchor,q,true):g.expandedStroke(g.editAnchor,q);
    for(auto p:cells)preview(p,gold);
   }else preview(q,gold);
   if(g.selected>=0&&g.selected<int(g.draft.size()))preview(g.draft[g.selected].p,cream);
@@ -141,7 +141,7 @@ void builderPanel(Game &g){
   txt(brushes[i],36,y,2,g.brush==i?ink:cream,-1);
   if(i<=Paving)box(10,y-8,17,17,array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[i]);
   else if(i<Crate||i==Pine){disk(18,y,8,0x34795b);disk(16,y-2,3,i==Flower?pink:mint);}
-  else if(i>=LandPaint)box(10,y-8,17,17,i==WaterPaint?blue:i==LandPaint?gold:cream);
+  else if(i>=LandPaint)box(10,y-8,17,17,i==WaterPaint?blue:i==LandPaint?gold:i==RoadPaint?road:cream);
   else txt(array<const char*,8>{"X","=","*","$","T","H","G","+"}[i-Crate],18,y,2,i==g.brush?ink:gold);
  }
  txt("J / WHEEL SCROLL",12,447,1,ice,-1);

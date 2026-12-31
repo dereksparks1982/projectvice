@@ -2122,7 +2122,7 @@ This section separates existing playable systems from planned improvements.
 | Social life | Bowling, deliveries, fares, contacts and off-duty routines | Expanded relationships and nightlife |
 | Sound | Local speech bank, captions and dispatch | More voices and broadcasts |
 | Vehicles | Existing vehicle fleet, garages and ownership | Larger persistent fleet and mechanical simulation |
-| Editing | F12 workspace and map export | Full geography and population authoring |
+| Editing | F12 workspace, terrain and road painting, map import/export and playtest | Traffic links, building, geography and population authoring |
 | Aviation | Three aircraft and eight helipads | Continuous flight and air traffic |
 | Platform | Native C++20 and SDL2 on Linux x86-64 | Profiles, controls and broader hardware testing |
 
@@ -2192,7 +2192,7 @@ Tasks:
 
 - Continue extracting geography from hard-coded C++.
 - Add reusable buildings.
-- Add road authoring.
+- Extend road authoring beyond drivable painted roads and bridges to include traffic links.
 - Add traffic links.
 - Support district creation.
 - Improve map importing and tracing.
@@ -2757,7 +2757,7 @@ Give the player control immediately. Keep the direct overhead camera and origina
 | Social life | Five-stop off-duty routines, lookout invitations, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | Optional adult dates and hookups, casino visits, sex workers, nightlife, expanded games and a campaign; no relationship meter or upkeep |
 | Sound | Local English speech bank, captions, nearby conversations, stereo attenuation and dispatch | More voices, conditional dialogue, CB, scanner and original broadcasts |
 | Garage | Free apartment panel and eight spaces each, 15 road models, tyre leaks, legal sales, registration, key press, tow-yard front | Larger streamed fleet, auction houses, detailed garages and impound |
-| Editing and flight | F12 workspace, terrain and decoration brushes, polygon, zoom, four hideable layers, undo/redo, `.pvmap` import/export, reversible playtesting, three aircraft and eight pads | Road and building authoring, tracing image import, traffic links, vehicle and population spawners, continuous flight and air traffic |
+| Editing and flight | F12 workspace, terrain, road and decoration brushes, polygon, zoom, four hideable layers, undo/redo, `.pvmap` import/export, reversible playtesting, three aircraft and eight pads | Building authoring, tracing image import, traffic links, vehicle and population spawners, continuous flight and air traffic |
 | Platform | Native C++20 and SDL2 on Linux x86-64. Fresh Sunshine State save and editor layer. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
 
 The [field guide](docs/UNDERCOVER.md) describes actual controls. The sections below are work in order of priority. They are proposals without release dates.
@@ -2792,7 +2792,7 @@ The first marker-free ambient opportunity is live: a Manta carrier moves with or
 
 ### 0.0.11 • Builder's Yard
 
-The F12 workspace now combines catalogue, live world and edit tools. Paint, select, line and box strokes have undo history; layers can be hidden and locked; functional objects retain editable properties; drafts can be saved, discarded or playtested reversibly. Road and building authorisation remains the next editor priority.
+The F12 workspace combines terrain, road and decoration tools with undo, locked layers and reversible playtesting. Painted roads support driving and police routing but do not yet create civilian traffic links. Building authoring and traffic links remain editor priorities.
 
 ## Next build sequence
 

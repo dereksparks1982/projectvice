@@ -29,7 +29,7 @@ The left catalogue contains terrain, surfaces, plants, props and services. The c
 
 A drag, line, box or polygon is one undo operation. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. The complete layer is limited to 20,000 objects.
 
-Choose **LAND** or **WATER** to change the playable shoreline. Terrain, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Water that would cover a road, building or placed object asks for **Y** to confirm or **N** to cancel; it does not move or delete the object. Roads and buildings remain fixed, so check the result in playtest. **K** displays the game's approximate, stylised outline, not a surveyed or imported real-world tracing.
+Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a drivable road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Use the same brush with right-click to erase its layer. Water that would cover a road, building or placed object, or a road under a building or prop, asks for **Y** to confirm or **N** to cancel; the edit does not move or delete the object. **K** displays the game's approximate, stylised outline, not a surveyed or imported real-world tracing.
 
 ## Selection and properties
 
@@ -61,7 +61,7 @@ The working layer is stored beside the game save as `sunshine13.world`. It persi
 ~/Documents/ProjectVice/Peninsula-City.pvmap
 ```
 
-The `.pvmap` file is plain text in the validated PEN3 format. It records terrain overrides as well as placed objects, world positions, operators and prices. PEN1 and PEN2 layers still load. You can attach the exported file to a conversation; export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
+The `.pvmap` file is plain text in the validated PEN4 format. It records terrain and road overrides as well as placed objects, world positions, operators and prices. PEN1, PEN2 and PEN3 layers still load. You can attach the exported file to a conversation; export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
 
 To share the whole local project, run `sh tools/export-project.sh` from the project directory. It creates `~/Documents/ProjectVice/ProjectVice-local.tgz`; give a different output path as an argument to keep multiple exports. It includes tracked files and non-ignored untracked files, including uncommitted changes. Review untracked files first with `git ls-files --others --exclude-standard`: they may be included. Ignored game saves, editor drafts and Git history are excluded; export the map separately with **E**. Existing archives are not overwritten.
 
@@ -75,4 +75,4 @@ To share the whole local project, run `sh tools/export-project.sh` from the proj
 6. Press **F12** to return. Use **U** to revise or **S** to keep the pass.
 7. Press **E** after a substantial session to make a shareable copy in Documents.
 
-Shoreline overrides affect walking, driving, boats and the map. Generated roads, building footprints, traffic lanes and spawns still come from county data and code; water does not automatically relocate them.
+Shoreline overrides affect walking, driving, boats and the map. Painted roads are driveable hard surfaces and police can route along connected roads; use a brush at least 160 units wide for the 64-unit navigation grid and check connections in playtest. Roads over water are bridges that boats can travel under. Painted roads do not yet create new civilian traffic routes. Existing generated roads, building footprints and spawns still come from county data and code; water does not automatically relocate them.

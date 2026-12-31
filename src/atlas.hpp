@@ -77,6 +77,10 @@ void atlasRoads(Atlas m,bool detail=true){
   int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
   patch(x,y,32,32,solid?0x78b787:0x10536a);
  }
+ for(auto key:roadEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  patch(x,y,32,32,cream);
+ }
 }
 void mapScreen(Game &g){
  auto &s=g.s;Atlas m(g);

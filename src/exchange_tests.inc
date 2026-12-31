@@ -105,6 +105,12 @@
  check(land(terrainPoint)&&g.draft.size()==6,"decoration preserves terrain underneath");
  g.brush=Grass;g.paint(false);
  check(g.draft.size()==7&&g.propAt(terrainPoint)>=0,"ground paint preserves nature at the same location");
+ g.brush=RoadPaint;g.paint(false);
+ check(!editedRoad(terrainPoint)&&!g.pendingWater.empty(),"road warns before covering decoration");
+ g.editKey('n');check(!editedRoad(terrainPoint),"road warning can be cancelled");
+ g.brush=LandPaint;g.paint(true);
+ check(land(terrainPoint)&&!g.pendingWater.empty(),"erasing land warns before stranding decoration");
+ g.editKey('n');
  g.editKey('s');Canvas terrainFile;
  check(terrainFile.read(world.path)&&terrainFile.objects.size()==7&&land(terrainPoint),"terrain and decoration survive save and load");
  string importPath=file+".import";
@@ -113,6 +119,11 @@
  g.editKey('u');check(land(terrainPoint)&&g.draft.size()==7,"import can be undone");
  {ofstream invalid(importPath);invalid<<"PEN3 1\n999 0 0 0 5\n";}
  check(!g.importDraft(importPath)&&land(terrainPoint)&&g.draft.size()==7,"invalid import preserves draft");
+ {ofstream legacy(importPath);legacy<<"PEN3 1\n"<<LandPaint<<" 4016 27024 0 5\n";}
+ check(g.importDraft(importPath)&&land({4016,27024}),"PEN3 shoreline maps remain compatible");
+ g.editKey('u');check(land(terrainPoint)&&g.draft.size()==7,"undo restores draft after legacy import");
+ {ofstream invalid(importPath);invalid<<"PEN3 1\n"<<RoadPaint<<" 4016 27024 0 5\n";}
+ check(!g.importDraft(importPath)&&land(terrainPoint),"older map format rejects newer road type");
  fs::remove(importPath);
  g.brush=WaterPaint;g.paint(false);
  check(land(terrainPoint)&&!g.pendingWater.empty(),"water warns before flooding decoration");
@@ -139,6 +150,24 @@
  check(land({4000,27000})&&land({4096,27000})&&g.history.size()==1,"mouse drag paints continuous undoable terrain");
  g.editKey('u');check(!land({4000,27000})&&!land({4096,27000}),"mouse drag undo restores original shoreline");
  g.editKey(27);world={};applyTerrain({});
+
+ g.init();world.path=file+".road";g.startEdit();g.brush=RoadPaint;g.brushRadius=2;
+ vector<V> roadCells=g.expandedStroke({4016,27056},{4144,27056});
+ V bridgePoint{4064,27040};
+ check(!land(bridgePoint)&&navigable(bridgePoint),"road test begins as open water");
+ g.editCells(roadCells);
+ int node=int(bridgePoint.x/Streets::stride)+int(bridgePoint.y/Streets::stride)*Streets::nx;
+ check(land(bridgePoint,16)&&openAt(bridgePoint,16)&&baseSurface(bridgePoint)==SurfaceHard&&
+  grid().pass[node]==2&&navigable(bridgePoint),"authored bridge supports vehicles and police paths without blocking boats");
+ g.s.count=1;g.me().car=0;g.s.cars[0].p=bridgePoint;g.s.cars[0].a=0;g.s.cars[0].v=0;g.me().p=bridgePoint;
+ for(int n=0;n<30;n++)g.drive(g.me(),{0,-1,false},step);
+ check(g.s.cars[0].p.x>bridgePoint.x+5,"car can drive on an authored bridge");
+ g.editKey('s');Canvas roadsFile;
+ check(roadsFile.read(world.path)&&editedRoad(bridgePoint),"authored road persists in map file");
+ g.editCells({{4080,27056}},true);
+ check(!editedRoad(bridgePoint),"road eraser removes authored road");
+ g.editKey('u');check(editedRoad(bridgePoint),"road eraser is undoable");
+ g.editKey(27);fs::remove(world.path);world={};applyTerrain({});
 
  g.init();g.s.count=2;g.me().car=0;g.s.cars[0].p={3840,10148};g.s.cars[0].a=0;
  g.s.cars[1].p={3890,10148};g.s.cars[1].a=0;g.s.cars[1].traffic=0;

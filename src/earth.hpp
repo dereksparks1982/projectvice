@@ -45,6 +45,7 @@ inline const EarthCell* earthCell(const EarthState &e,V p){
  return nullptr;
 }
 inline int baseSurface(V p){
+ if(editedRoad(p))return SurfaceHard;
  if(p.y>=shoreY){
   auto t=terrain(p);
   if(t.street)return t.street>24?SurfaceHard:SurfaceGravel;

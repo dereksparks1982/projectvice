@@ -10,12 +10,16 @@ vector<Building> sites;
 #include <unordered_set>
 constexpr int TerrainCell=32;
 unordered_map<int,bool> terrainEdits;
+unordered_set<int> roadEdits;
 unsigned terrainRevision=0;
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
  auto i=terrainEdits.find(terrainKey(p));
  return i==terrainEdits.end()?-1:int(i->second);
+}
+bool editedRoad(V p){
+ return p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&roadEdits.count(terrainKey(p));
 }
 #include "south.hpp"
 #include "coast.hpp"
@@ -100,7 +104,12 @@ bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 bool land(V p,int k=0){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
-  if(terrainOverride(p+d)==0)return false;
+  if(terrainOverride(p+d)==0&&!editedRoad(p+d))return false;
+ if(editedRoad(p)){
+  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+   if(!land(p+d))return false;
+  return true;
+ }
  int edited=terrainOverride(p);
  if(edited>=0){
   if(!edited)return false;
@@ -274,6 +283,10 @@ void scenery(V cam,double t,double night){
  for(auto [key,solid]:terrainEdits){
   int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
   if(visible({x+16.,y+16.},32))b(x,y,32,32,solid?0xc0b47c:0x158aa6);
+ }
+ for(auto key:roadEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  if(visible({x+16.,y+16.},32))b(x,y,32,32,road);
  }
  for(auto &s:sites)building(s,night);
  shoreline(cam);

@@ -24,6 +24,7 @@ unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
 bool editDragging=false,editDragRecorded=false,editDragErase=false;
 bool importConfirm=false;
+bool pendingErase=false;
 V editDragLast;
 string filter;
 V editAnchor;
@@ -33,7 +34,7 @@ vector<int> palette(){
  for(int i=0;i<ToolsCount;i++)if(string(brushes[i]).find(filter)!=string::npos)list.push_back(i);
  return list;
 }
-int propLayer(int type){return terrainProp(type)?0:type==Pine?1:type==Rock?2:type<=Paving?0:type<=Flower?1:type<=Lamp?2:3;}
+int propLayer(int type){return terrainProp(type)||type==RoadPaint?0:type==Pine?1:type==Rock?2:type<=Paving?0:type<=Flower?1:type<=Lamp?2:3;}
 bool layerShown(int type){return editVisible&(1u<<propLayer(type));}
 bool editCanvas(){return mouse.at.x>=184&&mouse.at.x<744&&mouse.at.y>=40&&mouse.at.y<458;}
 const Prop* service(int kind){
@@ -77,7 +78,7 @@ V spot(){
 }
 int propAt(V q,bool sameLayer=false){
  for(int i=int(draft.size())-1;i>=0;i--)
-  if(layerShown(draft[i].type)&&(!sameLayer||(terrainProp(draft[i].type)==terrainProp(brush)&&propLayer(draft[i].type)==propLayer(brush)))&&samePlace(draft[i].p,q,3))return i;
+  if(layerShown(draft[i].type)&&(!sameLayer||(terrainProp(draft[i].type)==terrainProp(brush)&&(draft[i].type==RoadPaint)==(brush==RoadPaint)&&propLayer(draft[i].type)==propLayer(brush)))&&samePlace(draft[i].p,q,3))return i;
  return -1;
 }
 bool editOne(V q,bool erase){
@@ -103,11 +104,27 @@ bool waterHazard(const vector<V> &cells){
  }
  return false;
 }
+bool roadHazard(const vector<V> &cells){
+ for(auto q:cells){
+  for(auto &s:sites)if(s.r.covers(q,32))return true;
+  for(auto &a:draft)if(a.type>Paving&&!terrainProp(a.type)&&a.type!=RoadPaint&&samePlace(a.p,q,32))return true;
+ }
+ return false;
+}
 void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
  if(cells.empty())return;
- if(!erase&&brush==WaterPaint&&!confirmed&&waterHazard(cells)){
+ unordered_set<int> visited;
+ vector<V> unique;unique.reserve(cells.size());
+ for(auto q:cells)if(q.x>=0&&q.x<MX&&q.y>=0&&q.y<MY&&visited.insert(terrainKey(q)).second)unique.push_back(q);
+ cells.swap(unique);
+ if(cells.empty())return;
+ bool hazardous=!erase?((brush==WaterPaint&&waterHazard(cells))||(brush==RoadPaint&&roadHazard(cells))):
+  (brush==LandPaint&&waterHazard(cells));
+ if(!confirmed&&hazardous){
   pendingWater=move(cells);editDragging=false;
-  editStatus="WATER UNDER ROAD/OBJECT: Y YES N NO";return;
+  pendingErase=erase;
+  editStatus=erase?"ERASE LAND UNDER OBJECT: Y YES N NO":
+   brush==WaterPaint?"WATER UNDER ROAD/OBJECT: Y YES N NO":"ROAD UNDER OBJECT: Y YES N NO";return;
  }
  if(!erase){
   unordered_set<int> added;
@@ -141,6 +158,17 @@ vector<V> editStroke(V a,V z,bool boxFill){
   for(;;){out.push_back({x*32.+16,y*32.+16});if(x==bx&&y==by)break;int e=2*error;if(e>=dy){error+=dy;x+=sx;}if(e<=dx){error+=dx;y+=sy;}}
  }
  return out;
+}
+vector<V> expandedStroke(V a,V z){
+ auto line=editStroke(a,z,false);
+ if(!brushRadius)return line;
+ vector<V> result;
+ for(auto p:line){
+  auto area=brushCells(p);
+  if(result.size()+area.size()>250000){editStatus="STROKE TOO LARGE";return {};}
+  result.insert(result.end(),area.begin(),area.end());
+ }
+ return result;
 }
  vector<V> polygonCells(){
   vector<V> result;
@@ -204,7 +232,7 @@ void paint(bool erase){
  }
  if(editMode==EditLine||editMode==EditBox){
   if(!editAnchorSet){editAnchor=q;editAnchorSet=true;editStatus="CHOOSE END";return;}
-  editCells(editStroke(editAnchor,q,editMode==EditBox));editAnchorSet=false;return;
+  editCells(editMode==EditBox?editStroke(editAnchor,q,true):expandedStroke(editAnchor,q));editAnchorSet=false;return;
  }
  editCells(brushCells(q));
 }
@@ -215,8 +243,8 @@ void editKey(int key){
   return;
  }
  if(!pendingWater.empty()){
-  if(key=='y'){auto cells=move(pendingWater);pendingWater.clear();editCells(move(cells),false,true);}
-  else if(key=='n'||key==27){pendingWater.clear();editStatus="WATER CANCELLED";}
+  if(key=='y'){auto cells=move(pendingWater);pendingWater.clear();editCells(move(cells),pendingErase,true);}
+  else if(key=='n'||key==27){pendingWater.clear();editStatus="EDIT CANCELLED";}
   return;
  }
  if(typing){
@@ -231,7 +259,7 @@ void editKey(int key){
  if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,5);editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
  if(key=='k'){camera=keyWestCenter;editZoom=3;outlineGuide=true;editStatus="KEY WEST OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
- if(key=='j'){paletteTop=paletteTop?0:3;return;}
+ if(key=='j'){paletteTop=paletteTop?0:max(0,int(palette().size())-16);return;}
  if(key>='1'&&key<='5'){editMode=key-'1';editAnchorSet=false;editPolygon.clear();editStatus=editModes[editMode];return;}
  if(key==13&&editMode==EditPolygon&&!editPolygon.empty()){
   auto cells=polygonCells();if(!cells.empty()){editCells(move(cells));editPolygon.clear();}return;
@@ -258,7 +286,16 @@ void editKey(int key){
  if(key=='l'){editLayer=(editLayer+1)%4;editStatus=editLayers[editLayer];return;}
  if(key=='h'){editVisible^=1u<<editLayer;editStatus=(editVisible&(1u<<editLayer))?"LAYER SHOWN":"LAYER HIDDEN";return;}
  if(key=='a'){editVisible=15;editStatus="ALL LAYERS SHOWN";return;}
- if(key=='x'&&selected>=0&&selected<int(draft.size())){editCheckpoint();draft.erase(draft.begin()+selected);applyTerrain(draft);selected=-1;editStatus="UNSAVED";return;}
+ if(key=='x'&&selected>=0&&selected<int(draft.size())){
+  if(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint){
+   brush=draft[selected].type;editCells({draft[selected].p},true);return;
+  }
+  editCheckpoint();draft.erase(draft.begin()+selected);applyTerrain(draft);selected=-1;editStatus="UNSAVED";return;
+ }
+ if(selected>=0&&selected<int(draft.size())&&(terrainProp(draft[selected].type)||draft[selected].type==RoadPaint)&&
+    (key=='d'||key==1073741904||key==1073741903||key==1073741906||key==1073741905)){
+  editStatus="PAINT OR ERASE TERRAIN/ROADS";return;
+ }
  if(key=='d'&&selected>=0&&selected<int(draft.size())){
   Prop copy=draft[selected];V q=spot();if(samePlace(copy.p,q,2))q.x+=32;
   if(q.x>=0&&q.x<MX&&q.y>=0&&q.y<MY&&draft.size()<20000){editCheckpoint();copy.p=q;draft.push_back(copy);applyTerrain(draft);selected=int(draft.size())-1;editStatus="DUPLICATED";}return;

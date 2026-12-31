@@ -1,5 +1,6 @@
 # Editor and driving playtest
 
+- Add editable, driveable roads and bridges with police pathfinding and map persistence; civilian traffic route authoring remains planned.
 - Add shoreline land/water brushes, polygon fill, zoom, Key West guide, stroke undo and collision warnings. Save and export terrain alongside decoration using PEN3 while retaining older map support.
 - Use Box2D segment distance for vehicle overlap and a tire slip and axle-load model adapted from carphysics2d. Permit movement out of overlap without allowing deeper penetration.
 - Add map import and a local source and executable export script.

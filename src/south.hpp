@@ -35,6 +35,7 @@ Tile terrain(V p){
  Tile t=south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
  int edited=terrainOverride(p);
  if(edited>=0){t.soil=edited?Key:Sea;if(!edited)t.street=0;}
+ if(editedRoad(p))t.street=100;
  return t;
 }
 bool southern(V p,int inset,bool includeRoad){
