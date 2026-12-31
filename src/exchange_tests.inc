@@ -203,6 +203,13 @@
  for(int n=0;n<60;n++){tireStep(dry,15,0,1,1,false,step);tireStep(slippery,15,0,1,.3,false,step);}
  check(isfinite(dry.yaw)&&isfinite(dry.lateral)&&abs(dry.yaw-slippery.yaw)>.01,
   "tire dynamics respond to surface grip without instability");
+ TireMotion corner{},handbrake{};
+ for(int n=0;n<120;n++){
+  tireStep(corner,15,0,.5,1,false,step);
+  tireStep(handbrake,15,0,1,1,true,step);
+ }
+ check(abs(corner.lateral)<2&&abs(corner.yaw)<.5,"ordinary fast corner keeps rear stable");
+ check(abs(handbrake.lateral)>abs(corner.lateral)+1.5,"handbrake retains deliberate slide response");
  check(inKeyWest({5800,30900})&&!inKeyWest({3520,32700})&&region({5800,30900})=="KEY WEST",
   "Key West has an elongated outline and correct region");
  fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);

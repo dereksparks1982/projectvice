@@ -1,5 +1,6 @@
 # Editor and driving playtest
 
+- Reduce high-speed steering bite and bias tire grip toward the rear for more predictable cornering; handbrake still loosens rear grip.
 - Add a translucent, user-supplied BMP reference for tracing terrain without changing the playable world.
 - Add editable, driveable roads and bridges with police pathfinding and map persistence; civilian traffic route authoring remains planned.
 - Add shoreline land/water brushes, polygon fill, zoom, Key West guide, stroke undo and collision warnings. Save and export terrain alongside decoration using PEN3 while retaining older map support.
