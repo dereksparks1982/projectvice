@@ -64,7 +64,7 @@ void policeHud(Game &g){
   b(242,133,476,81,ink);b(242,133,5,81,gold);
   txt(string(d.stars?"STOP":"TRAFFIC")+"   /   "+traits[g.s.county.unit[d.contact].trait],480,151,2,gold);
   txt(string("1 COOPERATE   ")+(d.talked?"":"2 TALK   ")+"3 BRIBE $50",480,176);
-  txt(g.s.active?"5 INSULT":"4 BADGE   5 INSULT",480,198,2,ice);
+  txt("5 INSULT",480,198,2,ice);
  }
  auto &line=g.speech;
  if(line.left>0&&!g.view&&g.belt().dead<=0&&(line.radio||samePlace(g.me().p,line.from,365))){

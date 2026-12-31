@@ -78,19 +78,21 @@ void journeyHud(Game &g){
   txt(to_string(n),224,112,2,n>15?gold:red,1);
  }
  auto goal=g.goal();int dest=g.destination();
+ bool tale=g.taleGoal().x&&!g.trip().pin.x&&!g.trip().race;
  if(goal.x){
   bool tow=s.tow==2&&s.rider==s.active;
   string name=g.trip().race?string(g.trip().raceType?"DERBY ":"RUN ")+to_string(int(ceil(g.trip().deadline-s.time)))+"S":
-    g.trip().pin.x?"WAYPOINT":dest>=0?(tow?"TOW TRUCK":places[dest]):storyName[s.coast.stage-1];
+    g.trip().pin.x?"WAYPOINT":tale?g.taleName():dest>=0?(tow?"TOW TRUCK":places[dest]):storyName[s.coast.stage-1];
   V v=goal-p.p;
   string nav=string(v.y>60?"S":v.y< -60?"N":"")+(v.x>60?"E":v.x< -60?"W":"");
   string msg=name+"  "+nav+" "+to_string(int(v.len()/5))+"M";
   meter(msg,480-width(msg)/2-10,19,width(msg)+20,gold);
-  if(!g.mouse.zoom&&(g.trip().pin.x||(!tow&&dest>=0))&&visible(goal-g.camera+center,0))
+  if(!g.mouse.zoom&&!tale&&(g.trip().pin.x||(!tow&&dest>=0))&&visible(goal-g.camera+center,0))
    label(g.trip().pin.x?"PIN":"DROP",goal-g.camera+center,gold);
  }
+ if(auto task=g.taleObjective();!task.empty())meter(task,480-width(task)/2-10,54,width(task)+20,cream);
  if(g.trip().rob>=0){
-  b(362,73,236,14,ink);b(365,76,int(230*(1-g.trip().hold/3)),8,pink);
+  b(362,90,236,14,ink);b(365,93,int(230*(1-g.trip().hold/3)),8,pink);
  }
  if(g.ttl<=0&&(s.coast.bulletin>s.time||g.wet())){
   const char* lines[]={"","WPEN   /   GAS STATION ALARM","WPEN   /   FREIGHT CASE CLOSED",
@@ -99,7 +101,7 @@ void journeyHud(Game &g){
   string msg=lines[s.coast.bulletin>s.time?s.coast.news:4];
   meter(msg,470-width(msg)/2,395,width(msg)+20,ice);
  }
- if((p.car>=0||g.afloat())&&!g.view&&!g.mouse.zoom){
+ if((p.car>=0||g.afloat()||g.taleLive())&&!g.view&&!g.mouse.zoom){
   b(18,334,142,142,ink);b(22,338,134,134,0x155c76);
   auto dot=[&](V q,U color,int r){
    V v=(q-p.p)*.055;v=v*(63/max(63.,max(abs(v.x),abs(v.y))));
@@ -110,6 +112,13 @@ void journeyHud(Game &g){
    if(!land(q))continue;
    bool street=q.y>=11500?terrain(q).street>0:!inland(q)||abs(fmod(q.x,640)-320)<79||abs(fmod(q.y,640)-320)<79;
    b(89+2*i,405+2*j,2,2,street?road:0x679779);
+  }
+ for(size_t i=1;i<g.route.size();i++){
+   V a=g.route[i-1],d=g.route[i]-a;
+   for(double n=0;n<d.len();n+=24){
+    V v=(a+d*(n/d.len())-p.p)*.055;
+    if(abs(v.x)<63&&abs(v.y)<63)b(88+v.x,404+v.y,3,3,pink);
+   }
   }
   for(auto q:fuelStops)if(samePlace(q,p.p,1110))dot(q,gold,4);
   for(auto &a:stations)if(samePlace(a.pump(),p.p,1110))dot(a.pump(),gold,4);

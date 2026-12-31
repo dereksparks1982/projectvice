@@ -126,7 +126,8 @@ void robberyTick(double dt){
  }
  trip().hold-=dt;
  if(trip().hold>0)return;
- int take=65+roll(146);me().money+=take;
+ int take=65+roll(146);if(perk(Mid))take=take*3/2;me().money+=take;
+ s.tale.loot+=take;if(i==TaleStation&&s.tale.step)s.tale.facts|=StationTaken;credit(Mid,2);
  s.coast.opens[i]=s.time+180;cancelHold();news(1);
  note("REGISTER   +"+money(take)+"   /   LOSE THE PATROL");tone=3;
 }
@@ -217,6 +218,7 @@ void journeyTick(double dt){
 V goal(){
  if(trip().race)return (trip().raceType?ruralRacePath:racePath)[trip().race];
  if(trip().pin.x)return trip().pin;
+ if(V t=taleGoal();t.x)return t;
  if(destination()>=0)return s.tow==2&&s.rider==s.active?towPos():targets[destination()];
  if(s.coast.stage)return cargo[s.coast.stage-1];
  return {};

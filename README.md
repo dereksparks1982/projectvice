@@ -79,13 +79,18 @@ See [Spare Keys](docs/SPARE-KEYS.md) for the garage rules, three aircraft, press
 
 ### Plain Clothes
 
-It's 1976. Ray sells used cars. At least, that's what he tells people. On a new game he starts outside Last Frame with a blue Marlin, his service pistol and a police baton. **Tab** switches to Kit, who has her own money, car, revolver and bat.
+It's 1976. Ray just got out of prison. A new game opens outside a department store where a guard has hold of Kit, a shoplifter. Talk him down or make him let go (**F**, or your weapon), then drive with her to Lucero Gas for your first job together. A passing cop turns it into a shootout: grab any car (or the empty cruiser), follow the pink GPS route to the Everglades, ditch it and lie low.
+
+* Kit follows and shoots. **I** toggles her fire. In a car, **Tab** swaps seats so she drives and Ray shoots, or back.
+* Play passive, street or psycho. Nothing is penalised; each path earns perks, and mixing them earns a bonus.
+* Cops and clerks can die. Phone **9** opens *The Pen Daily*, which reports what you did.
+* Drag the full map with the left mouse; click drops a pin with a road route.
 
 **Walk over money to collect it. Press F to take the named weapon.** Taking cash leaves the weapon where it fell. Cars, bikes and boats collect neither.
 
 For a first outing, walk one block west of Last Frame to **Mercer Jewels**, marked **J**. Enter from the south. The left case triggers a silent alarm. Try the back-room door, watch the search and decide who gets the bag. The [field guide](docs/UNDERCOVER.md) covers the police, hiding, the car boot, health and the two buyers.
 
-**Esc, N, Enter** starts Undercover. **Esc, N, S** starts Sandbox with all equipment. The game uses one save slot and saves on exit. Back up a run you want to keep before starting another.
+**Esc, N, Enter** starts the story (existing saves keep playing where they were). **Esc, N, S** starts Sandbox with all equipment. The game uses one save slot and saves on exit. Back up a run you want to keep before starting another.
 
 ### The Road South
 
@@ -157,8 +162,11 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | X / 1–5 | Surrender at one or two stars / face-to-face stop options when shown |
 | Z / J | Toggle focus for driving or shooting / toggle rage |
 | G | Original shortcut for encounters, bowling or phone |
-| Tab | Switch protagonists |
+| Tab | Switch protagonists; in a car with Kit, swap seats |
+| I | Kit holds or opens fire |
 | P, then 1–5 | Delivery, Jo, map, other character, missing freight |
+| P, then 9 | The Pen Daily newspaper and your reputation |
+| Left drag / click on the full map | Move the map / drop a GPS pin |
 | P, then 6 / 7 / 8 | Recover personal car / deposit / withdraw up to $100 |
 | H / B / T | Nearest gas or emergency reserve / repair at a pump for $35 / County Run |
 | M / Esc | Map / pause, close panel or resume |
@@ -168,7 +176,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | F5 / F9 | Save / reload the single slot |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |
-| Esc, N, Enter or S | Start a fresh Undercover or Sandbox game. The next save replaces the slot. |
+| Esc, N, Enter or S | Start a fresh story or Sandbox game. The next save replaces the slot. |
 | Esc, Q | Save and quit. Closing the window also saves. |
 
 ### Saving

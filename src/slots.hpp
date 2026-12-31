@@ -38,5 +38,8 @@ bool validCounty(const State &s){
   int w=s.fight.heroes[id].weapon;
   if(w<0||w>=Arms||!(k.carried&bit(w)))return false;
  }
+ auto &tale=s.tale;
+ if(tale.step<TaleOff||tale.step>TaleDone||tale.car< -1||tale.car>=s.count)return false;
+ for(int n:tale.style)if(n<0||n>999)return false;
  return true;
 }

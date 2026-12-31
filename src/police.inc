@@ -22,7 +22,7 @@ void report(int id,int level,V scene,int witness=-1,int described=-2){
  auto &d=s.county.file[id];auto &h=s.h[id];
  if(d.busted>0||s.fight.heroes[id].dead>0)return;
  if(!d.stars){
-  d.delay=witness<0?delayAt(scene):0;d.talked=false;d.cuffs=0;
+  d.delay=witness<0?delayAt(scene)+(perk(Passive)?8:0):0;d.talked=false;d.cuffs=0;
  }
  if(witness>=0){
   d.delay=0;d.visible=true;d.met=true;
@@ -128,23 +128,20 @@ void answerCop(int key){
  int trait=u.trait;
  if(key=='1'){
   if(!d.stars){dismissStop(GoHome,"WARNING   /   MOVE ALONG");return;}
-  giveUp();return;
+  giveUp();if(d.yielded)credit(Passive,1);return;
  }
  if(key=='2'&&!d.talked){
   constexpr int odds[]={85,36,25,10,18,65};d.talked=true;
-  if(int(roll(100))<odds[trait])dismissStop(GoHome,"HE LET IT SLIDE");
+  if(int(roll(100))<odds[trait]+(perk(Passive)?25:0)){dismissStop(GoHome,"HE LET IT SLIDE");credit(Passive,1);}
   else note("OFFICER   /   I WAS BORN AT NIGHT. NOT LAST NIGHT.");
  }else if(key=='3'){
   if(me().money<50){note("NEED $50");return;}
   if(trait==2||(trait==5&&roll(3)==0)){
-   me().money-=50;dismissStop(Dirt,"GREASED PALM   /   -$50");
+   me().money-=50;dismissStop(Dirt,"GREASED PALM   /   -$50");credit(Passive,1);
   }else{
    say(Honest,u.pos(),3);report(s.active,2,me().p,d.contact);d.contact=-1;
    note("BRIBE REFUSED   /   TWO STARS");
   }
- }else if(key=='4'&&s.active==0){
-  for(auto &n:s.fight.people)if(n.hp>0&&sight(n.p,me().p,210)){bag().exposure=min(100,bag().exposure+15);break;}
-  dismissStop(Badge,"BADGE SHOWN   /   EXPOSURE "+to_string(bag().exposure));
  }else if(key=='5'){
   report(s.active,d.stars+1,me().p,d.contact);d.talked=false;
   if(d.stars>1)d.contact=-1;
@@ -155,7 +152,9 @@ void hitUnit(int i,int damage,int id){
  auto &u=s.county.unit[i];if(u.absent>0||damage<=0)return;
  auto &d=s.county.file[id];
  int before=d.stars;
+ int health=u.hp;
  u.hp=max(0,u.hp-damage);
+ if(id==s.active)officerHarmed(health,u.hp);
  if(sight(u.pos(),s.h[id].p,480)){
   report(id,max(3,before+int(!u.hp||d.grace<=0)),s.h[id].p,i);
   if(before<3)air(id,Hot);

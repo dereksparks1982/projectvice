@@ -208,5 +208,6 @@ int tests(bool images){
  #include "exchange_tests.inc"
  #include "next_tests.inc"
  #include "street_tests.inc"
+ #include "tale_tests.inc"
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

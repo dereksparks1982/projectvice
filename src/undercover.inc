@@ -40,8 +40,8 @@ void ambient(double dt){
  s.fight.people[a].wait=s.fight.people[b].wait=banter+3;
 }
 void intro(){
- note(s.county.arcade?"SANDBOX   /   ALL ARMS":"UNDERCOVER   /   RAY   /   PISTOL AND BATON",4);
- if(!s.county.arcade)air(0,Handler);
+ if(!s.county.arcade&&!worldWiped){startStory();return;}
+ note("SANDBOX   /   ALL ARMS",4);
 }
 void openCounty(){
  auto &c=s.county;
@@ -71,7 +71,7 @@ void cabinet(int kind){
  if(kind==1&&!atBoot()){note("STAND BEHIND YOUR OWN CAR");return;}
  mouse.cancel();rack=kind;view=6;hover=belt().weapon;category=gear[hover].group;
 }
-int priceOf(int id){return 35+int(gear[id].group)*28+(id%4)*5;}
+int priceOf(int id){return discounted(35+int(gear[id].group)*28+(id%4)*5);}
 string slotLabel(int id){
  if(!owned(id))return rack==2?money(priceOf(id)):"LOCKED";
  if(rack)return carrying(id)?"CARRY":"BOOT";

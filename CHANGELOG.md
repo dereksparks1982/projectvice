@@ -1,3 +1,12 @@
+# Plain Clothes opening
+
+- New story start: Ray, just out of prison, helps Kit escape a store guard; their first gas-station job turns into a shootout and a run to the Everglades.
+- Kit follows, shoots (**I** toggles) and can drive while Ray shoots (**Tab**).
+- GPS road routes on the minimap and full map; drag the map with the left mouse.
+- Passive, street and psycho play earn perks with no penalty. Ray no longer carries a badge.
+- The Pen Daily newspaper (phone **9**) reports your actions.
+- Saves from before this build still load.
+
 # Editor and driving playtest
 
 - Add pointer-directed driving: hold right mouse in a vehicle, with speed controlled by pointer distance; left mouse brakes and the side buttons use primary and secondary actions.

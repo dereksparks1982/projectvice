@@ -6,9 +6,9 @@ This guide covers v0.0.4. For the current save format, apartment, car purchases 
 
 ## Pick a start
 
-A clean install starts in Undercover. Ray's handler tells him to keep the badge in his pocket. He's standing at the back of a blue Marlin in Bayfront. He has fists selected. Scroll one step down for his pistol, again for the baton. Kit starts at East Quay. **Tab** switches partners. Wanted status, equipment, cash, bank balance and adrenaline belong to each separately.
+A clean install now opens the [story](../README.md#plain-clothes): Ray, fresh out of prison with a snub-nose pistol, meets Kit outside a department store. Ray is not a police officer. Wanted status, equipment, cash, bank balance and adrenaline belong to each partner separately.
 
-An old playtest resumes with its weapons unlocked. **Esc → N → Enter** starts Undercover from scratch. **Esc → N → S** starts Sandbox. Either new game will replace your one slot when you save or quit. To keep the previous run, close the game and use this command first.
+An old playtest resumes with its weapons unlocked. **Esc → N → Enter** starts the story from scratch. **Esc → N → S** starts Sandbox. Either new game will replace your one slot when you save or quit. To keep the previous run, close the game and use this command first.
 
 ```bash
 cp -i "${XDG_DATA_HOME:-$HOME/.local/share}/projectvice/slot01.pv" "${XDG_DATA_HOME:-$HOME/.local/share}/projectvice/slot01.before-new-game.pv"
@@ -49,7 +49,7 @@ Once a report is in, dispatch normally takes 12, 19, 27, 36 or 42 seconds depend
 
 These are simulation times after dispatch or the last sighting. Focus slows the clock and menus pause it. A fresh sighting updates the search point and restarts the clock. Units are shared between both cases. Rain reduces their sight range.
 
-At a roadside conversation use **1** to cooperate, **2** to try talking once, **3** to offer $50, **4** to flash Ray's badge or **5** to insult the officer. Temperament matters. A refused bribe raises the case to two stars. Showing the badge in public can increase Ray's exposure. This is recorded for future story consequences.
+At a roadside conversation use **1** to cooperate, **2** to try talking once, **3** to offer $50 or **5** to insult the officer. Temperament matters. A refused bribe raises the case to two stars.
 
 At one or two stars stop in view of a patrol on land and press **X**. Move to resist. Officers have to get close and stay there to finish the arrest. Watch the bar under the stars. Voluntary surrender takes about two seconds in reach. Otherwise the officer needs ten seconds at one star or 3.4 seconds at two.
 

@@ -72,7 +72,7 @@
  check(!g.trip().race&&g.me().money==590,"Cypress derby finishes");
  g.init();g.enter();g.car().p=g.me().p=racePath[0];action(g,'t');g.s.time+=106;g.journeyTick(step);
  check(!g.trip().race&&g.me().money==240,"time trial lost");
- g.init();action(g,'m');scroll(1);point(0x401,1,{344,254});
+ g.init();action(g,'m');scroll(1);point(0x401,1,{344,254});point(0x402,1,{344,254});
  check(g.mapScale==1&&!g.view&&g.trip().pin.x>0&&g.belt().shots==0,"pin without firing");
  g.init();g.s.coast.fuel[1]=3.5;g.s.coast.opens[3]=136;g.s.coast.stage=3;
  g.s.coast.finds=15;g.s.coast.wallet[1]=8;g.s.fight.drops[1]={lanes,21,Pistol};

@@ -52,9 +52,12 @@ bool loadSave(Game &g,string path){
   f.read((char*)&sum,sizeof sum);
  }
  if(!f)return false;
- if(packed&&(stateSize!=sizeof(State)))return false;
- f.read(reinterpret_cast<char*>(&s),sizeof s);
- if(!f||fingerprint(s)!=sum)return false;
+ // Saves from before the opening story end where the story data now begins.
+ constexpr size_t plain=sizeof(State)-sizeof(Tale);
+ if(packed&&stateSize!=sizeof(State)&&stateSize!=plain)return false;
+ size_t bytes=packed?stateSize:plain;
+ f.read(reinterpret_cast<char*>(&s),bytes);
+ if(!f||fingerprint(s,bytes)!=sum)return false;
  if(!validCounty(s)||s.count!=g.s.count||s.active<0||s.active>1||s.coast.stage<0||s.coast.stage>4)return false;
  for(int id=0;id<2;id++){
   auto &h=s.h[id];auto &a=s.coast.trip[id];
@@ -70,7 +73,7 @@ bool loadSave(Game &g,string path){
  for(auto &a:s.fight.heroes)if(a.weapon<0||a.weapon>=Arms||a.hp<0||a.hp>100)return false;
  if(s.fight.nextDrop<0||s.fight.nextFx<0)return false;
  for(auto &d:s.fight.drops)if(d.item<0||d.item>=Arms)return false;
- g.mouse.cancel();g.s=s;g.held.reset();g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
+ g.mouse.cancel();g.s=s;g.held.reset();g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.route.clear();g.routeGoal={};g.camera=g.focus();g.view=0;return true;
 }
 #include "audio.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
@@ -103,6 +106,7 @@ void sound(void*,uint8_t* data,int n){
 }
 void action(Game&g,int key){
  if(g.visit>0)return;
+ if(g.view>=13){if(key==27||key==13||key=='p')g.view=0;return;}
  if(g.view==12){g.paperKey(key);return;}
  if(g.view==11){g.homeAction(key);return;}
  if(g.view==10){if(key=='1')g.spendNight();else if(key==27)g.view=0;return;}
@@ -128,7 +132,7 @@ void action(Game&g,int key){
  if(!g.view&&g.s.motors.inviting>=0&&(key=='j'||key=='n')&&(!g.s.motors.accepted||key=='n')){g.invitation(key=='j'?'y':key);return;}
  if(key=='y'){g.quietVoices=!g.quietVoices;g.note(g.quietVoices?"VOICES OFF":"VOICES ON");return;}
  if(g.view==4){if(key==' ')g.activity();return;}
- if(key=='m'){g.view=g.view==3?0:3;return;}
+ if(key=='m'){g.view=g.view==3?0:3;g.mapPan={};g.mapDrag=false;return;}
  if(key=='p'){g.view=g.view==2?0:2;g.tone=1;return;}
  if(g.view==3){
   if(key=='+'||key=='='||key=='-')g.mapScale=clamp(g.mapScale+(key=='-'?-1:1),0,3);
@@ -141,8 +145,9 @@ void action(Game&g,int key){
   if(key=='5'){g.dispatch();return;}
   if(key=='6'){g.recoverCar();return;}
   if(key=='7'||key=='8'){g.bank(key=='7');return;}
+  if(key=='9'){g.view=14;return;}
   switch(key){
-   case '1':g.job();break;case '2':g.taxi();break;case '3':g.view=3;break;
+   case '1':g.job();break;case '2':g.taxi();break;case '3':g.view=3;g.mapPan={};break;
    case '4':{auto &h=g.other();g.view=0;g.note(names[1-g.s.active]+"   /   "+region(h.p)+"   /   "+g.occupation(1-g.s.active));break;}
   }return;
  }
@@ -165,7 +170,11 @@ void action(Game&g,int key){
  if(key=='c')g.wardrobe();
  if(key=='z')g.ability(1);
  if(key=='j')g.ability(2);
- if(key==9)g.switchTo();
+ if(key==9&&!g.swapSeats())g.switchTo();
+ if(key=='i'&&g.partnerWithRay()){
+  g.s.tale.holdFire=!g.s.tale.holdFire;
+  g.note(g.s.tale.holdFire?"KIT   /   HOLDING FIRE":"KIT   /   WEAPONS FREE");
+ }
  if(key=='e')g.enter();
  if(key=='g'&&!g.afloat())g.interact();
  if(key=='h')g.roadside();
@@ -217,11 +226,11 @@ void pointerEvent(Game&g,const Event& ev,bool secondaryModifier=false){
  }
  if(ev.type<0x400||ev.type>0x402)return;
  int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
- if(g.view==3&&ev.type==0x401){pinMap(g,ev.scan&255);return;}
+ if(g.view==3){mapPointer(g,ev.type,ev.scan&255);return;}
  if(g.view==6){chooseUnder(g,ev.type==0x401&&ev.scan%256==1);return;}
  if(ev.type!=0x400){
   int button=ev.scan&255;
-  if(g.view==0&&g.me().car>=0&&!g.afloat()){
+  if(g.view==0&&g.me().car>=0&&!g.afloat()&&!g.shotgun()){
    if(button==1){g.mouse.brake=ev.type==0x401;return;}
    if(button==4||button==5){
     if(machine(g.car().type)){
@@ -231,7 +240,7 @@ void pointerEvent(Game&g,const Event& ev,bool secondaryModifier=false){
    }
   }
   if(button==1||button==3){
-   if(button==3&&g.view==0&&g.me().car>=0&&!g.afloat()&&ev.type==0x401&&!secondaryModifier){
+   if(button==3&&g.view==0&&g.me().car>=0&&!g.afloat()&&!g.shotgun()&&ev.type==0x401&&!secondaryModifier){
     g.mouse.drive=true;return;
    }
    if(g.me().car>=0&&machine(g.car().type)){if(ev.type==0x401)g.machineryPointer(button==3,true);return;}

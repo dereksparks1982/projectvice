@@ -68,6 +68,7 @@ void setup(){
   if(d-c>300)sites.push_back({{e-w,d-h,w,h},roofs[(n+3)%6],signs[(n+9)%16],false});
  }
  sites.push_back({{3890,681,150,142},0xd9837d,"PEARL",false});
+ sites.push_back({{5590,9640,340,130},0xd8cbb0,"MASON'S",false});
  sites.push_back({{4270,1090,158,160},0xc1986d,"ICE",true});
  // Cypress Crossing grew around the county road, feed store and boat ramp.
  sites.push_back({{2990,5040,190,116},0xc19a69,"CYPRESS FEED",true});

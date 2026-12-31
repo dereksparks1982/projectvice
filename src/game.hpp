@@ -8,6 +8,7 @@
 #include "driving.hpp"
 #include "reference.hpp"
 #include "city_presets.hpp"
+#include "tale.hpp"
 struct Car {
  V p;
  double a=0,v=0;
@@ -48,6 +49,7 @@ template<int vehicles,int citizens,int slots=Arms> struct PlayData {
  MotorPool motors;
  EarthState earth;
  MachineUse machine[fleet];
+ Tale tale;
 };
 using State=PlayData<fleet,crowd>;
 string names[]={"RAY","KIT"};
@@ -70,6 +72,8 @@ struct Game {
  int pins=-1;
  int tone=0;
  V camera{};
+ V mapPan{},dragFrom{};
+ bool mapDrag=false,mapDragged=false;
  Hero& me(){return s.h[s.active];}
  Hero& other(){return s.h[1-s.active];}
  Car& car(){return s.cars[me().car];}
@@ -102,6 +106,8 @@ struct Game {
  #include "jeweller.inc"
  #include "police.inc"
  #include "search.inc"
+ #include "tale.inc"
+ #include "gps.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
   // The campaign is always laid out on the built-in map.
@@ -172,7 +178,7 @@ struct Game {
   return id;
  }
  void enter(){
-  if(board())return;
+  if(board()||commandeer())return;
   auto &p=me();
   if(p.car>=0){
    auto &a=car();if(abs(a.v)>42){note("BRAKE FIRST   /   SPACE");return;}
@@ -344,16 +350,18 @@ struct Game {
   ttl-=dt;
   powerTick(dt);if(power==1)dt*=.38;
   s.time+=dt;rubberTick(dt);
-  Hero &p=me();background(1-s.active,dt);
+  Hero &p=me();if(!taleLive())background(1-s.active,dt);
   if(c.x||c.y){
    p.breakTime=0;
    if(file().yielded){file().yielded=false;file().cuffs=0;note("RESISTING ARREST");}
   }
-  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,c,dt);else stride(c,dt);
+  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,kitDriving(c,dt),dt);else stride(c,dt);
   streetPreTick(dt);
   for(int i=0;i<s.count;i++)if(s.cars[i].traffic)trafficTick(i,dt);
   streetTick(dt);
   journeyTick(dt);
+  if(partnerWithRay())partnerTick(dt);
+  taleTick(dt);gpsTick(dt);
   policeTick(dt);inviteTick();
   pocketCash();ambient(dt);
   if(s.mystery==0&&s.time>s.ringAt&&int(s.time*1.3)!=int((s.time-dt)*1.3)&&(p.p-booth()).len()<255)tone=3;

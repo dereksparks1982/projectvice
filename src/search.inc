@@ -82,7 +82,7 @@ void investigateCase(int id,double dt){
   }else{
    u.gun-=dt;
    if(u.gun<=0&&distance<275&&clear(u.feet,h.p)&&!cover(u.feet,h.p,h.car)){
-    u.gun=max(.6,1.62-.14*d.stars);
+    u.gun=max(.6,1.62-.14*d.stars)*(unpredictable()?1.5:1.);
     V hit=h.p+(h.p-u.feet).unit().left()*(jitter()*(8+distance*.048));
     fxAt(u.feet,hit,.12,-6,id);
     if(id==s.active)tone=5;

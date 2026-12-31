@@ -29,7 +29,7 @@ void reload(){
  auto &a=belt();int i=a.weapon;auto w=gear[i];
  if(view||a.dead>0||a.reload>0||w.mag==a.rounds[i])return;
  if(!a.reserve[i]){note("EMPTY   /   FIND A SUPPLY COUNTER",2);return;}
- a.reload=w.group==Heavy?1.6:w.group==Thrown||w.group==Charges?.5:1.;
+ a.reload=(w.group==Heavy?1.6:w.group==Thrown||w.group==Charges?.5:1.)*(perk(Psycho)?.7:1.);
  tone=2;
 }
 void fxAt(V p,V q,double life,int kind,int who=-1){
@@ -68,7 +68,8 @@ void witness(int i,int dmg,int who){
   d.contact[i-48]=false;
  }
  agitate(i,who,true);
- n.hp=max(0,n.hp-dmg);n.stun=.2;
+ int before=n.hp;
+ n.hp=max(0,n.hp-dmg);civilianHarmed(i,before,n.hp,who);n.stun=.2;
  if(n.hp<=0){
   n.down=35;
   int k=f.nextDrop++%32;
@@ -206,7 +207,7 @@ void strike(bool alt){
   fxAt(q,p,i==Remote?100000:i==Timer?3.:.75,i);tone=2;return;
  }
  int n=w.group==Shotguns?7*cost:1;
- double spread=w.spread*(mouse.right&&(w.alt==Focus||w.alt==Scope)?.24:1.);
+ double spread=w.spread*(mouse.right&&(w.alt==Focus||w.alt==Scope)?.24:1.)*(perk(Psycho)?.6:1.);
  for(int j=0;j<n;j++){
   double offset=(n==1?jitter():j*2./(n-1)-1)*spread*(1+a.kickback);
   ray(p,dir(atan2(u.y,u.x)+offset),w.damage,w.range,false,i);
@@ -255,6 +256,7 @@ bool scripted(){
   ||(s.tow==1&&(q-runner()).len()<230&&me().car>=0);
 }
 void secondaryAction(){
+ if(taleAction())return;
  if(int drop=nearbyLoot();drop>=0){collect(drop);return;}
  if(streetAction())return;
  if(shopAction()||regionalAction())return;
@@ -262,7 +264,7 @@ void secondaryAction(){
  if(scripted()){interact();return;}
  if(me().car>=0){interact();return;}
  if(vendor()){view=7;mouse.cancel();return;}
- if((me().p-other().p).len()<55){say(Partner,other().p);note(names[1-s.active]+": MEET YOU ON THE OTHER SIDE.",3);return;}
+ if(!partnerWithRay()&&(me().p-other().p).len()<55){say(Partner,other().p);note(names[1-s.active]+": MEET YOU ON THE OTHER SIDE.",3);return;}
  if((me().p-V{1238,873}).len()<32){say(Bowl,{1238,873});note("JO: THREE GAMES AND YOU RIDE FREE.",3);return;}
  if((me().p-runner()).len()<39&&(s.tow==1||s.tow==3)){
   say(s.tow==1?LastFrame:Missed,runner());note(s.tow==1?"I NEED A LIFT. BRING A CAR!":"TURNS OUT HE WAS STILL BOWLING.",3);return;}
@@ -280,7 +282,7 @@ void purchase(int key){
  int n=vendor();
  if(n==1&&key=='4'){cabinet(2);return;}
  if(!n||key<'1'||key>'3')return;
- int price=key=='1'?15:key=='2'?40:75;
+ int price=discounted(key=='1'?15:key=='2'?40:75);
  if(me().money<price){note("NOT ENOUGH CASH");view=0;return;}
  auto &a=belt();
  if(n==2){

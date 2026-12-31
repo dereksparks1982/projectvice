@@ -4,7 +4,7 @@ struct Atlas {
  V centre;
  Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):416./MY),centre(g.me().p){
   if(!g.mapScale)centre={MX/2.,MY/2.};
-  else{centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
+  else{centre=centre+g.mapPan;centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
  }
  V point(V p){return (p-centre)*scale+V{334,273};}
  bool inside(V q,int d=0){return q.x>34+d&&q.y>65+d&&q.x<634-d&&q.y<481-d;}
@@ -16,6 +16,26 @@ void pinMap(Game &g,int button){
  V q=m.centre+(p-V{334,273})*(1/m.scale);
  if(q.x>=1&&q.x<MX&&q.y>0&&q.y<MY){
   g.trip().pin=q;g.view=0;g.mouse.cancel();g.note("WAYPOINT SET",1);
+ }
+}
+// Left drag moves the map; a click without a drag still drops a pin.
+void mapPointer(Game &g,unsigned type,int button){
+ if(type==0x401){
+  if(button==1){g.mapDrag=true;g.mapDragged=false;g.dragFrom=g.mouse.at;}
+  else pinMap(g,button);
+  return;
+ }
+ if(!g.mapDrag)return;
+ V moved=g.mouse.at-g.dragFrom;
+ if(type==0x400&&(g.mapDragged||moved.len()>5)){
+  if(!g.mapScale){g.mapScale=1;g.mapPan=V{MX/2.,MY/2.}-g.me().p;}
+  Atlas m(g);
+  g.mapPan=m.centre-moved*(1/m.scale)-g.me().p;
+  g.mapDragged=true;g.dragFrom=g.mouse.at;
+  g.mapPan=Atlas(g).centre-g.me().p;
+ }else if(type==0x402&&button==1){
+  g.mapDrag=false;
+  if(!g.mapDragged)pinMap(g,1);
  }
 }
 void atlasRoads(Atlas m,bool detail=true){
@@ -91,6 +111,10 @@ void mapScreen(Game &g){
  b(16,12,928,516,ink);b(16,12,928,4,mint);
  txt("THE ROAD SOUTH",35,41,3,cream,-1,true);txt("PENINSULA COUNTY   /   1976",921,42,2,gold,1);
  atlasRoads(m);
+ for(size_t i=1;i<g.route.size();i++){
+  V a=m.point(g.route[i-1]),d=m.point(g.route[i])-a;
+  for(double n=0;n<=d.len();n+=1){V q=a+d*(n/max(1.,d.len()));if(m.inside(q,2))b(q.x-1,q.y-1,3,3,pink);}
+ }
  auto mark=[&](V p,string label,U color,int z=1){
   V q=m.point(p);if(!m.inside(q,7))return;
   int size=width(label,z)/2+3;
@@ -155,6 +179,6 @@ void mapScreen(Game &g){
  if(!g.bag().diamonds&&!s.coast.stage)txt("J  MERCER JEWELS",x,370,2,gold,-1);
  txt("WHEEL   LEVEL "+to_string(g.mapScale+1),x,418,2,mint,-1);
  txt("P HOME  H PAD  M BACK",x,456,2,cream,-1);
- txt("CLICK  PIN     RIGHT CLICK  CLEAR     H  NEAREST GAS     GOLD  TARGET",35,505,2,cream,-1);
+ txt("DRAG  MOVE   CLICK  PIN   RIGHT CLICK  CLEAR   PINK  GPS ROUTE",35,505,2,cream,-1);
  cursor(g);
 }

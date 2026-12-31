@@ -60,7 +60,7 @@
   g.report(0,stars,g.me().p,0);run(1.15);
  };
  stop(1);check(g.file().contact==0&&g.file().busted<=0&&g.file().cuffs>0,"face-to-face one star, no touch arrest");
- action(g,'4');check(!g.file().stars,"undercover badge");
+ action(g,'4');check(g.file().stars==1,"Ray carries no badge");g.closed(0);
  stop(1,2);action(g,'3');check(!g.file().stars&&g.me().money==190,"corrupt accepts");
  stop(1,1);action(g,'3');check(g.file().stars==2&&g.me().money==240,"honest rejects");
  action(g,'x');run(2.1);check(g.file().busted>0&&g.me().money==240,"voluntary booking");
