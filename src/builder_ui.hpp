@@ -102,6 +102,21 @@ void cityLayer(Game &g,double t){
  if(g.s.motors.accepted)label("LOOKOUT",g.s.motors.meet-V{0,46},gold);
 }
 void builderPanel(Game &g){
+ if(g.referenceVisible&&!g.reference.pixels.empty()){
+  double scale=g.editorScale(),h=g.referenceWidth*g.reference.height/g.reference.width;
+  double left=g.referenceCenter.x-g.referenceWidth/2,top=g.referenceCenter.y-h/2;
+  for(int y=40;y<458;y++){
+   double worldY=g.camera.y+(y-center.y)/scale;
+   int iy=int(floor((worldY-top)*g.reference.height/h));
+   if(iy<0||iy>=g.reference.height)continue;
+   for(int x=184;x<744;x++){
+    double worldX=g.camera.x+(x-center.x)/scale;
+    int ix=int(floor((worldX-left)*g.reference.width/g.referenceWidth));
+    if(ix<0||ix>=g.reference.width)continue;
+    auto &pixel=buf[y*W+x];pixel=mix(pixel,g.reference.pixels[size_t(iy)*g.reference.width+ix],128);
+   }
+  }
+ }
  V q=g.spot();
  if(g.editCanvas()){
   origin();
@@ -167,7 +182,7 @@ void builderPanel(Game &g){
  }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
  b(0,458,W,82,ink);
  txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K KEY WEST   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
- txt("/ FIND   P SAMPLE   O OWNER   - = PRICE   T TEST POSITION   B IMPORT",18,493,1,ice,-1);
+ txt("/ FIND P SAMPLE   F REFERENCE N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
  txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OBJECTS",18,507,1,gold,-1);
  txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,526,2,cream,-1);
  cursor(g);

@@ -22,6 +22,9 @@ The left catalogue contains terrain, surfaces, plants, props and services. The c
 | **, / .** | Zoom out / in |
 | **K** | Centre the editor on Key West and show its outline |
 | **C** | Toggle the stylised Key West outline guide |
+| **F** | Load and centre your reference image at the camera |
+| **N** | Show / hide the loaded reference image |
+| **; / '** | Shrink / enlarge the reference image |
 | **J** | Jump between catalogue pages |
 | **/** | Type a catalogue search; Enter accepts it and Esc clears it |
 | **P** | Sample the object beneath the pointer |
@@ -31,9 +34,15 @@ A drag, line, box or polygon is one undo operation. Boxes are limited to 4,096 c
 
 Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a drivable road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Use the same brush with right-click to erase its layer. Water that would cover a road, building or placed object, or a road under a building or prop, asks for **Y** to confirm or **N** to cancel; the edit does not move or delete the object. **K** displays the game's approximate, stylised outline, not a surveyed or imported real-world tracing.
 
+## Trace a reference image
+
+Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/ProjectVice/Key-West-reference.bmp`. Images can be up to 4096 by 4096 pixels. Press **K** to go to Key West, then **F** to load the image centred on the camera. Press **C** to hide the built-in outline if it gets in the way. Use **; / '** to change the image scale; pan with WASD and press **F** again to centre the image at the new camera position. Press **N** to hide or show it while painting.
+
+The reference is a translucent editor guide only. It does not change the terrain, appear in playtest, or travel with a `.pvmap` export. Reload it after restarting the game; send the image separately if you want to share it.
+
 ## Selection and properties
 
-Choose Select with **2**, then click an object. Arrow keys move it by one cell. **D** duplicates it at the pointer, or one cell to the right when the pointer is still on the source. **X** deletes it.
+Choose Select with **2**, then click an object. Arrow keys move it by one cell. **D** duplicates it at the pointer, or one cell to the right when the pointer is still on the source. **X** deletes it. Terrain and roads can be selected and deleted, but must be repainted rather than moved or duplicated.
 
 For working fuel pumps and other services, **O** cycles the operator and **− / =** decreases or increases the fuel delivered per dollar. Sampling with **P** copies the object's brush, operator and price into the placement settings. Existing service behaviour is live during a playtest.
 

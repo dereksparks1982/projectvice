@@ -19,6 +19,10 @@ void spendNight(){
 int brush=0,operatorId=0,price=5,editMode=EditPaint,editLayer=0,selected=-1;
 int brushRadius=0,paletteTop=0,editZoom=0;
 bool outlineGuide=false;
+ReferenceImage reference;
+V referenceCenter;
+double referenceWidth=5000;
+bool referenceVisible=false;
 double editorScale()const{return 1./(1<<editZoom);}
 unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
@@ -193,6 +197,16 @@ string editorExport(){
  const char *home=getenv("HOME");
  return string(home&&*home?home:".")+"/Documents/ProjectVice/Peninsula-City.pvmap";
 }
+string referencePath(){
+ const char *home=getenv("HOME");
+ return string(home&&*home?home:".")+"/Documents/ProjectVice/Key-West-reference.bmp";
+}
+bool loadReference(const string &path){
+ ReferenceImage image;
+ if(!readReferenceBmp(path,image)){editStatus="REFERENCE MISSING OR INVALID BMP";return false;}
+ reference=move(image);referenceCenter=camera;referenceVisible=true;
+ editStatus="REFERENCE LOADED / N TO HIDE";return true;
+}
 bool importDraft(const string &path){
  if(!filesystem::exists(path)){editStatus="IMPORT FILE NOT FOUND";return false;}
  Canvas incoming;
@@ -259,6 +273,17 @@ void editKey(int key){
  if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,5);editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
  if(key=='k'){camera=keyWestCenter;editZoom=3;outlineGuide=true;editStatus="KEY WEST OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
+ if(key=='f'){loadReference(referencePath());return;}
+ if(key=='n'){
+  if(reference.pixels.empty())editStatus="F LOADS REFERENCE BMP";
+  else{referenceVisible=!referenceVisible;editStatus=referenceVisible?"REFERENCE SHOWN":"REFERENCE HIDDEN";}
+  return;
+ }
+ if(key==';'||key=='\''){
+  if(reference.pixels.empty())editStatus="F LOADS REFERENCE BMP";
+  else{referenceWidth=clamp(referenceWidth*(key==';'?.9:1.1),128.,32000.);editStatus="REFERENCE WIDTH "+to_string(int(referenceWidth));}
+  return;
+ }
  if(key=='j'){paletteTop=paletteTop?0:max(0,int(palette().size())-16);return;}
  if(key>='1'&&key<='5'){editMode=key-'1';editAnchorSet=false;editPolygon.clear();editStatus=editModes[editMode];return;}
  if(key==13&&editMode==EditPolygon&&!editPolygon.empty()){

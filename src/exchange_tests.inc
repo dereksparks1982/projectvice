@@ -151,6 +151,29 @@
  g.editKey('u');check(!land({4000,27000})&&!land({4096,27000}),"mouse drag undo restores original shoreline");
  g.editKey(27);world={};applyTerrain({});
 
+ g.init();g.startEdit();g.camera={4000,27000};
+ string bmpPath=file+".bmp";
+ vector<unsigned char> bmp(70,0);
+ bmp[0]='B';bmp[1]='M';bmp[2]=70;bmp[10]=54;bmp[14]=40;bmp[18]=2;bmp[22]=2;bmp[26]=1;bmp[28]=24;
+ bmp[54]=255;bmp[57]=255;bmp[58]=255;bmp[59]=255;bmp[64]=255;bmp[66]=255;
+ {ofstream image(bmpPath,ios::binary);image.write(reinterpret_cast<const char*>(bmp.data()),bmp.size());}
+ check(g.loadReference(bmpPath)&&g.reference.width==2&&g.reference.height==2&&
+  g.reference.pixels==vector<U>({0xff0000,0x00ff00,0x0000ff,0xffffff}),"BMP reference decodes orientation and colours");
+ g.mouse.at={10,10};fill(buf.begin(),buf.end(),0);origin();builderPanel(g);
+ check(buf[270*W+480]==mix(0,0xffffff,128),"reference overlays the editor canvas");
+ double referenceSize=g.referenceWidth;g.editKey(';');check(g.referenceWidth<referenceSize,"reference resizes");
+ g.editKey('n');check(!g.referenceVisible,"reference can be hidden");
+ bmp[22]=254;bmp[23]=255;bmp[24]=255;bmp[25]=255;
+ {ofstream image(bmpPath,ios::binary|ios::trunc);image.write(reinterpret_cast<const char*>(bmp.data()),bmp.size());}
+ check(g.loadReference(bmpPath)&&g.reference.pixels.front()==0x0000ff,"top-down BMP reference preserves row orientation");
+ g.editKey('n');
+ bmp[18]=255;bmp[19]=255;bmp[20]=255;bmp[21]=127;
+ {ofstream image(bmpPath,ios::binary|ios::trunc);image.write(reinterpret_cast<const char*>(bmp.data()),bmp.size());}
+ check(!g.loadReference(bmpPath)&&g.reference.width==2,"oversized BMP is rejected without replacing the image");
+ {ofstream bad(bmpPath,ios::binary|ios::trunc);bad<<"BM";}
+ check(!g.loadReference(bmpPath)&&g.reference.width==2&&!g.referenceVisible,"invalid reference preserves existing image");
+ fs::remove(bmpPath);g.editKey(27);world={};applyTerrain({});
+
  g.init();world.path=file+".road";g.startEdit();g.brush=RoadPaint;g.brushRadius=2;
  vector<V> roadCells=g.expandedStroke({4016,27056},{4144,27056});
  V bridgePoint{4064,27040};

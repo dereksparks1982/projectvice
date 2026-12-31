@@ -6,6 +6,7 @@
 #include "motors.hpp"
 #include "earth.hpp"
 #include "driving.hpp"
+#include "reference.hpp"
 struct Car {
  V p;
  double a=0,v=0;
