@@ -20,12 +20,14 @@
   "vendor/tracy/LICENSE",
   "vendor/tracy/public/libbacktrace/LICENSE",
   "vendor/tracy/public/common/tracy_lz4.cpp",
-  "vendor/clipper2/LICENSE"
+  "vendor/clipper2/LICENSE",
+  "vendor/citygen/LICENSE"
  ],
  "source": [
   "build.sh",
   "src/driving.hpp",
   "src/reference.hpp",
+  "src/city_presets.hpp",
   "vendor/box2d/src/distance.c",
   "vendor/box2d/src/core.h",
   "vendor/box2d/include/box2d/base.h",
@@ -41,6 +43,7 @@
   "vendor/tracy/public/",
   "vendor/clipper2/include/clipper2/clipper.core.h",
   "vendor/clipper2/include/clipper2/clipper.version.h",
+  "vendor/citygen/src/core/",
   "vendor/README.md",
   "src/earth.hpp",
   "src/machinery.inc",
@@ -89,6 +92,7 @@
   "src/undercover.inc",
   "src/world.hpp",
   "tools/voices.mjs",
+  "tools/generate-city-presets.mjs",
   "tools/export-project.sh"
  ],
  "notes": [

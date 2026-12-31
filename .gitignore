@@ -5,5 +5,6 @@
 *.world
 *.world.new
 *.world.bak
+*.world.bak.*
 *.pv.damaged-*
 *.pv.bak

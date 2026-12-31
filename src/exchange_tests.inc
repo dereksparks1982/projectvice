@@ -247,6 +247,200 @@
  Canvas invalidNature;check(!invalidNature.read(world.path),"PEN4 rejects newer vegetation records");
  fs::remove(world.path);world={};applyTerrain({});
 
+ g.init();world.path=file+".city";g.startEdit();
+ auto originalSites=move(sites);sites.clear();
+ V cityOrigin{8016,27024};g.camera=cityOrigin;g.mouse.at=center;g.s.count=0;
+ for(int y=-50;y<=50;y++)for(int x=-50;x<=50;x++)
+  g.draft.push_back({LandPaint,cityOrigin+V{x*32.,y*32.},0,5});
+ applyTerrain(g.draft);
+ size_t baseline=g.draft.size();
+ action(g,'q');check(g.cityConfirm&&g.draft.size()==baseline,"city placement asks before editing");
+ draw(g);
+ action(g,'n');check(!g.cityConfirm&&g.draft.size()==baseline,"city placement cancellation leaves draft unchanged");
+ const auto &layout=cityPresets[0];
+ V blockedRoad=cityOrigin+V{layout.tiles[0].x*32.,layout.tiles[0].y*32.};
+ g.draft.push_back({Crate,blockedRoad,0,5});applyTerrain(g.draft);
+ check(!g.generateCity(cityOrigin,0)&&g.draft.size()==baseline+1,"city refuses to overwrite an existing object");
+ g.draft.pop_back();applyTerrain(g.draft);
+ g.editVisible&=~(1u<<2);
+ check(!g.generateCity(cityOrigin,0)&&g.draft.size()==baseline,"city respects locked layers");
+ g.editVisible=15;
+ g.draft.resize(20000,{LandPaint,cityOrigin,0,5});applyTerrain(g.draft);
+ check(!g.generateCity(cityOrigin,0)&&g.draft.size()==20000&&roadEdits.empty(),"city refuses an over-capacity draft atomically");
+ g.draft.resize(baseline);applyTerrain(g.draft);
+ for(int i=1;i<int(size(cityPresets));i++){
+  bool placed=g.generateCity(cityOrigin,i);
+  check(placed&&!roadEdits.empty()&&!buildingEdits.empty(),"city preset produces editable roads and buildings");
+  if(placed)g.editKey('u');
+ }
+ action(g,'q');action(g,'y');
+ check(g.draft.size()>baseline&&!roadEdits.empty()&&!buildingEdits.empty(),"city adds road and building geometry");
+ V roof{};
+ for(auto &a:g.draft)if(a.type==TownBuilding){roof=a.p;break;}
+ check(editedBuilding(roof)&&!openAt(roof,8)&&g.wall(roof-V{60,0},{1,0},120)<120,
+  "generated buildings block movement and projectiles");
+ g.selected=g.propAt(roof);
+ check(g.selected>=0&&g.draft[g.selected].type==TownBuilding,"building selection takes priority over invisible vegetation mask");
+ size_t citySize=g.draft.size();g.editKey('d');
+ check(g.draft.size()==citySize&&samePlace(g.draft[g.selected].p,roof,1),"building tiles cannot be duplicated as ordinary props");
+ unordered_set<int> roadNodes;
+ for(auto key:roadEdits){
+  V p{double(key%(MX/TerrainCell)*TerrainCell+16),double(key/(MX/TerrainCell)*TerrainCell+16)};
+  int n=int(p.x/Streets::stride)+int(p.y/Streets::stride)*Streets::nx;
+  if(grid().pass[n]==2&&editedRoad(Streets::point(n)))roadNodes.insert(n);
+ }
+ int largestRoad=0;
+ while(!roadNodes.empty()){
+  vector<int> component{*roadNodes.begin()};roadNodes.erase(component.front());
+  for(size_t i=0;i<component.size();i++)for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
+   int n=component[i]+dy*Streets::nx+dx;
+   if(n<0||n>=Streets::N||abs(n%Streets::nx-component[i]%Streets::nx)>1)continue;
+   if(roadNodes.erase(n))component.push_back(n);
+  }
+  largestRoad=max(largestRoad,int(component.size()));
+ }
+ check(largestRoad>=50,"generated roads form a connected police navigation network");
+ V drivingStart{};bool hasStraight=false;
+ for(auto key:roadEdits){
+  V p{double(key%(MX/TerrainCell)*TerrainCell+16),double(key/(MX/TerrainCell)*TerrainCell+16)};
+  bool clearRoad=true;
+  for(int dx=-32;dx<=192;dx+=16){
+   V q=p+V{double(dx),0};
+   if(!editedRoad(q)||!openAt(q,20)){clearRoad=false;break;}
+  }
+  if(clearRoad){drivingStart=p;hasStraight=true;break;}
+ }
+ check(hasStraight,"generated city has a clear drivable street");
+ if(hasStraight){
+  g.s.count=1;g.s.cars[0]={{drivingStart.x,drivingStart.y},0,0,mint,0};g.me().car=0;g.me().p=drivingStart;
+  for(int n=0;n<90;n++)g.drive(g.me(),{0,-1,false},step);
+  check(g.s.cars[0].p.x>drivingStart.x+20,"car drives along generated city street");
+ }
+ g.editKey('u');check(g.draft.size()==baseline&&roadEdits.empty()&&buildingEdits.empty(),"city placement is one undo operation");
+ g.editKey('r');check(editedBuilding(roof)&&!roadEdits.empty(),"city placement redo restores collision and roads");
+ g.editKey('s');Canvas cityFile;
+ check(cityFile.read(world.path)&&editedBuilding(roof)&&!roadEdits.empty(),"generated city persists in a map file");
+ string malformedCity=file+".badcity";
+ {ofstream bad(malformedCity);bad<<"PEN6 1\n"<<TownBuilding<<" 100 100 0 5\n";}
+ Canvas invalidCity;check(!invalidCity.read(malformedCity),"misaligned building cells are rejected");
+ fs::remove(malformedCity);
+ g.editKey('v');check(editedBuilding(roof),"playtest uses generated city");
+ g.startEdit();g.editKey(27);
+ fs::remove(world.path);sites=move(originalSites);world={};applyTerrain({});
+
+ g.init();g.startEdit();bool placedInCounty=false;
+ for(int y=8000;y<=10800&&!placedInCounty;y+=640)
+  for(int x=4500;x<=13000&&!placedInCounty;x+=640)
+   placedInCounty=g.generateCity({floor(x/32.)*32+16,floor(y/32.)*32+16},0);
+ check(placedInCounty,"city preset can be placed in the existing county without altering built-in buildings");
+ g.editKey(27);world={};applyTerrain({});
+
+ g.init();world.path=file+".blankcity";g.startEdit();
+ g.editKey('0');g.editKey('y');
+ V blankCity{8016,10256};
+ for(int y=-50;y<=50;y++)for(int x=-50;x<=50;x++)
+  g.draft.push_back({LandPaint,blankCity+V{x*32.,y*32.},0,5});
+ applyTerrain(g.draft);g.s.count=0;
+ V oldRoad{8000,10240};
+ int oldNode=int(oldRoad.x/Streets::stride)+int(oldRoad.y/Streets::stride)*Streets::nx;
+ check(worldWiped&&baseSurface(oldRoad)==SurfaceGrass&&grid().pass[oldNode]==1,
+  "blank painted land does not revive built-in roads");
+ g.camera=blankCity;g.mouse.at=center;g.cityPreset=0;
+ action(g,'q');size_t beforeConfirm=g.draft.size();
+ Event cityClick{};cityClick.type=0x401;cityClick.scan=1;cityClick.key=480;int cityY=270;
+ memcpy(cityClick.tail,&cityY,4);pointerEvent(g,cityClick);
+ check(g.cityConfirm&&g.draft.size()==beforeConfirm,"city confirmation blocks pointer edits");
+ action(g,'y');
+ V blankRoof{};for(auto &a:g.draft)if(a.type==TownBuilding){blankRoof=a.p;break;}
+ check(blankRoof.x>0&&worldWiped&&!openAt(blankRoof,8)&&g.wall(blankRoof-V{60,0},{1,0},120)<120,
+  "city buildings block movement and projectiles on a wiped map");
+ bool blankRoadHard=false;
+ if(!roadEdits.empty()){
+  int blankRoad=*roadEdits.begin();
+  V p{double(blankRoad%(MX/TerrainCell)*TerrainCell+16),double(blankRoad/(MX/TerrainCell)*TerrainCell+16)};
+  blankRoadHard=baseSurface(p)==SurfaceHard;
+ }
+ check(blankRoadHard&&baseSurface(cityOrigin)!=SurfaceHard,
+  "wiped city roads are hard surfaces without reviving distant streets");
+ check(g.propAt({0,0})<0,"wipe marker cannot be selected as an object");
+ g.editKey('u');check(worldWiped&&buildingEdits.empty()&&roadEdits.empty(),"undo city retains blank terrain");
+ g.editKey('r');check(editedBuilding(blankRoof),"redo restores blank-world city");
+ draw(g);
+ string blankExport=file+".blankcityexport";
+ check(world.write(g.draft,blankExport),"export wiped city");
+ g.editKey('s');Canvas blankFile;
+ check(blankFile.read(world.path)&&worldWiped&&editedBuilding(blankRoof),"wiped city survives save and load");
+ g.draft={{WorldWipe,{}}};applyTerrain(g.draft);
+ check(g.importDraft(blankExport)&&worldWiped&&editedBuilding(blankRoof),"wiped city survives export and import");
+ g.editKey(27);
+ check(worldWiped&&editedBuilding(blankRoof),"discard restores saved wiped city");
+ fs::remove(blankExport);fs::remove(world.path);world={};applyTerrain({});
+
+ // Whole-map wipe: confirmation, no hidden static content, recovery.
+ g.init();world.path=file+".wipe";const int carCount=g.s.count;
+ world.objects={{Crate,{1200,1040},0,5}};applyTerrain(world.objects);check(world.write(),"map before wipe");
+ g.startEdit();Rect hall=sites[0].r;V inside{hall.x+hall.w*.5,hall.y+hall.h*.5};
+ V cell{floor(inside.x/32)*32+16,floor(inside.y/32)*32+16};
+ g.editKey('z');check(!g.wipeConfirm,"Z is free for other builder tools");
+ g.editKey('0');g.editKey('n');
+ check(!worldWiped&&g.draft.size()==1,"declined wipe keeps the map");
+ g.editKey('0');g.editKey('y');
+ check(worldWiped&&g.draft.size()==1&&g.draft[0].type==WorldWipe,"confirmed wipe clears placed objects");
+ check(!land(lanes)&&!land({8640,13000})&&!land({3000,960})&&navigable(inside),"wiped map is open water");
+ check(world.objects.size()==1&&world.objects[0].type==Crate,"wipe is only a draft until saved");
+ g.editKey('u');check(!worldWiped&&land(lanes)&&!openAt(inside),"undo restores built-in map");
+ g.editKey('r');g.brush=LandPaint;g.brushRadius=3;g.editCells(g.brushCells(cell));
+ check(openAt(inside)&&g.clear(inside-V{60,0},inside+V{60,0}),"no hidden building on painted land");
+ g.editKey('s');Canvas backup,saved;
+ check(backup.read(world.path+".bak")&&!worldWiped&&backup.objects[0].type==Crate,"pre-wipe map kept as backup");
+ check(saved.read(world.path)&&worldWiped&&land(inside)&&!land(lanes),"wipe survives save and load");
+ State campaign=g.s;g.editKey('v');g.update({},step);
+ check(g.held&&g.s.cars[2].p.x<0&&g.walk(g.me().p)==false,"blank playtest drops scenery vehicles and spawn land");
+ action(g,'g');action(g,'m');action(g,'p');action(g,'k');check(g.view==0,"static services are unreachable");
+ g.startEdit();g.camera=inside;g.mouse.at=center;g.editKey('t');
+ check(land(g.me().p),"teleport onto painted land");
+ g.editKey('v');V start=g.me().p;g.update({1,0},.25);
+ check(g.me().p.x>start.x&&g.s.cars[2].p.x<0,"walk painted land without traffic");
+ check(save(g,file+".blank")&&loadSave(g,file+".blank")&&!g.held&&samePlace(g.me().p,campaign.h[campaign.active].p,1),
+  "campaign save excludes blank trip and loads on wiped map");
+ g.update({},step);g.startEdit();g.editKey('0');g.editKey('y');g.editKey('s');g.update({},step);
+ check(!worldWiped&&!g.held&&land(lanes)&&g.s.cars[2].p.x==campaign.cars[2].p.x,"restoring the map restores the campaign");
+ g.editKey('0');g.editKey('y');g.editKey(13);g.init();
+ check(worldWiped&&g.s.count==carCount,"new campaign is laid out on the built-in map");
+ g.intro();g.view=9;g.update({},step);check(g.view==0&&g.held,"wiped map skips the campaign intro");
+ g.held.reset();const V spawn=g.s.h[0].p;
+ for(int id=0;id<2;id++)for(V bad:{V{NAN,100},V{100,INFINITY},V{-1,100},V{100,double(MY)},V{double(MX),100}}){
+  V keep=g.s.h[id].p;g.s.h[id].p=bad;
+  check(save(g,file+".bounds")&&!loadSave(g,file+".bounds"),"blank world rejects invalid hero position");
+  g.s.h[id].p=keep;
+ }
+ g.s.h[0].p={5,5};check(save(g,file+".bounds")&&loadSave(g,file+".bounds")&&g.s.h[0].p.x==5,"blank world accepts in-bounds open water");
+ g.s.h[0].p=spawn;
+ for(string header:{"PEN1","PEN2","PEN3","PEN4","PEN5"}){
+  {ofstream legacy(world.path);legacy<<header<<" 1\n"<<WorldWipe<<" 0 0"<<(header=="PEN1"?"":" 0 5")<<'\n';}
+  Canvas invalidWipe;check(!invalidWipe.read(world.path),header+" rejects wipe record");
+ }
+ {ofstream legacy(world.path);legacy<<"PEN5 1\n"<<ClearNature<<" 1200 1200 0 5\n";}
+ Canvas previous;check(previous.read(world.path)&&previous.objects.size()==1,"PEN5 layers still load");
+ check(previous.write(),"rewrite older layer");
+ {ifstream in(world.path);string header;in>>header;check(header=="PEN6","layers save as PEN6");}
+
+ // Backups are numbered; nothing already on disk is replaced.
+ auto text=[](string p){ifstream in(p);return string(istreambuf_iterator<char>(in),{});};
+ {ofstream(world.path+".bak")<<"first";ofstream(world.path+".bak.1")<<"second";}
+ const string original=text(world.path);
+ g.editOriginal={};g.draft={{WorldWipe,{}}};
+ check(g.saveDraft(false)&&text(world.path+".bak")=="first"&&text(world.path+".bak.1")=="second"&&
+  text(world.path+".bak.2")==original,"wipe backup takes the next free number");
+ const string wipedText=text(world.path);g.editOriginal={};
+ check(g.saveDraft(false)&&text(world.path+".bak.2")==original&&text(world.path+".bak.3")==wipedText,
+  "later backups preserve earlier ones");
+ for(string n:{"",".1",".2",".3"})fs::remove(world.path+".bak"+n);
+ fs::remove(world.path);fs::create_directory(world.path);g.editOriginal={};
+ check(!g.saveDraft(false)&&g.editStatus=="BACKUP FAILED / NOT SAVED"&&fs::is_directory(world.path),
+  "failed backup blocks the wipe save");
+ fs::remove(world.path);fs::remove(file+".blank");fs::remove(file+".blank.bak");fs::remove(file+".bounds");fs::remove(file+".bounds.bak");world={};applyTerrain({});
+
  g.init();g.s.count=2;g.me().car=0;g.s.cars[0].p={3840,10148};g.s.cars[0].a=0;
  g.s.cars[1].p={3890,10148};g.s.cars[1].a=0;g.s.cars[1].traffic=0;
  check(!g.space(g.s.cars[0].p,0,0)&&g.space(g.s.cars[0].p-V{1,0},0,0,true)&&

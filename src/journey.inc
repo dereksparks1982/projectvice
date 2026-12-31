@@ -13,6 +13,7 @@ int tiedUp(int k){
  return -1;
 }
 bool board(){
+ if(worldWiped)return afloat();
  int k=pier();
  if(afloat()){
   if(k<0){note("MOOR AT A BLUE DOCK");return true;}

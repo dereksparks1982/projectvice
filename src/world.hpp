@@ -12,8 +12,11 @@ constexpr int TerrainCell=32;
 unordered_map<int,bool> terrainEdits;
 unordered_set<int> roadEdits;
 unordered_set<int> clearedNature;
+unordered_set<int> buildingEdits;
 bool drawingPlacedNature=false;
 unsigned terrainRevision=0;
+// Set by a WorldWipe record: only painted terrain and roads exist.
+bool worldWiped=false;
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
@@ -26,6 +29,14 @@ bool editedRoad(V p){
 bool natureCleared(V p){
  return !drawingPlacedNature&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&
   (clearedNature.count(terrainKey(p))||terrainOverride(p)==0);
+}
+bool editedBuilding(V p,int margin=0){
+ int x0=max(0,int(floor((p.x-margin)/TerrainCell))),x1=min(MX/TerrainCell-1,int(floor((p.x+margin)/TerrainCell)));
+ int y0=max(0,int(floor((p.y-margin)/TerrainCell))),y1=min(MY/TerrainCell-1,int(floor((p.y+margin)/TerrainCell)));
+ for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)
+  if(buildingEdits.count(y*(MX/TerrainCell)+x)&&p.x>x*TerrainCell-margin&&p.x<(x+1)*TerrainCell+margin&&
+     p.y>y*TerrainCell-margin&&p.y<(y+1)*TerrainCell+margin)return true;
+ return false;
 }
 #include "south.hpp"
 #include "coast.hpp"
@@ -123,6 +134,7 @@ bool land(V p,int k=0){
    if(!land(p+d))return false;
   return true;
  }
+ if(worldWiped)return false;
  if(p.y>=shoreY&&southern(p,k,true))return true;
  if(inland(p,k))return true;
  for(auto r:spans)if(r.covers(p,-k))return true;
@@ -130,6 +142,8 @@ bool land(V p,int k=0){
 }
 bool openAt(V p,int k=8){
  if(!land(p,k))return false;
+ if(editedBuilding(p,k))return false;
+ if(worldWiped)return true;
  if(goldsmith.covers(p,k+1))for(auto wall:shopWalls)if(wall.covers(p,k))return false;
  for(auto &s:sites)if(s.r.covers(p,k))return false;
  return true;
@@ -272,6 +286,16 @@ void street(int x,int y,int w,bool island){
 }
 #include "coast_art.hpp"
 #include "glades.hpp"
+void paintedTerrain(){
+ for(auto [key,solid]:terrainEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  if(visible({x+16.,y+16.},32))b(x,y,32,32,solid?0xc0b47c:0x158aa6);
+ }
+ for(auto key:roadEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  if(visible({x+16.,y+16.},32))b(x,y,32,32,road);
+ }
+}
 void scenery(V cam,double t,double night){
  origin({W*.5-cam.x,H*.5-cam.y});
  fill(buf.begin(),buf.end(),0x158aa6);
@@ -292,14 +316,7 @@ void scenery(V cam,double t,double night){
  line({double(a),double(y)},{double(a+40),double(y+(y<960?20:-20))},6,deep);
  line({double(a+40),double(y+(y<960?20:-20))},{double(a+80),double(y)},6,deep);}
  }
- for(auto [key,solid]:terrainEdits){
-  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
-  if(visible({x+16.,y+16.},32))b(x,y,32,32,solid?0xc0b47c:0x158aa6);
- }
- for(auto key:roadEdits){
-  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
-  if(visible({x+16.,y+16.},32))b(x,y,32,32,road);
- }
+ paintedTerrain();
  for(auto &s:sites)building(s,night);
  shoreline(cam);
  for(auto x : {1362,6528}){

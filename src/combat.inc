@@ -105,9 +105,16 @@ double wall(V p,V u,double r){
   V half{a.w*.5,a.h*.5};
   r=min(r,rayBox(p-V{a.x*1.,a.y*1.}-half,u,half));
  };
- for(auto &site:sites)hitWall(site.r);
- for(auto item:shopWalls)hitWall(item);
- if(s.county.shut)hitWall(wcDoor);
+ if(!worldWiped){
+  for(auto &site:sites)hitWall(site.r);
+  for(auto item:shopWalls)hitWall(item);
+  if(s.county.shut)hitWall(wcDoor);
+ }
+ V end=p+u*r;
+ int x0=max(0,int(floor(min(p.x,end.x)/TerrainCell))),x1=min(MX/TerrainCell-1,int(floor(max(p.x,end.x)/TerrainCell)));
+ int y0=max(0,int(floor(min(p.y,end.y)/TerrainCell))),y1=min(MY/TerrainCell-1,int(floor(max(p.y,end.y)/TerrainCell)));
+ for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)
+  if(buildingEdits.count(y*(MX/TerrainCell)+x))hitWall({x*TerrainCell,y*TerrainCell,TerrainCell,TerrainCell});
  return r;
 }
 bool clear(V a,V q){

@@ -7,6 +7,7 @@
 #include "earth.hpp"
 #include "driving.hpp"
 #include "reference.hpp"
+#include "city_presets.hpp"
 struct Car {
  V p;
  double a=0,v=0;
@@ -103,6 +104,8 @@ struct Game {
  #include "search.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
+  // The campaign is always laid out on the built-in map.
+  bool wiped=worldWiped;worldWiped=false;
   s.h[0].p={1242,1056};s.h[1].p={6380,1046};s.h[0].money=240;s.h[1].money=465;
   add({{1296,1044},0,0,mint,0,0,0});add({{6442,1047},0,0,pink,0,0,1});
   for(int a:{320,960,1600,2240,4160,6080,6720,7360,8000}){
@@ -122,6 +125,7 @@ struct Game {
   camera=focus();s.tow=1;for(int i=0;i<50;i++)s.fight.people[i].p=pedestrianPos(i,0);
   populate();
   openCounty();seedCars();streetInit();
+  worldWiped=wiped;
  }
  bool occupied(int id){return s.h[0].car==id||s.h[1].car==id;}
  double carSeparation(V p,double a,const Car &o){
@@ -132,7 +136,7 @@ struct Game {
  }
  bool space(V q,int id,double ang,bool escaping=false){
   auto u=dir(ang);
-  if(goldsmith.covers(q,26)||!openAt(q,15)||!openAt(q+u*21,14)||!openAt(q-u*21,14))return false;
+  if((!worldWiped&&goldsmith.covers(q,26))||!openAt(q,15)||!openAt(q+u*21,14)||!openAt(q-u*21,14))return false;
   if(!earthPassable(s.earth,q,id>=0&&id<s.count&&machine(s.cars[id].type)))return false;
   for(int j=0;j<s.count;j++)if(j!=id){
    auto &o=s.cars[j];V d=q-o.p;
@@ -199,6 +203,12 @@ struct Game {
   if(me().wage)t+="   +"+money(me().wage)+" SIDE WORK";
   me().wage=0;note(t,2);tone=3;
  }
+ void stride(Controls c,double dt){
+  auto &p=me();V d{double(c.x),double(c.y)};
+  if(d.len()>0){p.a=atan2(d.y,d.x);d=d.unit()*dt*(belt().evade>0?308:c.fast?160:96);
+   V n=p.p+V{d.x,0};if(walk(n))p.p=n;
+   n=p.p+V{0,d.y};if(walk(n))p.p=n;p.steps+=dt*(c.fast?16:10);}
+ }
  void drive(Hero&p,Controls c,double dt){
   Car &a=s.cars[p.car];double speed=abs(a.v),oldVelocity=a.v;
   double &tank=s.coast.fuel[p.car];V start=a.p;
@@ -219,7 +229,7 @@ struct Game {
   if(space(a.p,p.car,an,true))a.a=an;
   V q=a.p+dir(a.a)*(a.v*dt)+dir(a.a).left()*(motion.lateral*10*dt);
   // Ease straight starts off the curb into the outbound lane.
-  if(a.p.y<11500&&!c.x&&a.v>0&&abs(sin(a.a))<.045){
+  if(!worldWiped&&a.p.y<11500&&!c.x&&a.v>0&&abs(sin(a.a))<.045){
    for(int y:rows)if(abs(a.p.y-y)<100&&(a.p.y-y)*cos(a.a)>0){
     double delta=y+copysign(34.,cos(a.a))-a.p.y;
     q.y+=clamp(delta,-a.v*dt*.35,a.v*dt*.35);
@@ -304,6 +314,7 @@ struct Game {
  }
  #include "routine.inc"
  void update(Controls c,double dt){
+  syncWorld();
   if(visit>0){
    visit-=dt;
    if(visit<=0)note(club()?"LEN   /   +$25 ON EVERY CHOP SALE":"VERA   /   K THEN 9 FOR A PREMIUM CAR LEAD",5);
@@ -311,6 +322,7 @@ struct Game {
   }
   if(view==8){if(typing)return;camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410)/editorScale(),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410)/editorScale(),0.,double(MY));return;}
   if(flight.kind){fly(c,dt);return;}
+  if(worldWiped){if(!view)blankUpdate(c,dt);return;}
   if(view==4)aim+=dt*2.75;
   if(view!=0)return;
   ttl-=dt;
@@ -321,12 +333,7 @@ struct Game {
    p.breakTime=0;
    if(file().yielded){file().yielded=false;file().cuffs=0;note("RESISTING ARREST");}
   }
-  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,c,dt);else{
-   V d{double(c.x),double(c.y)};
-   if(d.len()>0){p.a=atan2(d.y,d.x);d=d.unit()*dt*(belt().evade>0?308:c.fast?160:96);
-    V n=p.p+V{d.x,0};if(walk(n))p.p=n;
-    n=p.p+V{0,d.y};if(walk(n))p.p=n;p.steps+=dt*(c.fast?16:10);}
-  }
+  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,c,dt);else stride(c,dt);
   streetPreTick(dt);
   for(int i=0;i<s.count;i++)if(s.cars[i].traffic)trafficTick(i,dt);
   streetTick(dt);

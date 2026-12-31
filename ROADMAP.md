@@ -2811,6 +2811,8 @@ The F12 workspace combines terrain, road and decoration tools with undo, locked 
 
 Keep placement separate from temporary GM actions. A draft can be previewed, discarded, promoted or rolled back. Add an object inspector, rotation, duplication, rectangles, terrain brushes, reusable building templates, floors, doors, linked tills, population spawners, patrol zones, traffic arrows and conditional events. A placed functional object supplies its own defaults. Generate lanes and test routes when a road changes. Offer independent switches for editing, powers, collision overlays, command console and NPC control. Keep them removable from public packages.
 
+Current progress: four citygen-based city and town templates can be previewed and placed as editable roads and solid building tiles. Interiors, services, arbitrary city seeds and civilian routes on authored roads remain future work.
+
 ### Vehicle contract
 
 Use a persistent identity beyond the current 160-slot active fleet. Store model, year, trim, motor, mileage, paint, driver, papers, tyre state, contents and ownership history. Add dated newspaper ads, factory options, salvaged wrecks, estate sales and one-off vehicles. A player can find a favourite before unlocking a business. Retain the free starter apartments and car storage.

@@ -21,6 +21,7 @@ void decor(int type,V p,double t){
  case LandPaint:case WaterPaint:case RoadPaint:case ClearNature:break;
  case Pine:pineCanopy(x,y,23);break;
  case Rock:disk(x,y,13,0x6c7073);disk(x-3,y-4,8,0x98968d);break;
+ case TownBuilding:box(x-16,y-16,32,32,0x9d8276,ink,1);b(x-12,y-11,24,2,cream);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);
  }
  drawingPlacedNature=wasPlaced;
@@ -31,24 +32,24 @@ void decor(int type,V p,double t){
   for(int y=40;y<458;y+=3)for(int x=184;x<744;x+=3){
    V p=g.camera+(V{x+1.5,y+1.5}-center)*(1/scale);
    if(land(p)){
-    U colour=editedRoad(p)?road:p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
+    U colour=editedRoad(p)?road:worldWiped?0xc0b47c:p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
     b(x,y,3,3,colour);
    }
   }
   auto point=[&](V p){return (p-g.camera)*scale+center;};
-  for(auto l:highway){
+  if(!worldWiped)for(auto l:highway){
    V a=point(l.a),z=point(l.b);
    if(max(a.x,z.x)<184||min(a.x,z.x)>744||max(a.y,z.y)<40||min(a.y,z.y)>458)continue;
    V d=l.b-l.a;int n=max(1,int(d.len()/32));
    for(int i=0;i<n;i++){V p=l.a+d*(i/double(n));if(land(p))line(point(p),point(p+d*(1./n)),max(1,int(180*scale)),road);}
   }
-  for(auto &s:sites){
+  if(!worldWiped)for(auto &s:sites){
    V p=point({double(s.r.x),double(s.r.y)});
    b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
   }
-  for(auto &a:g.draft)if(!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
+  for(auto &a:g.draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
-   U c=a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
+   U c=a.type==TownBuilding?0x9d8276:a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
    int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);
   }
@@ -120,13 +121,21 @@ void builderPanel(Game &g){
   }
  }
  V q=g.spot();
- if(g.editCanvas()){
+ if(g.editCanvas()||g.cityConfirm){
   origin();
   auto preview=[&](V p,U c){
    V s=(p-g.camera)*g.editorScale()+center;int r=max(1,int(16*g.editorScale()));
    box(s.x-r,s.y-r,r*2,r*2,deep,c,1);
   };
-  if(g.editMode==EditPaint){for(auto p:g.brushCells(q))preview(p,g.brush==WaterPaint?pink:mint);}
+  if(g.cityConfirm){
+   auto &layout=cityPresets[g.cityPreset];
+   for(size_t i=0;i<layout.count;i++){
+    auto tile=layout.tiles[i];V p=g.cityAnchor+V{tile.x*32.,tile.y*32.};
+    V screen=(p-g.camera)*g.editorScale()+center;
+    if(screen.x>=184&&screen.x<744&&screen.y>=40&&screen.y<458)preview(p,tile.kind?gold:mint);
+   }
+  }
+  else if(g.editMode==EditPaint){for(auto p:g.brushCells(q))preview(p,g.brush==WaterPaint?pink:mint);}
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
    for(size_t i=1;i<g.editPolygon.size();i++)line(screen(g.editPolygon[i-1]),screen(g.editPolygon[i]),2,gold);
@@ -184,9 +193,25 @@ void builderPanel(Game &g){
  }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
  b(0,458,W,82,ink);
  txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K KEY WEST   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
- txt("/ FIND P SAMPLE   F REFERENCE N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
- txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OBJECTS",18,507,1,gold,-1);
+ txt("Z CITY Q PLACE   / FIND P SAMPLE   F REF N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
+ txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size()-wipedList(g.draft))+" OBJECTS",18,507,1,gold,-1);
+ txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",940,507,1,pink,1);
  txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,526,2,cream,-1);
+ if(g.wipeConfirm){
+  box(130,130,700,280,ink,pink,4);
+  if(wipedList(g.draft)){
+   txt("RESTORE THE ORIGINAL MAP?",480,185,3,mint);
+   txt("YOUR PAINT AND PLACED OBJECTS STAY ON TOP OF IT.",480,260);
+  }else{
+   txt("WIPE THE ENTIRE MAP?",480,170,3,pink);
+   txt("ALL TERRAIN, ROADS, BUILDINGS AND OBJECTS GO.",480,215);
+   txt("EVERYTHING BECOMES WATER, INCLUDING BOTH SPAWNS.",480,245,2,gold);
+   txt("NO TRAFFIC, PEOPLE, POLICE, JOBS, STORY OR MAP.",480,275,2,gold);
+   txt("PAINT LAND THEN PRESS T TO PLACE YOURSELF.",480,305);
+   txt("U UNDOES. ESC DISCARDS. 0 RESTORES LATER.",480,335,2,ice);
+  }
+  txt("Y  CONFIRM      N  CANCEL",480,380,2,cream);
+ }
  cursor(g);
 }
 void paperPanel(Game &g){

@@ -28,13 +28,14 @@ template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  return a;
 }
 bool save(const Game &g,string path){
+ const State &state=g.held?*g.held:g.s;
  error_code ec;fs::create_directories(fs::path(path).parent_path(),ec);if(ec)return false;
  if(fs::exists(path,ec)){
   fs::copy_file(path,path+".bak",fs::copy_options::overwrite_existing,ec);
   if(ec)return false;
  }
- ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(g.s),size=sizeof(g.s);
- f.write("PEN7711",8);f.write((const char*)&size,sizeof(size));f.write((const char*)&hash,sizeof(hash));f.write((const char*)&g.s,sizeof(g.s));f.close();
+ ofstream f(path+".new",ios::binary|ios::trunc);U hash=fingerprint(state),size=sizeof(state);
+ f.write("PEN7711",8);f.write((const char*)&size,sizeof(size));f.write((const char*)&hash,sizeof(hash));f.write((const char*)&state,sizeof(state));f.close();
  if(!f)return false;
  fs::rename(path+".new",path,ec);return !ec;
 }
@@ -59,14 +60,17 @@ bool loadSave(Game &g,string path){
   auto &h=s.h[id];auto &a=s.coast.trip[id];
   if(h.car>=s.count||h.car< -1||h.job< -1||h.job>=stops||a.boat< -1||a.boat>=docks)return false;
   if(a.rob< -1||a.rob>=pumps||a.race<0||a.race>=int(size(racePath)))return false;
-  if(a.boat<0?(!land(h.p)&&s.fight.heroes[id].dead<=0):(h.car>=0||!navigable(h.p)))return false;
+  if(a.boat>=0&&h.car>=0)return false;
+  if(!(h.p.x>=0&&h.p.x<MX&&h.p.y>=0&&h.p.y<MY))return false;
+  // A blank map says nothing about where a campaign hero may stand.
+  if(!worldWiped&&(a.boat<0?(!land(h.p)&&s.fight.heroes[id].dead<=0):!navigable(h.p)))return false;
  }
  for(auto &n:s.coast.local)if(n.target< -1||n.target>1||n.gun<0||n.gun>=Arms)return false;
  if((s.guest>=0&&s.fare<0)||s.fare< -1||s.fare>=stops||s.rider>1||s.guest>1||(s.tow==2&&s.rider<0))return false;
  for(auto &a:s.fight.heroes)if(a.weapon<0||a.weapon>=Arms||a.hp<0||a.hp>100)return false;
  if(s.fight.nextDrop<0||s.fight.nextFx<0)return false;
  for(auto &d:s.fight.drops)if(d.item<0||d.item>=Arms)return false;
- g.mouse.cancel();g.s=s;g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
+ g.mouse.cancel();g.s=s;g.held.reset();g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
 }
 #include "audio.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
@@ -104,6 +108,7 @@ void action(Game&g,int key){
  if(g.view==10){if(key=='1')g.spendNight();else if(key==27)g.view=0;return;}
  if(g.flight.kind){if(key=='e')g.landFlight();if(key=='m')g.view=g.view?0:3;return;}
  if(g.view==8){g.editKey(key);return;}
+ if(worldWiped&&g.view!=5){g.blankKey(key);return;}
  if(g.view==9){g.trade(key);return;}
  if(key==27||key=='e'||key=='m'||key=='p'||key=='g'||key=='f')g.mouse.cancel();
  if(key==27){g.rack=0;g.view=g.view?0:1;return;}
@@ -176,9 +181,9 @@ void capture(Game&g,string name){
  draw(g);ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
 }
 void pointerEvent(Game&g,const Event& ev){
- if(g.visit>0||g.flight.kind||g.view==9)return;
+ if(g.visit>0||g.flight.kind||g.view==9||(worldWiped&&g.view!=8))return;
  if(g.view==8){
-  if(!g.pendingWater.empty()||g.importConfirm)return;
+  if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm)return;
   if(ev.type>=0x400&&ev.type<=0x402){
    int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
    int button=ev.scan&255;
@@ -273,7 +278,7 @@ int run(bool smoke){
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
    if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;
-   if(ev.scan==62&&!smoke){g.mouse.cancel();g.note(save(g,pathName())?"GAME SAVED":"SAVE FAILED");g.view=0;continue;}
+   if(ev.scan==62&&!smoke){g.mouse.cancel();g.note(save(g,pathName())?(g.held?"CAMPAIGN SAVED / BLANK TRIP NOT KEPT":"GAME SAVED"):"SAVE FAILED");g.view=0;continue;}
    if(ev.scan==66&&!smoke){g.note(loadSave(g,pathName())?"GAME LOADED":"NO VALID SAVE");g.view=0;continue;}
    if(g.view==1&&ev.key=='q'){loop=false;break;}
    action(g,ev.key);
@@ -291,7 +296,7 @@ int run(bool smoke){
   {ZoneScopedN("Simulation");while(lag>=step){g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
   {ZoneScopedN("Voice mixing");voices.mix(g);}
-  silent=g.muted||g.view==1;siren=g.alert(g.s.active);motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
+  silent=g.muted||g.view==1;siren=!g.held&&g.alert(g.s.active);motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
   {ZoneScopedN("Draw");draw(g);}
   {ZoneScopedN("Present");
    if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}

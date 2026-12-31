@@ -81,6 +81,10 @@ void atlasRoads(Atlas m,bool detail=true){
   int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
   patch(x,y,32,32,cream);
  }
+ if(detail)for(auto key:buildingEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  patch(x,y,32,32,0xefd092);
+ }
 }
 void mapScreen(Game &g){
  auto &s=g.s;Atlas m(g);
@@ -128,7 +132,7 @@ void mapScreen(Game &g){
  if(s.motors.accepted){V q=m.point(s.motors.meet);if(m.inside(q,14)){disk(q.x,q.y,13,gold);disk(q.x,q.y,10,deep);}}
  mark(g.homeBay(),"P",gold,2);
  if(g.mapScale)for(auto a:pads)mark(a,"H",mint);
- if(g.mapScale)for(auto a:world.objects)if(a.type>=Dealer)mark(a.p,a.type==Clinic?"+":a.type==FuelPoint?"G":a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
+ if(g.mapScale)for(auto a:world.objects)if(a.type>=Dealer&&a.type<=Clinic)mark(a.p,a.type==Clinic?"+":a.type==FuelPoint?"G":a.type==Helipad?"H":a.type==Chop?"X":"L",mint);
  for(int i:{1-s.active,s.active}){
   auto q=m.point(s.h[i].p);
   if(m.inside(q,7)){disk(q.x,q.y,7,ink);disk(q.x,q.y,5,colors[i]);}

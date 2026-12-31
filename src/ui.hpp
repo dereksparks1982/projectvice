@@ -125,8 +125,46 @@ void bowling(Game &g){
 }
 #include "police_ui.hpp"
 #include "builder_ui.hpp"
+void restartPanel(){
+ b(146,173,668,194,ink);txt("RESTART IN BAYFRONT?",480,218,3,pink);
+ txt("THE NEXT SAVE WILL REPLACE THIS RUN.",480,270);
+ txt("ENTER  UNDERCOVER   S  SANDBOX   ESC  BACK",480,325,2,mint);
+}
+// A wiped map draws from a whitelist so no built-in content can show through.
+void blankScene(Game &g){
+ auto &s=g.s;
+ origin({W*.5-g.camera.x,H*.5-g.camera.y});
+ fill(buf.begin(),buf.end(),0x158aa6);
+ paintedTerrain();
+ earthArt(s.earth,g.camera);
+ for(auto &a:g.view==8?g.draft:world.objects)
+  if(a.type!=WorldWipe&&(g.view!=8||g.layerShown(a.type)))decor(a.type,a.p,s.time);
+ if(g.afloat()){Stamp k(g.boat().p,g.boat().a);k.r(-40,-16,82,32,ink);k.r(-36,-13,72,26,cream);}
+ for(int i=0;i<s.count;i++)if(g.occupied(i)||s.cars[i].owner>=0){vehicle(s.cars[i],false,false);trimArt(g,i);}
+ for(int i:{1-s.active,s.active}){
+  auto &h=s.h[i];
+  if(s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type)))
+   person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
+  V a=h.p-V{0,h.car>=0?44.:27.};
+  if(s.active==i)for(int j=0;j<7;j++)b(a.x-7+j,a.y+j,15-2*j,2,colors[i]);
+  else if(visible(a,0))txt(names[i],a.x,a.y,2,colors[i]);
+ }
+ origin();
+}
+void blankDraw(Game &g){
+ blankScene(g);
+ if(g.view==8)return;
+ b(0,0,W,40,ink);txt("BLANK WORLD   /   "+names[g.s.active],18,20,2,mint,-1);
+ txt(g.money(g.me().money),940,20,2,cream,1);
+ if(g.ttl>0)meter(g.info,468-width(g.info)/2,395,width(g.info)+24,gold);
+ bool stranded=!g.afloat()&&!land(g.me().p);
+ meter(stranded?"OPEN WATER   /   F12, PAINT LAND, T TO MOVE THERE":"F12 BUILDER   E CAR   F PUMP/AID   TAB SWAP",145,488,665,stranded?pink:cream);
+ if(g.view==1){shade(150);help(g);}
+ if(g.view==5){shade(150);restartPanel();}
+}
 void draw(Game &g){
  if(g.view==8&&g.editZoom){editorScene(g);builderPanel(g);return;}
+ if(worldWiped){blankDraw(g);if(g.view==8)builderPanel(g);return;}
  auto &s=g.s;auto &p=g.me();double t=s.time;
  double night=clamp((sin((t*1.5+1110)/1440*PI*2+PI/2)+.08)*1.8,0.,1.);
  scenery(g.camera,t,night);
@@ -192,9 +230,5 @@ void draw(Game &g){
  if(g.visit>0){shade(235);txt(g.visitName,480,255,3,pink);txt("LATER THAT NIGHT",480,298,2,cream);return;}
  if(!g.view&&g.belt().dead<=0&&g.file().busted<=0)cursor(g);
  if(g.view){shade(150);if(g.view==6)arsenalPanel(g);if(g.view==7)storePanel(g);if(g.view==1)help(g);if(g.view==2)phone(g);if(g.view==3)mapScreen(g);if(g.view==4)bowling(g);
-  if(g.view==5){
-    b(146,173,668,194,ink);txt("RESTART IN BAYFRONT?",480,218,3,pink);
-    txt("THE NEXT SAVE WILL REPLACE THIS RUN.",480,270);
-    txt("ENTER  UNDERCOVER   S  SANDBOX   ESC  BACK",480,325,2,mint);
-  }}
+  if(g.view==5)restartPanel();}
 }

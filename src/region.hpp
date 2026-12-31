@@ -70,6 +70,6 @@ const vector<Crossing>& crossings(){
 }
 int heading(double a){return (int(lround(a*2/PI))%4+4)%4;}
 bool navigable(V q){
- return q.x>45&&q.x<MX-45&&q.y>45&&q.y<MY-45&&!inland(q,-32);
+ return q.x>45&&q.x<MX-45&&q.y>45&&q.y<MY-45&&(worldWiped?!land(q):!inland(q,-32));
 }
 bool samePlace(V a,V b,double r){V d=a-b;return abs(d.x)<=r&&abs(d.y)<=r&&d.dot(d)<r*r;}

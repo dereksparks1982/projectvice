@@ -9,6 +9,7 @@
 #include <cstring>
 #include <cstdio>
 #include <filesystem>
+#include <memory>
 using namespace std;
 constexpr int W=960,H=540;
 constexpr double PI=3.141592653589793;
