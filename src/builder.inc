@@ -377,7 +377,6 @@ void blankUpdate(Controls c,double dt){
 // Keys that cannot reach a built-in service, character or landmark.
 void blankKey(int key){
  syncWorld();
- if(key==27||key=='e'||key==9)mouse.cancel();
  if(key==27){view=view?0:1;return;}
  if(view==1&&key=='n'){view=5;return;}
  if(view)return;

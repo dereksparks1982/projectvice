@@ -1,3 +1,7 @@
+# Vehicle controls
+
+- Restore keyboard driving and the original left/right mouse vehicle actions, including machinery controls.
+
 # Plain Clothes opening
 
 - New story start: Ray, just out of prison, helps Kit escape a store guard; their first gas-station job turns into a shootout and a run to the Everglades.

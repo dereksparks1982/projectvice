@@ -22,12 +22,12 @@
   g.machineryAction();check(g.s.machine[excavator].spoil>0,"excavator loads bucket");
   int load=g.s.machine[excavator].spoil;g.machineryPointer(true,true);
   check(g.s.machine[excavator].spoil<load,"excavator dumps bucket");
-  Event secondary{};secondary.type=0x401;secondary.scan=4;secondary.key=int(center.x);
-  int y=int(center.y);memcpy(secondary.tail,&y,4);pointerEvent(g,secondary);
+  Event click{};click.type=0x401;click.scan=1;click.key=int(center.x);
+  int y=int(center.y);memcpy(click.tail,&y,4);pointerEvent(g,click);
   load=g.s.machine[excavator].spoil;
-  check(load>0&&!g.mouse.brake,"first side button operates machinery without braking");
-  secondary.scan=5;pointerEvent(g,secondary);
-  check(load>0&&g.s.machine[excavator].spoil<load&&!g.mouse.drive,"side button retains machinery dump");
+  check(load>0,"left click operates machinery");
+  click.scan=3;pointerEvent(g,click);
+  check(g.s.machine[excavator].spoil<load,"right click dumps machinery spoil");
  }
  if(dozer>=0){
   g.me().car=dozer;g.me().p=g.s.cars[dozer].p;g.camera=g.me().p;g.machineryAction();
