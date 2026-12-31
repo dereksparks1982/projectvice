@@ -1,3 +1,32 @@
+# Editor and driving playtest
+
+- Add shoreline land/water brushes, polygon fill, zoom, Key West guide, stroke undo and collision warnings. Save and export terrain alongside decoration using PEN3 while retaining older map support.
+- Use Box2D segment distance for vehicle overlap and a tire slip and axle-load model adapted from carphysics2d. Permit movement out of overlap without allowing deeper penetration.
+- Add map import and a local source and executable export script.
+- Remove the partner trust score and meter; contact benefits remain separate.
+
+# v0.0.13 — Cypress Crossing
+
+- Built a distinct rural town into the peninsula's inland route, with 20 named local businesses, gathering places and trailer courts.
+- Added a small resident population with rural clothing colors and a reliable mix of pickups, 4x4s, wagons and vans.
+- Added the optional Cypress Derby, a second five-checkpoint road event with its own start, navigation and completion.
+- Expanded marker-free traffic stories to three cargo runs: cocaine, stolen farm goods and bootleg liquor.
+- Expanded the southbound road to Key West, adding an inhabited island district, fuel, dock and a third Missing Freight ending through the local union.
+- Made the city-to-town trip deliberate and kept the town at under half the urban core's mapped footprint.
+- Recorded the original-art, morally gray tone and open-relationship rules without a relationship meter or forced family arc.
+- Added rural-region and vehicle-spawn regression checks; kept the earlier save and world-builder files by moving this build to `sunshine13`.
+- Filled Pen City's empty block interiors without covering roads, and fitted the county map to the taller world.
+- Fixed officers snagging on shop corners while leaving Mercer Jewels.
+
+# v0.0.12 — One Island
+
+- Joined the northern districts into one large, continuous island and connected it to the southern gateway while retaining the offshore Keys.
+- Reshaped the coast and preserved narrow waterways beneath the existing causeway network.
+- Added distinct South Florida ground palettes and pine, cypress, mangrove, palmetto and sawgrass vegetation.
+- Relocated the northern docks to navigable shores and kept the ferry links working.
+- Kept the existing starting neighbourhoods, service locations, story destinations, save format and editor layers compatible.
+- Added regression coverage for island continuity, open-water boundaries, docks, ferries and route continuity.
+
 # v0.0.11 — Builder's Yard
 
 - Rebuilt F12 as a three-panel world-building workspace while keeping the game visible underneath it.

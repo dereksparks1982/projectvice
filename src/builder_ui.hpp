@@ -17,9 +17,40 @@ void decor(int type,V p,double t){
  case FuelPoint:box(x-12,y-17,24,34,red);box(x-8,y-12,16,11,cream);b(x+13,y-9,4,22,ink);break;
  case Clinic:box(x-15,y-15,30,30,cream);txt("+",x,y,3,red);break;
  case Helipad:disk(x,y,32,ink);disk(x,y,29,cream);disk(x,y,26,road);txt("H",x,y,4,gold);break;
+ case LandPaint:case WaterPaint:break;
+ case Pine:pineCanopy(x,y,23);break;
+ case Rock:disk(x,y,13,0x6c7073);disk(x-3,y-4,8,0x98968d);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);
  }
 }
+ void editorScene(Game &g){
+  origin();fill(buf.begin(),buf.end(),0x158aa6);
+  double scale=g.editorScale();
+  for(int y=40;y<458;y+=3)for(int x=184;x<744;x+=3){
+   V p=g.camera+(V{x+1.5,y+1.5}-center)*(1/scale);
+   if(land(p)){
+    U colour=p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
+    b(x,y,3,3,colour);
+   }
+  }
+  auto point=[&](V p){return (p-g.camera)*scale+center;};
+  for(auto l:highway){
+   V a=point(l.a),z=point(l.b);
+   if(max(a.x,z.x)<184||min(a.x,z.x)>744||max(a.y,z.y)<40||min(a.y,z.y)>458)continue;
+   V d=l.b-l.a;int n=max(1,int(d.len()/32));
+   for(int i=0;i<n;i++){V p=l.a+d*(i/double(n));if(land(p))line(point(p),point(p+d*(1./n)),max(1,int(180*scale)),road);}
+  }
+  for(auto &s:sites){
+   V p=point({double(s.r.x),double(s.r.y)});
+   b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
+  }
+  for(auto &a:g.draft)if(!terrainProp(a.type)&&g.layerShown(a.type)){
+   V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
+   U c=a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
+    g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
+   int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);
+  }
+ }
 void apartment(Game &g){
  bool inside=g.atHome()&&g.me().car<0&&!g.file().stars&&g.file().pending.witness<0;
  box(56,34,848,474,ink,deep,5);
@@ -73,52 +104,72 @@ void cityLayer(Game &g,double t){
 void builderPanel(Game &g){
  V q=g.spot();
  if(g.editCanvas()){
-  origin(center-g.camera);
-  if(g.editMode==EditPaint){box(q.x-16,q.y-16,32,32,deep,mint);decor(g.brush,q,g.s.time);}
+  origin();
+  auto preview=[&](V p,U c){
+   V s=(p-g.camera)*g.editorScale()+center;int r=max(1,int(16*g.editorScale()));
+   box(s.x-r,s.y-r,r*2,r*2,deep,c,1);
+  };
+  if(g.editMode==EditPaint){for(auto p:g.brushCells(q))preview(p,g.brush==WaterPaint?pink:mint);}
+  else if(g.editMode==EditPolygon){
+   auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
+   for(size_t i=1;i<g.editPolygon.size();i++)line(screen(g.editPolygon[i-1]),screen(g.editPolygon[i]),2,gold);
+   if(!g.editPolygon.empty())line(screen(g.editPolygon.back()),screen(q),2,mint);
+   preview(q,gold);
+  }
   else if(g.editAnchorSet){
    auto cells=g.editStroke(g.editAnchor,q,g.editMode==EditBox);
-   for(auto p:cells)if(visible(p)){box(p.x-16,p.y-16,32,32,deep,gold);decor(g.brush,p,g.s.time);}
-  }else box(q.x-16,q.y-16,32,32,deep,gold);
-  if(g.selected>=0&&g.selected<int(g.draft.size())){auto p=g.draft[g.selected].p;box(p.x-20,p.y-20,40,40,gold,cream,2);}
+   for(auto p:cells)preview(p,gold);
+  }else preview(q,gold);
+  if(g.selected>=0&&g.selected<int(g.draft.size()))preview(g.draft[g.selected].p,cream);
   origin();
  }
- b(0,0,W,40,ink);txt("PEN CITY    /    WORLD BUILDER",20,20,2,mint,-1);
- txt(g.editStatus,615,20,2,gold);
+ if(g.outlineGuide){
+  for(unsigned i=0;i<size(keyWestOutline);i++){
+   V a=(keyWestOutline[i]-g.camera)*g.editorScale()+center;
+   V z=(keyWestOutline[(i+1)%size(keyWestOutline)]-g.camera)*g.editorScale()+center;
+   line(a,z,2,mint);
+  }
+ }
+ b(0,0,W,40,ink);txt("PROJECT VICE / BUILDER",20,20,2,mint,-1);
+ txt(g.editStatus,540,20,1,gold);
  txt(to_string(int(q.x))+"   "+to_string(int(q.y)),940,20,2,cream,1);
  b(0,40,184,418,deep);txt("CATALOGUE",12,56,2,mint,-1);
  auto list=g.palette();
- for(int row=0;row<int(list.size());row++){
-  int i=list[row],y=80+row*23;
+ for(int row=0;row<16&&row+g.paletteTop<int(list.size());row++){
+  int i=list[row+g.paletteTop],y=80+row*23;
   if(g.brush==i)b(5,y-10,174,21,mint);
   txt(brushes[i],36,y,2,g.brush==i?ink:cream,-1);
   if(i<=Paving)box(10,y-8,17,17,array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[i]);
-  else if(i<Crate){disk(18,y,8,0x34795b);disk(16,y-2,3,i==Flower?pink:mint);}
+  else if(i<Crate||i==Pine){disk(18,y,8,0x34795b);disk(16,y-2,3,i==Flower?pink:mint);}
+  else if(i>=LandPaint)box(10,y-8,17,17,i==WaterPaint?blue:i==LandPaint?gold:cream);
   else txt(array<const char*,8>{"X","=","*","$","T","H","G","+"}[i-Crate],18,y,2,i==g.brush?ink:gold);
  }
+ txt("J / WHEEL SCROLL",12,447,1,ice,-1);
  b(744,40,216,418,deep);txt("TOOLS",760,56,2,mint,-1);
  for(int i=0;i<EditModes;i++){
   int y=82+i*28;if(g.editMode==i)b(752,y-12,200,24,gold);
   txt(to_string(i+1)+"  "+editModes[i],762,y,2,g.editMode==i?ink:cream,-1);
  }
- txt("LAYERS   L NEXT",760,196,2,mint,-1);
+ txt("LAYERS   L NEXT",760,224,2,mint,-1);
  for(int i=0;i<4;i++){
-  int y=232+i*28;bool shown=g.editVisible&(1u<<i);
+  int y=252+i*28;bool shown=g.editVisible&(1u<<i);
   if(g.editLayer==i)b(752,y-12,200,24,road);
   txt(string(shown?"O  ":"-  ")+editLayers[i],762,y,2,g.editLayer==i?gold:shown?cream:0x76778c,-1);
  }
- txt("H HIDE/SHOW   A ALL",760,346,2,ice,-1);
- b(752,363,200,2,road);
- txt("SELECTION",760,383,2,mint,-1);
+ txt("H HIDE/SHOW A ALL",760,360,1,ice,-1);
+ b(752,373,200,2,road);
+ txt("SELECTION",760,390,2,mint,-1);
  if(g.selected>=0&&g.selected<int(g.draft.size())){
   auto &a=g.draft[g.selected];
-  txt(brushes[a.type],760,406,2,gold,-1);
-  txt("X DELETE   D COPY",760,429,2,cream,-1);
+  txt(brushes[a.type],760,412,2,gold,-1);
+  txt("X DELETE   D COPY",760,432,2,cream,-1);
   txt("ARROWS MOVE",760,450,2,ice,-1);
- }else txt("CLICK WITH TOOL 2",760,413,2,cream,-1);
+ }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
  b(0,458,W,82,ink);
- txt(g.typing?"FIND "+g.filter+"_":"/ FIND   P SAMPLE   O OWNER   - = PRICE   T TEST POSITION",18,476,2,mint,-1);
- txt(string(operators[g.operatorId])+"   "+to_string(g.price)+"/$1   /   "+to_string(g.draft.size())+" OBJECTS   /   "+brushes[g.brush],18,498,2,gold,-1);
- txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,523,2,cream,-1);
+ txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K KEY WEST   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
+ txt("/ FIND   P SAMPLE   O OWNER   - = PRICE   T TEST POSITION   B IMPORT",18,493,1,ice,-1);
+ txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OBJECTS",18,507,1,gold,-1);
+ txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,526,2,cream,-1);
  cursor(g);
 }
 void paperPanel(Game &g){
@@ -154,7 +205,6 @@ void motorPanel(Game &g){
  }else txt("APPROACH A PARKED VEHICLE FOR ITS PRICE",480,224);
  txt("CHOP SALES  "+to_string(g.driver().sales)+(g.driver().sales>=3?"   KEY PRESS EARNED":"   KEY PRESS AT THREE"),480,292,2,mint);
  txt("AT PAD ON FOOT   5 SCOUT   6 UTILITY   7 TWIN PROP",480,338,2,ice);
- txt("PARTNER TRUST  "+to_string(g.driver().opinion),480,389,2,cream);
  txt(string(g.driver().contact[0]?"9 VERA CAR TIP":"VERA AT PALM COURT")+"    "+(g.driver().contact[1]?"LEN SALES +$25":"LEN AT BLUE ROOM"),480,421,2,mint);
  txt("L  CLASSIFIEDS    G  GARAGE    ESC  CLOSE",480,466,2,gold);
 }

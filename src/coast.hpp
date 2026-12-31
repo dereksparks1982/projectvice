@@ -5,6 +5,53 @@ struct Zone {Rect r; string name; U turf,roof;};
 vector<Zone> zones;
 vector<Rect> spans;
 vector<array<int,4>> cuts;
+constexpr Rect penCity{7280,320,4800,4800};
+constexpr Rect ruralTown{2520,4700,3240,3240};
+enum MainlandBiome{PineFlatwoods,EvergladesMarsh,MangroveCoast,KeysScrub,CoastalBeach};
+unsigned terrainNoise(int x,int y){
+ unsigned n=unsigned(x)*0x9e3779b9u+unsigned(y)*0x85ebca6bu;
+ n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);
+}
+Rect channelAround(Rect r){
+ return r.w>=r.h?Rect{r.x,r.y-80,r.w,r.h+160}:
+  Rect{r.x-80,r.y,r.w+160,r.h};
+}
+bool channelWater(V p){
+ for(auto r:spans)if(r.covers(p))return false;
+ for(auto r:spans)if(channelAround(r).covers(p))return true;
+ return false;
+}
+int trimEdge(int id,int row,bool east);
+bool mainIslandLand(V p){
+ if(zones.empty()||zones.back().name!="PENINSULA ISLAND"||channelWater(p))return false;
+ auto r=zones.back().r;if(!r.covers(p))return false;
+ int row=clamp(int(p.y)-r.y,0,r.h),id=int(zones.size())-1;
+ return p.x>r.x+trimEdge(id,row,false)&&p.x<r.x+r.w-trimEdge(id,row,true);
+}
+MainlandBiome mainlandBiome(V p){
+ if(penCity.covers(p))return PineFlatwoods;
+ if(ruralTown.covers(p))return PineFlatwoods;
+ unsigned n=terrainNoise(int(p.x)/1050,int(p.y)/1050);
+ if(p.y>8200&&p.x<12600)return EvergladesMarsh;
+ if(p.x<2100&&p.y>4700)return MangroveCoast;
+ if(p.x>13800)return CoastalBeach;
+ if(p.x>10500&&p.y>7000)return KeysScrub;
+ if(p.x>8600&&p.y<8500)return PineFlatwoods;
+ if((n&7)==0)return EvergladesMarsh;
+ if((n&15)==1)return MangroveCoast;
+ return PineFlatwoods;
+}
+U mainlandGround(V p){
+ auto biome=mainlandBiome(p);
+ unsigned n=terrainNoise(int(p.x)/160,int(p.y)/160);
+ switch(biome){
+  case EvergladesMarsh:{const U c[]={0x607f4d,0x6c8950,0x718750,0x52734c,0x82905b};return c[n%5];}
+  case MangroveCoast:{const U c[]={0x547d59,0x5b855b,0x6c8e5d,0x52765a,0x7a9564};return c[n%5];}
+  case KeysScrub:{const U c[]={0x8f9b69,0x9ca275,0x7f9062,0xaaa77a,0x849267};return c[n%5];}
+  case CoastalBeach:{const U c[]={0xd2bf8e,0xcbb987,0xd9c99a,0xc5b583,0xe0cea0};return c[n%5];}
+  default:{const U c[]={0x66845a,0x708b5e,0x58794f,0x799263,0x638153};return c[n%5];}
+ }
+}
 bool readCounty(istream &input){
  string tag;int nz,ns;
  if(!(input>>tag>>nz>>ns)||tag!="COUNTY1"||nz<11||nz>128||ns<10||ns>256)return false;
@@ -35,19 +82,50 @@ constexpr int rows[]={320,960,1600,2240,2880,3520,4160,4800,5440,6080,6720,7360,
 int trimEdge(int id,int row,bool east){
  int limit=zones[id].r.h;
  int n=max(cuts[id][east]-row,cuts[id][east+2]-(limit-row));
+ if(zones[id].name=="PENINSULA ISLAND"){
+  double t=clamp(row/double(limit),0.,1.);
+  double coast=east?660+920*sin(t*2*PI+1.15)+380*sin(t*5*PI):
+   520+780*sin(t*2*PI-.25)+320*sin(t*5*PI+1.4);
+  n=max(n,max(150,int(coast)));
+ }
  return n<=0?0:n+((row/16+id*7)%5)*3;
 }
 bool inland(V p,int k=0){
- if(p.y>=11500)return southern(p,k,false);
+ if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
+ if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+  if(terrainOverride(p+d)==0)return false;
+ int edited=terrainOverride(p);
+ if(edited>=0){
+  if(!edited){
+   if(k<0)for(V d:{V{double(-k),0},V{double(k),0},V{0,double(-k)},V{0,double(k)}})
+    if(inland(p+d))return true;
+   return false;
+  }
+  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+   if(!inland(p+d))return false;
+  return true;
+ }
+ if(channelWater(p))return false;
  for(int i=0;i<int(size(zones));i++){
   auto r=zones[i].r;if(!r.covers(p,-k))continue;
   int row=clamp(int(p.y)-r.y,0,r.h);
   if(p.x>r.x+k+trimEdge(i,row,false)&&p.x<r.x+r.w-k-trimEdge(i,row,true))return true;
  }
+ if(p.y>=shoreY)return southern(p,k,false);
+ return false;
+}
+bool districtRoad(V p){
+ int count=zones.size()&&zones.back().name=="PENINSULA ISLAND"?int(zones.size())-1:int(zones.size());
+ for(int i=0;i<count;i++){
+  auto r=zones[i].r;if(!r.covers(p))continue;
+  int row=clamp(int(p.y)-r.y,0,r.h);
+  if(p.x>r.x+trimEdge(i,row,false)&&p.x<r.x+r.w-trimEdge(i,row,true))return true;
+ }
  return false;
 }
 bool junction(int x,int y){
- if(!inland({double(x),double(y)}))return false;
+ V p{double(x),double(y)};
+ if(!inland(p)||(!districtRoad(p)&&!mainIslandLand(p)))return false;
  if(y>7000&&x>11000)return false;
  if(y>=3860&&x>=14400)return false;
  return true;
@@ -67,18 +145,37 @@ constexpr Station stations[]={
 constexpr int pumps=size(stations);
 struct Harbour{
  int x,y,side;
- V quay()const{return side==2?V{double(x),y-48.}:V{x-side*42.,double(y)};}
- V berth()const{return side==2?V{double(x),y+76.}:V{x+side*53.,double(y)};}
+ V quay()const{return side==2?V{double(x),y-48.}:side==-2?V{double(x),y+48.}:V{x-side*42.,double(y)};}
+ V berth()const{return side==2?V{double(x),y+76.}:side==-2?V{double(x),y-76.}:V{x+side*53.,double(y)};}
 };
 Harbour ports[]={
  {2540,1688,1},{5780,1688,-1},{2540,4888,1},{5100,3608,1},
  {10860,4248,1},{12180,2328,-1},{12180,4888,-1},{8300,6808,1},
- {2540,8088,1},{9580,10008,1},{11540,7448,-1},{14100,9920,-1},{14240,15900,-1},{2000,16900,1},{10370,27050,1},{830,29200,-1}
+ {2540,8088,1},{9580,10008,1},{11540,7448,-1},{14100,9920,-1},{14240,15900,-1},{2000,16900,1},{10370,27050,1},{5300,31040,1}
 };
 constexpr int docks=size(ports);
 constexpr V wrecks[]={{3690,6380},{11100,5930},{13720,9150},{10240,10810},{5240,8050}};
 constexpr V signalBox{12160,7640},fort{14400,9890};
 void expandCoast(){
+ constexpr int shoreSide[]={1,-1,2,-2};
+ vector<Harbour> placed;
+ for(int i=0;i<12;i++){
+  Harbour best=ports[i];int bestDistance=numeric_limits<int>::max();
+  for(int side:shoreSide)for(int d=0;d<=18000;d+=16){
+   Harbour p=ports[i];p.side=side;
+   if(abs(side)==1)p.x+=side*d;
+   else p.y+=(side==2?d:-d);
+   V b=p.berth();
+   bool separated=true;
+   for(auto q:placed)if((p.quay()-q.quay()).len()<360){separated=false;break;}
+   if(separated&&b.x>45&&b.x<MX-45&&b.y>45&&b.y<MY-45&&!channelWater(b)&&inland(p.quay(),12)&&!inland(b,-32)){
+    if(d<bestDistance){best=p;bestDistance=d;}
+    break;
+   }
+  }
+  if(bestDistance<numeric_limits<int>::max())ports[i]=best;
+  placed.push_back(ports[i]);
+ }
  for(int i=12;i<docks;i++){
   auto &p=ports[i];
   if(i==13){p={0,0,1};continue;}

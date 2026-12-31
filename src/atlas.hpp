@@ -2,7 +2,7 @@
 struct Atlas {
  double scale;
  V centre;
- Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):.0132),centre(g.me().p){
+ Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):416./MY),centre(g.me().p){
   if(!g.mapScale)centre={MX/2.,MY/2.};
   else{centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
  }
@@ -26,13 +26,25 @@ void atlasRoads(Atlas m,bool detail=true){
  };
  b(34,65,600,416,0x10536a);
  for(auto r:spans)patch(r.x,r.y,r.w,r.h,0xf1c684);
- for(int i=0;i<int(size(zones));i++){
+ for(int pass=0;pass<int(size(zones));pass++){
+  int i=pass==0?int(size(zones))-1:pass-1;
   auto [r,title,turf,roof]=zones[i];auto [x,y,w,h]=r;
-  patch(x-22,y,w+44,h,0x76cdb4);
   patch(x,y,w,h,mix(turf,deep,71));
+  if(title=="PEN CITY"||title=="CYPRESS CROSSING"){
+   for(int a:cols)if(a>x&&a<x+w)patch(a-36,y,72,h,0x354155);
+   for(int a:rows)if(a>y&&a<y+h)patch(x,a-36,w,72,0x354155);
+   continue;
+  }
   if(i>=9)continue;
   for(int a:cols)if(a>x&&a<x+w&&(i!=5||a<14000))patch(a-53,y,106,h,0x354155);
   for(int a:rows)if(a>y&&a<y+h)patch(x,a-53,i==5?1780:w,106,0x354155);
+ }
+ for(int y=65;y<481;y+=4)for(int x=34;x<634;x+=4){
+  V p=m.centre+(V{double(x-334),double(y-273)})*(1./m.scale);
+  if(!mainIslandLand(p))continue;
+  bool district=false;
+  for(int i=0;i+1<int(zones.size());i++)if(zones[i].r.covers(p)){district=true;break;}
+  if(!district)b(x,y,4,4,mainlandGround(p));
  }
  for(int id=0;id<int(size(zones));id++){
   auto r=zones[id].r;int h=max(1,int(1/m.scale));
@@ -43,6 +55,10 @@ void atlasRoads(Atlas m,bool detail=true){
    patch(edge-17,r.y+y,35,h,0x76cdb4);
   }
  }
+ for(auto r:spans){
+  auto c=channelAround(r);patch(c.x,c.y,c.w,c.h,0x10536a);
+ }
+ for(auto r:spans)patch(r.x,r.y,r.w,r.h,0xf1c684);
  if(m.centre.y+210/m.scale>shoreY){
   for(int y=65;y<481;y+=2)for(int x=34;x<634;x+=2){
    V p=m.centre+(V{double(x-334),double(y-273)})*(1./m.scale);
@@ -57,6 +73,10 @@ void atlasRoads(Atlas m,bool detail=true){
   }
  }
  if(detail&&m.scale>.05)for(auto &s:sites){auto r=s.r;patch(r.x,r.y,r.w,r.h,0xefd092);}
+ for(auto [key,solid]:terrainEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  patch(x,y,32,32,solid?0x78b787:0x10536a);
+ }
 }
 void mapScreen(Game &g){
  auto &s=g.s;Atlas m(g);
@@ -79,19 +99,24 @@ void mapScreen(Game &g){
  if(g.bag().diamonds){mark(precinct,"A",ice,2);mark(fence,"B",gold,2);}
  else mark(jewels,"J",gold);
  if(s.fare>=0&&s.guest<0)mark(targets[s.fare],"F",white);
- if(!g.bag().diamonds&&s.coast.stage==4)mark(cargo[4],"B",pink,2);
+ if(!g.bag().diamonds&&s.coast.stage==4){
+  mark(cargo[3],"A",gold,2);mark(cargo[4],"B",pink,2);mark(cargo[5],"K",ice,2);
+ }
  if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
   mark({1870,3140},"CYPRESS",cream);
-  mark({8720,2750},"GRAND PALM",cream);
+  mark({3540,5980},"CYPRESS CROSSING",gold);
+  mark({9680,2720},"PEN CITY",cream);
+  mark(ruralRacePath[0],"T",gold);
   mark({14400,4480},"KESTREL",cream);
   mark({6870,9880},"LUCERO",cream);
   mark({4620,14500},"EVERGLADES",mint);
-  mark({13020,16400},"PEN CITY",cream);
+  mark({13020,16400},"SOUTH BAY",cream);
   mark({14100,21100},"UPPER KEYS",cream);
   mark({9700,26100},"MARATHON",gold);
   mark({1750,29900},"LANDS END",gold);
+  mark(keyWestCenter,"KEY WEST",gold);
  }
  if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){
   for(int k:{-1,1}){b(q.x-9,q.y+k*9,19,2,gold);b(q.x+k*9,q.y-9,2,19,gold);}

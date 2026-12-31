@@ -6,7 +6,9 @@ string regionalHint(Game &g){
  if(g.me().car>=0&&g.service(FuelPoint))return "F GAS   B REPAIR";
  if(g.me().car<0&&!g.afloat()&&g.service(Clinic))return "F FIRST AID $10";
  int station=g.station(),k=g.pier();
- if(g.atStory())return g.s.coast.stage==4?(samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
+ if(g.atStory())return g.s.coast.stage==4?
+  (samePlace(g.me().p,cargo[5],86)?"F  DELIVER LEDGER TO KEY WEST UNION":
+   samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
  if(station>=0){
   if(g.me().car>=0)return (g.fuelPrice()?"F  GAS "+g.money(min(g.fuelPrice(),g.me().money)):"TANK FULL")+string("   B  REPAIR $35");
   if(g.trip().rob>=0)return "STAY BY TILL    F CANCEL";
@@ -54,7 +56,7 @@ void regionalArt(Game &g,double night){
  }
  if(g.s.coast.stage){
   int i=g.s.coast.stage-1;
-  for(int j=i;j<=(i==3?4:i);j++)if(visible(cargo[j])){
+  for(int j=i;j<=(i==3?5:i);j++)if(visible(cargo[j])){
    person(cargo[j],pink,PI/2,0,2);label(storyName[j],cargo[j],gold);
   }
  }
@@ -78,7 +80,7 @@ void journeyHud(Game &g){
  auto goal=g.goal();int dest=g.destination();
  if(goal.x){
   bool tow=s.tow==2&&s.rider==s.active;
-  string name=g.trip().race?"RUN "+to_string(int(ceil(g.trip().deadline-s.time)))+"S":
+  string name=g.trip().race?string(g.trip().raceType?"DERBY ":"RUN ")+to_string(int(ceil(g.trip().deadline-s.time)))+"S":
     g.trip().pin.x?"WAYPOINT":dest>=0?(tow?"TOW TRUCK":places[dest]):storyName[s.coast.stage-1];
   V v=goal-p.p;
   string nav=string(v.y>60?"S":v.y< -60?"N":"")+(v.x>60?"E":v.x< -60?"W":"");
@@ -91,7 +93,9 @@ void journeyHud(Game &g){
   b(362,73,236,14,ink);b(365,76,int(230*(1-g.trip().hold/3)),8,pink);
  }
  if(g.ttl<=0&&(s.coast.bulletin>s.time||g.wet())){
-  const char* lines[]={"","WPEN   /   GAS STATION ALARM","WPEN   /   FREIGHT CASE CLOSED","WPEN   /   COUNTY BOSS INDICTED","WPEN   /   STORM. FERRIES HALTED."};
+  const char* lines[]={"","WPEN   /   GAS STATION ALARM","WPEN   /   FREIGHT CASE CLOSED",
+   "WPEN   /   COUNTY BOSS INDICTED","WPEN   /   STORM. FERRIES HALTED.",
+   "WPEN   /   KEY WEST UNION BUYS THE FERRY DOCK"};
   string msg=lines[s.coast.bulletin>s.time?s.coast.news:4];
   meter(msg,470-width(msg)/2,395,width(msg)+20,ice);
  }

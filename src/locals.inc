@@ -4,6 +4,8 @@ void newLocal(int i){
  if(i>=crowd-pumps){
   s.fight.people[i].p=stations[i-(crowd-pumps)].till();
   person.gun=roll(4)==0?Snub:0;
+ }else if((i>=88&&i<100)||(i>=100&&i<112)){
+  person.gun=0;
  }else if(i==48||i==49)person.gun=0;
  else if(i>=50&&i%13==0)person.gun=Pistol;
 }

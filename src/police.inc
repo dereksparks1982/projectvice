@@ -213,7 +213,7 @@ V shopStep(V from,V to,bool canOpen){
  // Skip intermediate points only if the whole body fits along the path.
  for(int i=dst;i!=src;i=prev[i]-1){
   V d=point(i)-from;double distance=d.len();bool free=true;
-  for(double t=0;t<distance;t+=4){
+  for(double t=0;t<distance;t+=1){
    V p=from+d*(t/distance);
    if(!openAt(p,7)||(!canOpen&&s.county.shut&&wcDoor.covers(p,8))){free=false;break;}
   }

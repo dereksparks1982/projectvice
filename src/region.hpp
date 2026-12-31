@@ -10,7 +10,7 @@ struct Trip {
  int boat=-1,rob=-1;
  double hold=0;
  V pin{};
- int race=0,delivered=0;
+ int race=0,raceType=0,delivered=0;
  double deadline=0;
 };
 struct StreetStory {
@@ -30,6 +30,7 @@ struct RegionState {
  Boat boats[docks];
  StreetStory street;
  int streetHeld[2]{};
+ int streetHeldKind[2]{};
  unsigned finds=0;
  int stage=0,ending=0;
  double bulletin=0;
@@ -38,8 +39,9 @@ struct RegionState {
  unsigned random=731;
 };
 constexpr V racePath[]={{640,2245},{1600,4160},{1600,8000},{1600,9920},{4800,9920},{7040,9920}};
-constexpr V cargo[]={{3840,4074},{7040,6809},signalBox,{8960,10146},{5760,10148}};
-const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE"};
+constexpr V ruralRacePath[]={{3520,4800},{4800,5440},{4800,7360},{2240,7360},{2240,5440},{3520,4800}};
+constexpr V cargo[]={{3840,4074},{7040,6809},signalBox,{8960,10146},{5760,10148},keyWestCenter};
+const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE","KEY WEST UNION"};
 constexpr V directions[]={{1,0},{0,1},{-1,0},{0,-1}};
 struct Crossing {
  V p;

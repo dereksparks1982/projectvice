@@ -52,7 +52,9 @@ void streets(Game &g){
   if(n.hp<=0){if(n.down>28){b(n.p.x-11,n.p.y-4,22,8,ink);b(n.p.x-7,n.p.y-3,10,6,blue);}continue;}
   auto &local=g.s.coast.local[j];V aim=g.s.h[max(local.target,0)].p-n.p;
   double angle=n.scared>0?atan2(aim.y,aim.x)+(n.mode==1?PI:0.):0;
-  person(n.p,n.stun>0?red:j>=crowd-pumps?mint:j%2?gold:0xbc85e9,angle,g.s.time*10,j%3);
+  U outfit=j>=100&&j<112?(j%2?0x9f7553:0x66754a):
+   j>=88&&j<100?(j%2?0x8f6c53:0x59717b):j%2?gold:0xbc85e9;
+  person(n.p,n.stun>0?red:j>=crowd-pumps?mint:outfit,angle,g.s.time*10,j%3);
   if(n.mode>=2&&n.scared>0){
    txt("!",n.p.x,n.p.y-20,2,red);
    if(n.mode==3){Stamp gun(n.p,angle);gun.r(6,-3,19,7,ink);gun.r(12,-2,11,2,cream);}

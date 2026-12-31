@@ -2,15 +2,37 @@
 
 **Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
 
+The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
+
+## Editor and driving playtest
+
+The F12 builder can paint land and water, use adjustable brushes and polygons, zoom, and show a stylised Key West guide. Shorelines and decorations save together in a PEN3 map export. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
+
+Driving uses tire slip and axle load inspired by the MIT-licensed `spacejack/carphysics2d` project; car spacing uses Box2D's segment-distance code. These are not a complete rigid-body collision simulation. Source versions and licenses are in `vendor/`.
+
+## v0.0.12 • One Island
+
+Peninsula County now begins on one connected north-south island. Cypress, Grand Palm, the port, Pen City and the Everglades gateway share a continuous landmass; remote Keys remain off-coast. The shoreline has a changing profile, bridge routes retain their waterways, and docks sit on usable shores. Pine flatwoods, sawgrass marsh, mangrove coast, Keys scrub and pale beaches now have distinct ground palettes and vegetation. Existing starting locations and story destinations remain in place.
+
+The map change keeps the `sunshine10.pv` save format. Existing saves and editor layers remain usable.
+
+## v0.0.13 • Cypress Crossing
+
+Pen City now has an expanded urban core with a broad, dense block grid, civic buildings, casino, paper, hotels, markets, theatre and port services. Cypress Crossing is a lower-density rural town about 45% of the core's land footprint, with feed and tire shops, a flea market, bar, fish camp, livestock exchange, trailer courts, church, motel and swamp-buggy club. Its residents, working pickups, 4x4s, wagons and van give the inland route a different pace from the city and Keys.
+
+The Keys route now reaches a larger, inhabited **Key West** district with its own street grid, businesses, residents, fuel and dock. The freight story can end there: take the ledger to the Key West union instead of selling it to Casa Luna or exposing the county boss to the Gazette. Key West is a destination and story choice, not just the last label on the map.
+
+Bring a car to Cypress Crossing and press **T** at the marked start for the optional Cypress Derby. It uses the town roads, checkpoints and payout system without replacing the original County Run. Marker-free traffic events now include lowrider cocaine runs, stolen farm goods and bootleg liquor; each load stays tied to its vehicle through the pursuit and must be fenced before taking a different load. This build uses a fresh `sunshine13.pv` save so the earlier save is left untouched. The world-builder layer is likewise kept in its new matching slot.
+
 ## v0.0.11 • Builder's Yard
 
 Press **F12** during ordinary play to open the expanded world builder. The game remains visible beneath a three-panel workspace: catalogue on the left, live world in the centre and tools, layers and selection details on the right.
 
-Use **1–4** for Paint, Select, Line and Box. Left-click paints or selects; right-click erases. A line or filled box is committed as one undoable stroke. With Select active, click an object and use the arrow keys to nudge it by one 32-unit cell, **D** to duplicate it and **X** to delete it. **U/R** undo and redo. **/** searches the catalogue and **P** samples an existing object.
+Use **1–5** for Paint, Select, Line, Box and Polygon. Left-click paints or selects; right-click erases. A drag, line, box or polygon is one undoable stroke. With Select active, click an object and use the arrow keys to nudge it by one 32-unit cell, **D** to duplicate it and **X** to delete it. **U/R** undo and redo. **/** searches the catalogue and **P** samples an existing object.
 
 Ground, Nature, Props and Services can be hidden independently with **L** to choose a layer and **H** to show or hide it. Hidden layers are locked against selection and erasing. **A** restores all layers. Functional services retain editable operator and fuel-price properties through **O** and **−/=**.
 
-Press **S** to save without closing. **V** drops straight into the draft for a live playtest; press **F12** to return to the same selection and undo history. **Enter** saves and leaves, while **Esc** discards changes made since the last save. **E** exports a human-readable copy to `~/Documents/ProjectVice/Peninsula-City.pvmap`, ready to upload or keep as a map hand-off. The v0.0.10 game save remains compatible.
+Press **S** to save without closing. **V** drops straight into the draft for a live playtest; press **F12** to return to the same selection and undo history. **Enter** saves and leaves, while **Esc** discards changes made since the last save. **E** exports a human-readable copy to `~/Documents/ProjectVice/Peninsula-City.pvmap`; **B** imports a map from that path.
 
 See the [world-builder field guide](docs/WORLD-BUILDER.md) for the complete controls and safe workflow.
 
@@ -44,7 +66,7 @@ Keep `county.map` next to the executable. This editable file defines land areas,
 
 ## v0.0.5 • Spare Keys
 
-**Got a car you want to keep?** Slow to a stop, lose any heat and press **U → G**. Both men have a free apartment and eight garage spaces each from the first minute. Stolen vehicles can be stored before registration. **U → H** pins home. Walk up to the marked parking bay, press **U**, then **1–8** to bring out the exact vehicle. Use **F5** to save your run.
+**Got a car you want to keep?** Slow to a stop, lose any heat and press **U → G**. Both partners have a free apartment and eight garage spaces each from the first minute. Stolen vehicles can be stored before registration. **U → H** pins home. Walk up to the marked parking bay, press **U**, then **1–8** to bring out the exact vehicle. Use **F5** to save your run.
 
 - **K** opens the Motor Exchange for purchases, sales, registration, contacts and flights.
 - **P → 4** checks on your partner. **J** joins a lookout invitation while it is on screen. **N** passes. No relationship upkeep.
@@ -55,7 +77,7 @@ See [Spare Keys](docs/SPARE-KEYS.md) for the garage rules, three aircraft, press
 
 ### Plain Clothes
 
-It's 1976. Ray sells used cars. At least, that's what he tells people. On a new game he starts outside Last Frame with a blue Marlin, his service pistol and a police baton. **Tab** switches to Kit, who has his own money, car, revolver and bat.
+It's 1976. Ray sells used cars. At least, that's what he tells people. On a new game he starts outside Last Frame with a blue Marlin, his service pistol and a police baton. **Tab** switches to Kit, who has her own money, car, revolver and bat.
 
 **Walk over money to collect it. Press F to take the named weapon.** Taking cash leaves the weapon where it fell. Cars, bikes and boats collect neither.
 
@@ -147,7 +169,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 
 ### Saving
 
-Builder's Yard uses `$XDG_DATA_HOME/projectvice/sunshine10.pv` or `~/.local/share/projectvice/sunshine10.pv`. The editor uses a sibling file with the extension `.world`. Older prototype slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
+This build uses `$XDG_DATA_HOME/projectvice/sunshine13.pv` or `~/.local/share/projectvice/sunshine13.pv`. The editor uses a sibling file with the extension `.world`. Earlier slots stay untouched and are never imported. F5 saves and F9 reloads. Closing the game saves. A new game replaces the current run on the next save.
 
 ### Playtest limits
 

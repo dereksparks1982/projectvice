@@ -21,6 +21,13 @@ void seedCars(){
   title.model=i==0?0:i==1||i==2?1:a.type==Dozer?24:a.type==Excavator?25:a.type==PoliceBike?12:a.type==CivilBike?int(array{10,11,13,14}[(n>>8)%4]):kind;
   if(s.fight.body[i].flat)title.tyre[0]={0,1};
  }
+ constexpr int ruralModels[]={3,16,15,6};
+ for(int i=0;i<s.count;i++){
+  if(s.cars[i].traffic&&ruralTownAt(s.cars[i].p))
+   s.motors.title[i].model=ruralModels[i%int(size(ruralModels))];
+  for(int j=0;j<int(size(ruralCars));j++)
+   if(samePlace(s.cars[i].p,ruralCars[j],1))s.motors.title[i].model=ruralModels[j];
+ }
  for(int i:{0,1})s.motors.driver[i].known=s.h[i].car;
 }
 bool lockedCar(int i){return !machine(s.cars[i].type)&&model(i).price>=800&&!s.county.arcade&&driver().sales<3&&!masterKeys;}

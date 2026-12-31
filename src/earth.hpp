@@ -51,6 +51,7 @@ inline int baseSurface(V p){
   if(t.soil==Wetland||t.soil==Reed)return SurfaceMud;
   if(t.soil==Coastal)return SurfaceDirt;
   if(t.soil==Key)return SurfaceSand;
+  if(inland(p))return SurfaceGrass;
   return SurfaceSand;
  }
  auto lane=[](double v){double m=fmod(v,640.);if(m<0)m+=640.;return abs(m-320.)<112.;};

@@ -65,7 +65,6 @@ void witness(int i,int dmg,int who){
  auto &f=s.fight;auto &n=f.people[i];if(n.hp<=0)return;
  if(i==48||i==49){
   auto &d=s.motors.driver[who];
-  if(d.contact[i-48]&&sight(s.h[1-who].p,n.p,260))d.opinion=max(-100,d.opinion-3);
   d.contact[i-48]=false;
  }
  agitate(i,who,true);

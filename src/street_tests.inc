@@ -2,8 +2,11 @@
  g.init();
  check(g.streetSpawn(),"street carrier can spawn");
  int carrier=g.s.coast.street.car;
+ constexpr int models[]={-1,20,3,6};
  check(carrier>=2&&g.s.coast.street.phase==1&&g.s.coast.street.amount>=3&&
-       g.s.motors.title[carrier].model==20,"lowrider has persistent hidden cargo");
+       g.s.coast.street.cargo>=1&&g.s.coast.street.cargo<=3&&
+       g.s.motors.title[carrier].model==models[g.s.coast.street.cargo],
+       "ambient carrier variety keeps hidden cargo with its vehicle");
  if(carrier>=0){
   auto &a=g.s.cars[carrier];
   g.me().p=a.p-dir(a.a)*55;g.camera=g.me().p;
@@ -16,10 +19,11 @@
   check(g.s.coast.street.phase==4&&abs(a.v)<1,"driverless carrier rolls to a stop");
   g.s.coast.street.passengerHp=0;g.s.coast.street.passengerOut=false;
   g.me().car=-1;g.me().p=a.p-dir(a.a)*47;
-  int packs=g.s.coast.street.amount,cash=g.me().money;
+  int packs=g.s.coast.street.amount,cash=g.me().money,kind=g.s.coast.street.cargo;
   check(g.streetBootCar()==carrier&&g.streetAction()&&g.s.coast.streetHeld[0]==packs&&g.s.coast.street.taken,
-        "boot keeps cocaine after confrontation");
-  g.me().p=yard;check(g.streetAction()&&g.s.coast.streetHeld[0]==0&&g.me().money==cash+packs*85,
+        "boot keeps cargo after confrontation");
+  g.me().p=yard;int price=kind==1?85:kind==2?65:55;
+  check(g.streetAction()&&g.s.coast.streetHeld[0]==0&&g.me().money==cash+packs*price,
         "street cargo can be fenced for cash");
  }
 }

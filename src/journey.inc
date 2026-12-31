@@ -137,26 +137,33 @@ int salvage(){
 bool atStory(){
  int stage=s.coast.stage;
  return stage>0&&stage<=4&&!afloat()&&me().car<0&&
- (samePlace(me().p,cargo[stage-1],86)||(stage==4&&samePlace(me().p,cargo[4],86)));
+ (samePlace(me().p,cargo[stage-1],86)||(stage==4&&
+  (samePlace(me().p,cargo[4],86)||samePlace(me().p,cargo[5],86))));
 }
 void dispatch(){
  view=0;
- if(s.coast.ending){note(s.coast.ending==1?"CASA LUNA OWNS THE WATERFRONT":"COUNTY BOSS INDICTED   /   FRONT PAGE");return;}
+ if(s.coast.ending){
+  const char* ending[]={"","CASA LUNA OWNS THE WATERFRONT","COUNTY BOSS INDICTED   /   FRONT PAGE",
+   "KEY WEST UNION KEEPS THE LEDGER OFF THE BOOKS"};
+  note(ending[s.coast.ending]);return;
+ }
  if(!s.coast.stage)s.coast.stage=1;
  trip().pin={};
  const char* tips[]={"","A TRUCK VANISHED. CHECK TANK FARM ON FOOT.",
   "ASK THE FISHERMAN ON NETTLE KEY.","TAKE A BOAT EAST TO RADIO CAY. CHECK THE MAST.",
-  "SELL TO CASA LUNA OR TELL THE GAZETTE. M FOR MAP."};
+  "SELL TO CASA LUNA, TELL THE GAZETTE OR TAKE IT TO KEY WEST. M FOR MAP."};
  note(tips[s.coast.stage],6);
 }
 void investigate(){
  auto &c=s.coast;
  if(c.stage==4){
   bool press=samePlace(me().p,cargo[4],86);
-  me().money+=press?480:900;c.ending=press?2:1;c.stage=0;
-  if(!press)report(s.active,2,me().p);
-  news(press?3:2);
-  note(press?"GAZETTE EXPOSES COUNTY BOSS   /   +$480":"CASA LUNA PAYS $900. THE SHERIFF KNOWS.",7);
+  bool unionHall=samePlace(me().p,cargo[5],86);
+  if(unionHall){me().money+=650;c.ending=3;news(5);note("KEY WEST UNION BUYS THE LEDGER   /   +$650",7);}
+  else if(press){me().money+=480;c.ending=2;news(3);note("GAZETTE EXPOSES COUNTY BOSS   /   +$480",7);}
+  else{me().money+=900;c.ending=1;report(s.active,2,me().p);news(2);
+   note("CASA LUNA PAYS $900. THE SHERIFF KNOWS.",7);}
+  c.stage=0;
  }else{
   c.stage++;
   if(c.stage==2)note("MANIFEST   /   NETTLE PIER. ASK FOR MARA.",6);
@@ -168,8 +175,11 @@ void investigate(){
 void raceAction(){
  if(trip().race){trip().race=0;note("RUN CANCELLED");return;}
  if(me().car<0){note("BRING A CAR TO CYPRESS COUNTY");return;}
- if(!samePlace(me().p,racePath[0],110)){trip().pin=racePath[0];note("RACE START PINNED   /   PRESS T THERE");return;}
- trip().race=1;trip().pin={};trip().deadline=s.time+105;note("COUNTY RUN   /   BEAT 105 SECONDS");tone=3;
+ trip().raceType=ruralTownAt(me().p)?1:0;
+ const V *path=trip().raceType?ruralRacePath:racePath;
+ if(!samePlace(me().p,path[0],110)){trip().pin=path[0];note("RACE START PINNED   /   PRESS T THERE");return;}
+ trip().race=1;trip().pin={};trip().deadline=s.time+105;
+ note(trip().raceType?"CYPRESS DERBY   /   BEAT 105 SECONDS":"COUNTY RUN   /   BEAT 105 SECONDS");tone=3;
 }
 bool regionalAction(){
  if(customService())return true;
@@ -193,16 +203,18 @@ void journeyTick(double dt){
  auto &a=trip();
  if(a.pin.x&&samePlace(me().p,a.pin,82))a.pin={};
  if(a.race){
+  const V *path=a.raceType?ruralRacePath:racePath;
+  int routeLength=a.raceType?size(ruralRacePath):size(racePath);
   if(s.time>a.deadline||me().car<0){a.race=0;note("COUNTY RUN ENDED");}
-  else if(samePlace(me().p,racePath[a.race],139)){
-   if(++a.race==int(size(racePath))){a.race=0;me().money+=350;note("COUNTY RUN   +$350");}
+  else if(samePlace(me().p,path[a.race],139)){
+   if(++a.race==routeLength){a.race=0;me().money+=350;note(a.raceType?"CYPRESS DERBY   +$350":"COUNTY RUN   +$350");}
    else note("CHECKPOINT   /   "+to_string(a.race-1)+" OF 5",1);
    tone=3;
   }
  }
 }
 V goal(){
- if(trip().race)return racePath[trip().race];
+ if(trip().race)return (trip().raceType?ruralRacePath:racePath)[trip().race];
  if(trip().pin.x)return trip().pin;
  if(destination()>=0)return s.tow==2&&s.rider==s.active?towPos():targets[destination()];
  if(s.coast.stage)return cargo[s.coast.stage-1];

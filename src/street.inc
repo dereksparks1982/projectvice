@@ -1,5 +1,4 @@
 // Street Stories: unscripted carrier traffic. No marker is placed on the map.
-// The first family is a two-man lowrider carrying cocaine across town.
 static constexpr int StreetPassenger=46;
 unsigned streetRoll(unsigned limit){
  auto &n=s.coast.street.random;n=n*1664525u+1013904223u;return (n>>8)%limit;
@@ -32,11 +31,14 @@ bool streetSpawn(){
   if(score<best){best=score;pick=i;}
  }
  if(pick<0){story.nextAt=s.time+12;return false;}
- story.car=pick;story.phase=1;story.cargo=1;story.amount=3+streetRoll(4);
+ story.car=pick;story.phase=1;story.cargo=1+streetRoll(3);story.amount=3+streetRoll(4);
  story.driverHp=60;story.passengerHp=60;story.passenger=StreetPassenger;
  story.deadline=s.time+105+streetRoll(50);story.shotAt=s.time;story.passengerOut=false;story.taken=false;
- auto &a=s.cars[pick];a.color=0x9155a7;
- s.motors.title[pick].model=20; // Manta Coupe: the first lowrider carrier.
+ auto &a=s.cars[pick];
+ constexpr int models[]={20,3,6};
+ constexpr U colors[]={0x9155a7,0x8c7555,0xc1955a};
+ a.color=colors[story.cargo-1];
+ s.motors.title[pick].model=models[story.cargo-1];
  auto &n=s.fight.people[StreetPassenger];n=Bystander{};n.p={-800,-800};
  s.coast.local[StreetPassenger]={-1,Pistol,0};
  return true;
@@ -126,13 +128,22 @@ int streetBootCar(){
 bool streetAction(){
  auto &story=s.coast.street;
  if(me().car<0&&s.coast.streetHeld[s.active]>0&&nearService(Chop)&&samePlace(me().p,nearestService(Chop),135)){
-  int packs=s.coast.streetHeld[s.active];int each=driver().contact[1]?105:85;
+  int packs=s.coast.streetHeld[s.active],kind=s.coast.streetHeldKind[s.active];
+  constexpr int prices[]={0,85,65,55};
+  constexpr const char* names[]={"","PACKS","FARM GOODS","LIQUOR CASES"};
+  int each=kind==1&&driver().contact[1]?105:prices[kind];
   s.coast.streetHeld[s.active]=0;me().money+=packs*each;
-  note("FENCE   /   "+to_string(packs)+" PACKS   +"+money(packs*each),3);tone=3;return true;
+  s.coast.streetHeldKind[s.active]=0;
+  note("FENCE   /   "+to_string(packs)+" "+names[kind]+"   +"+money(packs*each),3);tone=3;return true;
  }
  int id=streetBootCar();if(id<0)return false;
+ if(s.coast.streetHeld[s.active]&&s.coast.streetHeldKind[s.active]!=story.cargo){
+  note("FENCE YOUR CURRENT LOAD FIRST");return true;
+ }
  int packs=story.amount;story.amount=0;story.taken=true;story.phase=5;story.deadline=s.time+18;
+ s.coast.streetHeldKind[s.active]=story.cargo;
  s.coast.streetHeld[s.active]+=packs;
- note("COCAINE   /   "+to_string(packs)+" PACKS TAKEN",3.5);tone=3;
+ constexpr const char* names[]={"","COCAINE","FARM GOODS","BOOTLEG LIQUOR"};
+ note(string(names[story.cargo])+"   /   "+to_string(packs)+" LOAD TAKEN",3.5);tone=3;
  return true;
 }

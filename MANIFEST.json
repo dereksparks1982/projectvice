@@ -1,6 +1,6 @@
 {
  "project": "Project Vice",
- "version": "0.0.11",
+ "version": "0.0.13",
  "status": "playtest candidate",
  "base": "632fed4a81bbb1fa519d687760d1e5c20adfe195",
  "platform": "Linux x86_64",
@@ -14,10 +14,26 @@
  ],
  "notices": [
   "licenses/SDL2.txt",
-  "licenses/libsamplerate.txt"
+  "licenses/libsamplerate.txt",
+  "vendor/box2d/LICENSE",
+  "vendor/carphysics2d/LICENSE"
  ],
  "source": [
   "build.sh",
+  "src/driving.hpp",
+  "vendor/box2d/src/distance.c",
+  "vendor/box2d/src/core.h",
+  "vendor/box2d/include/box2d/base.h",
+  "vendor/box2d/include/box2d/box2d.h",
+  "vendor/box2d/include/box2d/collision.h",
+  "vendor/box2d/include/box2d/config.h",
+  "vendor/box2d/include/box2d/constants.h",
+  "vendor/box2d/include/box2d/id.h",
+  "vendor/box2d/include/box2d/math_functions.h",
+  "vendor/box2d/include/box2d/math_types.h",
+  "vendor/box2d/include/box2d/types.h",
+  "vendor/carphysics2d/Car.js",
+  "vendor/README.md",
   "src/earth.hpp",
   "src/machinery.inc",
   "src/market.inc",
@@ -64,7 +80,8 @@
   "src/ui.hpp",
   "src/undercover.inc",
   "src/world.hpp",
-  "tools/voices.mjs"
+  "tools/voices.mjs",
+  "tools/export-project.sh"
  ],
  "notes": [
   "README.md",

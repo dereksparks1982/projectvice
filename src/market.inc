@@ -43,7 +43,7 @@ void coastTraffic(int i,double dt){
  }
  V u=(dst-mile[j-sign]).unit(),dirn=(dst+u.left()*33-a.p).unit();
  double ang=atan2(dirn.y,dirn.x);V q=a.p+dirn*(a.v*grip(i)*dt);
- if(space(q,i,ang)&&!samePlace(q,me().p,38)&&!samePlace(q,other().p,38)){
+ if(space(q,i,ang,true)&&!samePlace(q,me().p,38)&&!samePlace(q,other().p,38)){
   v.travel+=(q-a.p).len();a.p=q;a.a=ang;r.wait=0;
  }else if((r.wait+=dt)>2.5){r.wait=0;a.traffic=-sign*2;r.t=j-sign;}
 }

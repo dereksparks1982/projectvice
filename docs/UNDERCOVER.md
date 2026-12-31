@@ -6,7 +6,7 @@ This guide covers v0.0.4. For the current save format, apartment, car purchases 
 
 ## Pick a start
 
-A clean install starts in Undercover. Ray's handler tells him to keep the badge in his pocket. He's standing at the back of a blue Marlin in Bayfront. He has fists selected. Scroll one step down for his pistol, again for the baton. Kit starts at East Quay. **Tab** changes men. Wanted status, equipment, cash, bank balance and adrenaline belong to each man separately.
+A clean install starts in Undercover. Ray's handler tells him to keep the badge in his pocket. He's standing at the back of a blue Marlin in Bayfront. He has fists selected. Scroll one step down for his pistol, again for the baton. Kit starts at East Quay. **Tab** switches partners. Wanted status, equipment, cash, bank balance and adrenaline belong to each separately.
 
 An old playtest resumes with its weapons unlocked. **Esc → N → Enter** starts Undercover from scratch. **Esc → N → S** starts Sandbox. Either new game will replace your one slot when you save or quit. To keep the previous run, close the game and use this command first.
 
@@ -65,7 +65,7 @@ Try the job again with the door open. The difference is in what the officers can
 
 ## Other things to try
 
-- **Z** toggles slow motion while aiming or driving. **J** toggles rage for stronger melee and reduced incoming damage. Each man has one recovering adrenaline bar shared by both abilities.
+- **Z** toggles slow motion while aiming or driving. **J** toggles rage for stronger melee and reduced incoming damage. Each partner has one recovering adrenaline bar shared by both abilities.
 - Ride a civilian motorcycle outside Mercer or look for a police model south of Last Frame. Steer with WASD and aim independently with the mouse. Left-click fires. Heavy weapons and throwables require getting off the bike.
 - A ripe coconut near a junction palm restores up to ten health with **F**. A clinic can restore full health. There is no hunger clock.
 - Listen near a group on the pavement, then walk away. Nearby English lines pan and fade. Walls muffle them. Dispatch stays centred. **Y** mutes voices while keeping captions and effects. **V** toggles all sound. The speech bank covers selected dialogue. Some prompts are text-only.

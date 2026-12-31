@@ -14,8 +14,8 @@ constexpr double step=1./60;
 namespace fs=std::filesystem;
 string pathName(){
  const char* dir=getenv("XDG_DATA_HOME"),*home=getenv("HOME");
- if(dir&&*dir)return string(dir)+"/projectvice/sunshine10.pv";
- return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine10.pv";
+ if(dir&&*dir)return string(dir)+"/projectvice/sunshine13.pv";
+ return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine13.pv";
 }
 string worldName(){
  fs::path p(pathName());p.replace_extension(".world");return p.string();
@@ -64,7 +64,7 @@ bool loadSave(Game &g,string path){
  for(auto &a:s.fight.heroes)if(a.weapon<0||a.weapon>=Arms||a.hp<0||a.hp>100)return false;
  if(s.fight.nextDrop<0||s.fight.nextFx<0)return false;
  for(auto &d:s.fight.drops)if(d.item<0||d.item>=Arms)return false;
- g.mouse.cancel();g.s=s;g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
+ g.mouse.cancel();g.s=s;g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.camera=g.focus();g.view=0;return true;
 }
 #include "audio.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
@@ -176,8 +176,29 @@ void capture(Game&g,string name){
 void pointerEvent(Game&g,const Event& ev){
  if(g.visit>0||g.flight.kind||g.view==9)return;
  if(g.view==8){
-  if(ev.type==0x401){int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};g.paint((ev.scan&255)==3);}
-  if(ev.type==0x403){g.brush=(g.brush+(ev.key<0?1:ToolsCount-1))%ToolsCount;g.editLayer=g.propLayer(g.brush);g.editVisible|=1u<<g.editLayer;}
+  if(!g.pendingWater.empty()||g.importConfirm)return;
+  if(ev.type>=0x400&&ev.type<=0x402){
+   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+   int button=ev.scan&255;
+   if(ev.type==0x401&&(button==1||button==3)){
+    g.editDragging=g.editCanvas()&&(button==3||g.editMode==EditPaint);
+    g.editDragRecorded=false;g.editDragErase=button==3;g.editDragLast=g.spot();
+    g.paint(g.editDragErase);
+   }else if(ev.type==0x400&&g.editDragging&&g.editCanvas()){
+    V q=g.spot();
+    if((q-g.editDragLast).len()>=32){
+     vector<V> cells;
+     for(auto p:g.editStroke(g.editDragLast,q,false)){
+      auto brush=g.brushCells(p);cells.insert(cells.end(),brush.begin(),brush.end());
+     }
+     g.editCells(move(cells),g.editDragErase);g.editDragLast=q;
+    }
+   }else if(ev.type==0x402){g.editDragging=false;g.editDragRecorded=false;}
+  }
+  if(ev.type==0x403){
+   if(g.mouse.at.x<184){g.paletteTop=clamp(g.paletteTop+(ev.key<0?1:-1),0,max(0,int(g.palette().size())-16));}
+   else{g.editZoom=clamp(g.editZoom+(ev.key<0?1:-1),0,5);}
+  }
   return;
  }
  if(ev.type==0x403){
@@ -202,7 +223,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.11",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.13",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -289,7 +310,7 @@ int main(int argc,char**argv){
  if(!loadCounty()){cerr<<"Missing or invalid county.map beside executable"<<endl;return 8;}
  setup();
  string cmd=argc>1?argv[1]:"";
- if(cmd=="--version"){cout<<"Project Vice v0.0.11"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Project Vice v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
  if(cmd=="--screens")return tests(true);
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}

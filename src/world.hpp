@@ -1,15 +1,29 @@
 #pragma once
-constexpr int MX=16640, MY=30720;
+constexpr int MX=16640, MY=36864;
 struct Rect {
  int x,y,w,h;
  bool covers(V p,int k=0)const{return p.x>x-k&&p.x<x+w+k&&p.y>y-k&&p.y<y+h+k;}
 };
 struct Building{Rect r;U roof;string name;bool top;};
 vector<Building> sites;
+#include <unordered_map>
+#include <unordered_set>
+constexpr int TerrainCell=32;
+unordered_map<int,bool> terrainEdits;
+unsigned terrainRevision=0;
+int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
+int terrainOverride(V p){
+ if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
+ auto i=terrainEdits.find(terrainKey(p));
+ return i==terrainEdits.end()?-1:int(i->second);
+}
 #include "south.hpp"
 #include "coast.hpp"
 #include "gold.hpp"
 V lanes{1280,872}, dock{6400,1045};
+bool ruralTownAt(V p){return ruralTown.covers(p);}
+bool penCityAt(V p){return penCity.covers(p);}
+constexpr V ruralCars[]={{2760,5410},{4820,6050},{3210,6690},{4520,7330}};
 void setup(){
  sites.clear();southernCounty();southSites();
  const U roofs[]={0xe08273,0x74aead,0xbf7183,0xcb985b,0xe8b878,0x7894aa};
@@ -34,7 +48,48 @@ void setup(){
  }
  sites.push_back({{3890,681,150,142},0xd9837d,"PEARL",false});
  sites.push_back({{4270,1090,158,160},0xc1986d,"ICE",true});
+ // Cypress Crossing grew around the county road, feed store and boat ramp.
+ sites.push_back({{2990,5040,190,116},0xc19a69,"CYPRESS FEED",true});
+ sites.push_back({{3650,5000,204,132},0xa85445,"THE TIN ROOF",false});
+ sites.push_back({{3890,5070,168,108},0x8f7658,"WASH & DRY",true});
+ sites.push_back({{4370,5000,190,124},0x8e634d,"PINEY WOODS CHAPEL",false});
+ sites.push_back({{2990,5630,196,128},0x7f8066,"COUNTY CO-OP",false});
+ sites.push_back({{3650,5680,224,140},0xb98a56,"CYPRESS CROSSING",true});
+ sites.push_back({{3890,5620,190,116},0x8b6848,"MUDDY'S BAR",false});
+ sites.push_back({{4370,5660,210,122},0x9b745d,"TIRE & TOW",true});
+ sites.push_back({{2990,6260,196,122},0x807757,"SWAMP BUGGY CLUB",true});
+ sites.push_back({{3650,6300,184,112},0x9b8a69,"FLEA MARKET",false});
+ sites.push_back({{3890,6250,220,132},0xb57757,"PINEY MOTEL",true});
+ sites.push_back({{4370,6260,192,118},0x7b8862,"LIVESTOCK EXCHANGE",false});
+ sites.push_back({{2990,6890,210,128},0x967957,"FISH CAMP",false});
+ sites.push_back({{3650,6920,188,114},0x876c55,"RIVER TAVERN",true});
+ sites.push_back({{3890,6880,206,126},0xa95849,"AUTO WRECKERS",false});
+ sites.push_back({{4370,6890,210,124},0x8d775b,"CYPRESS MOTEL",true});
+ sites.push_back({{4910,5050,180,88},0x8a785f,"MOBILE HOME COURT",false});
+ sites.push_back({{4910,5650,172,92},0x8d7f62,"PINE TRAILER PARK",true});
+ sites.push_back({{4910,6270,186,96},0x9d805c,"COUNTY RENTALS",false});
+ sites.push_back({{4910,6890,176,90},0x917651,"RIVERBANK TRAILERS",true});
+ const U cityRoofs[]={0x5f6266,0x6d6865,0x68645d,0x8a7d70,0x5e6d74,0x786e61};
+ const char* cityLandmarks[]={"CITY HALL","PEN DAILY","PALM COURT CASINO","CENTRAL POLICE",
+  "COUNTY COURT","GRAND HOTEL","BUS DEPOT","PUBLIC MARKET","SOUTHERN CREDIT","LYRIC THEATRE",
+  "STAR PHARMACY","UNION STATION","MARINA TOWER","ORPHEUM","CIVIC AUDITORIUM","PORT EXCHANGE"};
  expandCoast();
+ // Fill the block interiors the waterfront pass left empty. Roads run along
+ // x,y = 320+640k, so multiples of 640 are block centres.
+ int landmark=0;
+ for(int y=640;y<=4480;y+=640)for(int x=7680;x<=11520;x+=640){
+  bool reserved=false;
+  for(int dx:{-190,190})for(int dy:{-190,190})if(!inland({x+dx*1.,y+dy*1.}))reserved=true;
+  for(auto &s:sites){auto r=s.r;
+   if(r.x<x+209&&r.x+r.w>x-209&&r.y<y+209&&r.y+r.h>y-209)reserved=true;
+  }
+  if(reserved)continue;
+  int n=x/640*23+y/640*17,split=-20+n%5*14;
+  string name=n%2==0&&landmark<int(size(cityLandmarks))?cityLandmarks[landmark++]:"";
+  sites.push_back({{x-180,y-180,360,150+split},cityRoofs[n%6],name,true});
+  sites.push_back({{x-180,y+14+split,166+split,166-split},cityRoofs[(n+2)%6],"",false});
+  sites.push_back({{x+10+split,y+14+split,170-split,166-split},mix(cityRoofs[(n+4)%6],cream,42),"",false});
+ }
  // The petrol sign replaces the old advertising on the shop behind it.
  for(auto &s:sites)for(auto a:stations){
   auto [x,y,w,h]=s.r;
@@ -43,6 +98,16 @@ void setup(){
 }
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 bool land(V p,int k=0){
+ if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
+ if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+  if(terrainOverride(p+d)==0)return false;
+ int edited=terrainOverride(p);
+ if(edited>=0){
+  if(!edited)return false;
+  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+   if(!land(p+d))return false;
+  return true;
+ }
  if(p.y>=shoreY&&southern(p,k,true))return true;
  if(inland(p,k))return true;
  for(auto r:spans)if(r.covers(p,-k))return true;
@@ -56,6 +121,8 @@ bool openAt(V p,int k=8){
 }
 string region(V p){
  if(p.y>=11500)return southernName(p);
+ if(penCityAt(p))return "PEN CITY";
+ if(ruralTownAt(p))return "CYPRESS CROSSING";
  for(auto &zone:zones)if(zone.r.covers(p)){
   if(zone.r.x==20&&p.y<1920)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
   if(zone.r.x==5780&&p.y<1920&&p.x<8320)return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";
@@ -72,6 +139,78 @@ void palm(int x,int y,int r){
   line(p,p+u*r,7,0x144653);line(p,p+u*(r-4),9,i%2?0x158361:0x257258);
   line(p+u*6,p+u*(r-5),4,i%2?0x86c865:0x4abb78);}
  disk(x,y,5,0x176252);b(x-3,y-3,4,4,gold);
+}
+void pineCanopy(int x,int y,int r){
+ disk(x+4,y+5,r+3,0x40573e);
+ for(int i=0;i<3;i++){
+  int w=r-i*5;
+  line({double(x),double(y+w)},{double(x-w),double(y-w/2)},3,i==1?0x52784d:0x345d43);
+  line({double(x-w),double(y-w/2)},{double(x+w),double(y-w/2)},3,i==1?0x6a8950:0x3d6945);
+  line({double(x+w),double(y-w/2)},{double(x),double(y+w)},3,i==1?0x52784d:0x345d43);
+ }
+ disk(x,y,3,0x8a9b62);
+}
+void cypressCanopy(int x,int y,int r){
+ disk(x+5,y+7,r+4,0x3c5640);
+ for(auto [dx,dy,scale]:{tuple<int,int,int>{-7,0,8},{5,-7,9},{8,6,7},{-3,8,7}})disk(x+dx,y+dy,r-scale,0x456943);
+ disk(x-3,y-4,r/3,0x708957);disk(x+5,y+5,r/4,0x557846);
+}
+void mangroveCanopy(int x,int y,int r){
+ for(int i=0;i<8;i++){V u=dir(i*PI/4+.18);line({double(x),double(y)},{x+u.x*(r+10),y+u.y*(r+10)},2,0x695c3e);}
+ disk(x+3,y+5,r+3,0x354b3d);disk(x-3,y-3,r,0x4b704b);disk(x+5,y-2,r-5,0x638452);
+}
+void palmettoClump(int x,int y,int r){
+ disk(x+4,y+5,r+3,0x536344);
+ for(int i=0;i<5;i++){
+  V u=dir(i*2*PI/5+.15);
+  line({double(x),double(y)},{x+u.x*r,y+u.y*r},4,i%2?0x698653:0x84975a);
+ }
+ disk(x,y,4,0x746b42);
+}
+void sawgrassTuft(int x,int y,unsigned n){
+ for(int i=0;i<7;i++){
+  double a=(n%360)*PI/180.+i*PI/3.5;int len=12+(n>>(i%16))%12;
+  line({double(x),double(y)},{x+cos(a)*len,y-sin(a)*len},2,i%3?0x8f9c58:0xb2a866);
+ }
+}
+bool builtDistrictAt(V p){
+ for(int i=0;i+1<int(zones.size());i++)
+  if(zones[i].name!="CYPRESS CROSSING"&&zones[i].r.covers(p))return true;
+ for(auto &s:sites)if(s.r.covers(p,48))return true;
+ return false;
+}
+void mainlandFlora(V cam){
+ constexpr int spacing=240;
+ for(int gy=max(0,int(cam.y-470)/spacing);gy<=int(cam.y+420)/spacing;gy++)
+ for(int gx=max(0,int(cam.x-600)/spacing);gx<=int(cam.x+600)/spacing;gx++){
+  unsigned n=terrainNoise(gx,gy);
+  V p{double(gx*spacing+40+int(n%161)),double(gy*spacing+34+int((n>>8)%171))};
+  if(!mainIslandLand(p)||builtDistrictAt(p))continue;
+  int mx=int(p.x)%640,my=int(p.y)%640;
+  if(abs(mx-320)<135||abs(my-320)<135)continue;
+  switch(mainlandBiome(p)){
+   case EvergladesMarsh:
+    if(n%100<54)sawgrassTuft(p.x,p.y,n);
+    if(n%100>=62&&n%100<87)cypressCanopy(p.x,p.y,18+n%11);
+    break;
+   case MangroveCoast:
+    if(n%100<49)mangroveCanopy(p.x,p.y,17+n%12);
+    else if(n%100<69)sawgrassTuft(p.x,p.y,n);
+    break;
+   case KeysScrub:
+    if(n%100<38)palmettoClump(p.x,p.y,16+n%10);
+    else if(n%100<54)disk(p.x,p.y,8+n%8,0x63764d);
+    break;
+   case CoastalBeach:
+    if(n%100<9)palm(p.x,p.y,17+n%11);
+    else if(n%100<15)disk(p.x,p.y,5+n%5,0x89915e);
+    break;
+   default:
+    if(n%100<37)pineCanopy(p.x,p.y,18+n%12);
+    else if(n%100<54)palmettoClump(p.x,p.y,15+n%10);
+    break;
+  }
+ }
 }
 void lamp(int x,int y,double night){
  box(x-5,y-5,10,10,cream);if(night>.01)glow({double(x),double(y)},62,0xffb95c,int(70*night));
@@ -131,6 +270,10 @@ void scenery(V cam,double t,double night){
  int a=x+450+m*80;
  line({double(a),double(y)},{double(a+40),double(y+(y<960?20:-20))},6,deep);
  line({double(a+40),double(y+(y<960?20:-20))},{double(a+80),double(y)},6,deep);}
+ }
+ for(auto [key,solid]:terrainEdits){
+  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
+  if(visible({x+16.,y+16.},32))b(x,y,32,32,solid?0xc0b47c:0x158aa6);
  }
  for(auto &s:sites)building(s,night);
  shoreline(cam);

@@ -100,4 +100,9 @@ struct Streets {
   return point(b);
  }
 };
-const Streets& grid(){static const Streets streets;return streets;}
+const Streets& grid(){
+ static Streets streets;
+ static unsigned revision=terrainRevision;
+ if(revision!=terrainRevision){streets=Streets{};revision=terrainRevision;}
+ return streets;
+}

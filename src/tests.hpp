@@ -13,6 +13,9 @@ int tests(bool images){
   g.s.time=163;g.camera=g.me().p={1535,6580};capture(g,"wet");
   g.init();g.me().p={7040,9906};g.camera=g.focus();g.dispatch();capture(g,"port");
   g.view=3;g.mapScale=2;capture(g,"detail");
+  g.init();g.camera={11600,6200};capture(g,"flatwoods");
+  g.camera={1500,8000};capture(g,"mangrove");
+  g.camera={5500,10000};capture(g,"marsh");
   g.init();g.me().p={948,994};g.s.county.unit[0].car={800,994};g.report(0,1,g.me().p,0);
   g.camera=g.focus();for(int j=0;j<95;j++)g.update({},step);capture(g,"stop");
   g.init();g.me().p=jewels;g.camera=g.focus();capture(g,"mercer");g.secondaryAction();
@@ -28,6 +31,12 @@ int tests(bool images){
   g.init();g.enter();g.puncture(0,17,-14);g.rubberTick(15);capture(g,"rubber");
   g.init();g.me().p=pads[0];g.desk();g.trade('5');g.fly({},step);capture(g,"scout");
   g.init();g.me().p=routines[0][4].p;action(g,'o');capture(g,"visit");
+  g.init();g.camera={9600,2560};capture(g,"pencity");
+  for(auto &site:sites)if(site.name=="CITY HALL"){g.camera={site.r.x+500.,site.r.y+180.};capture(g,"downtown");break;}
+  g.camera={4160,5760};capture(g,"cypress");
+  g.camera=keyWestCenter;capture(g,"keywest");
+  g.camera={6500,4000};capture(g,"between");
+  g.view=3;g.mapScale=0;capture(g,"worldmap");
   return 0;
  }
  int count=0,failed=0;
@@ -37,7 +46,40 @@ int tests(bool images){
  check(keys.size()==size(chars),"font");
  for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),"valid parked vehicle "+to_string(i));
  check(g.walk(g.me().p)&&g.walk(g.other().p),"spawn on pavement");
- check(!openAt({1280,730})&&!land({3400,820}),"walls and shoreline");
+ check(!openAt({1280,730}),"building walls");
+ check(land({3400,1400})&&land({9500,6000})&&land({6800,11480}),"continuous main island");
+ check(mainIslandLand({11640,6240})&&mainIslandLand({1500,8000}),"main island terrain mask");
+ check(!land({90,9000})&&!land({16620,9000}),"open water outside main island");
+ check(mainlandBiome({1500,8000})==MangroveCoast&&mainlandBiome({5000,9000})==EvergladesMarsh&&
+  mainlandBiome({12000,5000})==PineFlatwoods&&mainlandBiome({14500,5000})==CoastalBeach,
+  "south Florida mainland biomes");
+ check(region({3540,5980})=="CYPRESS CROSSING"&&ruralTownAt({3000,6000}),
+  "distinct rural town region");
+ check(region({9680,2720})=="PEN CITY"&&penCityAt({9680,2720})&&
+  penCity.w*penCity.h>=2*ruralTown.w*ruralTown.h,
+  "dense city is distinct and at least twice the rural town footprint");
+ check((V{9680,2720}-V{4140,6320}).len()>6000,
+  "rural town and city are separated by a meaningful drive");
+ int cityBlocks=0;
+ for(auto &site:sites)if(penCity.covers({site.r.x+site.r.w/2.,site.r.y+site.r.h/2.}))cityBlocks++;
+ check(cityBlocks>=35,"Pen City has a broad built-up street grid");
+ bool roadsClear=true;
+ for(auto &site:sites){
+  auto [x,y,w,h]=site.r;
+  if(!penCity.covers({x+w/2.,y+h/2.}))continue;
+  for(int road=320;road<13000;road+=640)
+   if((x<road+72&&x+w>road-72)||(y<road+72&&y+h>road-72))roadsClear=false;
+ }
+ check(roadsClear,"Pen City buildings stay off the carriageways");
+ bool ruralVehicles=true;
+ constexpr int ruralModels[]={3,16,15,6};
+ for(int j=0;j<int(size(ruralCars));j++){
+  bool found=false;
+  for(int i=0;i<g.s.count;i++)if(samePlace(g.s.cars[i].p,ruralCars[j],1)&&
+    g.s.motors.title[i].model==ruralModels[j])found=true;
+  ruralVehicles&=found;
+ }
+ check(ruralVehicles,"rural work vehicles spawn");
  check(openAt({3150,960})&&openAt({5230,960}),"both bridges");
  check(g.nearest()==0,"start by own car");
  run(1.5);check(g.s.tow==1,"encounter begins");action(g,'e');check(g.me().car==0,"enter");

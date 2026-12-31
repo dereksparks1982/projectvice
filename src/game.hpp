@@ -5,6 +5,7 @@
 #include "dialogue.hpp"
 #include "motors.hpp"
 #include "earth.hpp"
+#include "driving.hpp"
 struct Car {
  V p;
  double a=0,v=0;
@@ -58,6 +59,7 @@ static_assert(size(places)==stops);
 struct Controls{int x=0,y=0;bool fast=false;};
 struct Game {
  State s{};
+ array<TireMotion,fleet> tires{};
  string info;
  double ttl=0;
  int view=0,mapScale=0;
@@ -121,14 +123,26 @@ struct Game {
   openCounty();seedCars();streetInit();
  }
  bool occupied(int id){return s.h[0].car==id||s.h[1].car==id;}
- bool space(V q,int id,double ang){
+ double carSeparation(V p,double a,const Car &o){
+  V u=dir(a)*17,v=dir(o.a)*17;
+  auto b2=[](V q){return b2Vec2{float(q.x),float(q.y)};};
+  auto result=b2ComputeSegmentDistance(b2(p-u),b2(p+u),b2(o.p-v),b2(o.p+v));
+  return sqrt(result.distanceSquared);
+ }
+ bool space(V q,int id,double ang,bool escaping=false){
   auto u=dir(ang);
   if(goldsmith.covers(q,26)||!openAt(q,15)||!openAt(q+u*21,14)||!openAt(q-u*21,14))return false;
   if(!earthPassable(s.earth,q,id>=0&&id<s.count&&machine(s.cars[id].type)))return false;
   for(int j=0;j<s.count;j++)if(j!=id){
    auto &o=s.cars[j];V d=q-o.p;
    if(abs(d.x)>80||abs(d.y)>80)continue;
-   V v=dir(o.a);for(int k:{-1,1})for(int l:{-1,1})if((d+u*(k*17)-v*(l*17)).len()<31)return false;
+   if(carSeparation(q,ang,o)>=31)continue;
+   if(escaping&&id>=0&&id<s.count){
+    auto &current=s.cars[id];double before=carSeparation(current.p,current.a,o),after=carSeparation(q,ang,o);
+    if(before<31&&after+1e-7>=before&&
+       (after>before+1e-7||(q-o.p).len()>(current.p-o.p).len()+1e-7))continue;
+   }
+   return false;
   }
   return true;
  }
@@ -159,7 +173,7 @@ struct Game {
    auto &a=car();if(abs(a.v)>42){note("BRAKE FIRST   /   SPACE");return;}
    for(int j:{1,-1,2,0})for(int t:{34,48,64}){
     V q=a.p+dir(a.a+j*PI/2)*t;
-    if(walk(q)&&clear(a.p,q)){p.p=q;p.car=-1;a.v=0;tone=2;observeSwap(s.active);return;}
+    if(walk(q)&&clear(a.p,q)){tires[p.car]={};p.p=q;p.car=-1;a.v=0;tone=2;observeSwap(s.active);return;}
    }
    note("DOOR BLOCKED");return;
   }
@@ -167,7 +181,7 @@ struct Game {
   Car &a=s.cars[id];
   if(streetGuard(id))return;
   if(a.owner<0&&!a.stolen&&lockedCar(id)){note("NEED KEY PRESS   /   K VEHICLE DESK");return;}
-  p.car=id;
+  p.car=id;tires[id]={};
   if(a.owner<0&&!a.stolen){
    a.stolen=true;
    note("STOLEN RIDE",2);crime(s.active,1,240);
@@ -178,14 +192,14 @@ struct Game {
   mouse.cancel();cancelHold();power=0;
   if(s.motors.inviting>=0)endInvite();
   if(afloat())boat().v=0;
-  if(me().car>=0)car().v=0;
+  if(me().car>=0){tires[me().car]={};car().v=0;}
   me().idle=0;s.active=1-s.active;camera=focus();
   string t=names[s.active]+"   /   "+occupation(s.active);
   if(me().wage)t+="   +"+money(me().wage)+" SIDE WORK";
   me().wage=0;note(t,2);tone=3;
  }
  void drive(Hero&p,Controls c,double dt){
-  Car &a=s.cars[p.car];double speed=abs(a.v);
+  Car &a=s.cars[p.car];double speed=abs(a.v),oldVelocity=a.v;
   double &tank=s.coast.fuel[p.car];V start=a.p;
   bool motorcycle=bike(a.type),heavy=machine(a.type);
   double dirt=groundGrip(s.earth,a.p,wet());if(heavy)dirt=min(1.,dirt+.28);
@@ -195,12 +209,14 @@ struct Game {
   else a.v*=pow(.47,dt);
   if(s.fight.body[p.car].hp==0){a.v=0;return;}
   a.v=clamp(a.v,-113.*dirt,model(p.car).top*grip(p.car)*dirt);if(abs(a.v)<.35)a.v=0;
-  double rot=dt*c.x*(a.v<0?-1:1)*(c.fast?3.6:motorcycle?3.1:heavy?1.75:2.4)*(power==1?1.27:1.)*clamp(speed/32.,.38,1.)*(.55+.45*dirt);
+  auto &motion=tires[p.car];
+  tireStep(motion,a.v/10.,(a.v-oldVelocity)/(10.*max(dt,.001)),
+   c.x*(power==1?1.15:1.),clamp(dirt*grip(p.car),.18,1.),c.fast,dt);
   auto &t=s.motors.title[p.car].tyre;
   double pull=motorcycle?0:((t[0].psi-t[1].psi)*2+t[2].psi-t[3].psi)/225.;
-  double an=a.a+rot*(.6+.4*grip(p.car))+dt*pull*clamp(a.v/90.,-1.,1.);
-  if(space(a.p,p.car,an))a.a=an;
-  V q=a.p+dir(a.a)*(a.v*dt);
+  double an=a.a+motion.yaw*dt+dt*pull*clamp(a.v/90.,-1.,1.);
+  if(space(a.p,p.car,an,true))a.a=an;
+  V q=a.p+dir(a.a)*(a.v*dt)+dir(a.a).left()*(motion.lateral*10*dt);
   // Ease straight starts off the curb into the outbound lane.
   if(a.p.y<11500&&!c.x&&a.v>0&&abs(sin(a.a))<.045){
    for(int y:rows)if(abs(a.p.y-y)<100&&(a.p.y-y)*cos(a.a)>0){
@@ -208,8 +224,8 @@ struct Game {
     q.y+=clamp(delta,-a.v*dt*.35,a.v*dt*.35);
    }
   }
-  if(space(q,p.car,a.a))a.p=q;
-  else if(!c.x&&space(a.p+dir(a.a)*(a.v*dt),p.car,a.a))a.p=a.p+dir(a.a)*(a.v*dt);
+  if(space(q,p.car,a.a,true))a.p=q;
+  else if(!c.x&&space(a.p+dir(a.a)*(a.v*dt),p.car,a.a,true))a.p=a.p+dir(a.a)*(a.v*dt);
   else {bool following=false;
    for(int i=0;i<s.count;i++){
     auto &lead=s.cars[i];
@@ -217,7 +233,7 @@ struct Game {
      a.v=min(a.v,lead.v*.97);following=true;break;
     }
    }
-   if(!following){if(speed>80){note("FENDER BENDER",1);tone=4;}a.v*=-.23;}}
+   if(!following){if(speed>80){note("FENDER BENDER",1);tone=4;}a.v*=-.23;motion={};}}
   double moved=(a.p-start).len();
   if(moved>.4){
    V side=dir(a.a).left();double slip=clamp(speed/max(80.,double(model(p.car).top))+abs(c.x)*.12,0.,1.);
@@ -292,7 +308,7 @@ struct Game {
    if(visit<=0)note(club()?"LEN   /   +$25 ON EVERY CHOP SALE":"VERA   /   K THEN 9 FOR A PREMIUM CAR LEAD",5);
    return;
   }
-  if(view==8){if(typing)return;camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410),0.,double(MY));return;}
+  if(view==8){if(typing)return;camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410)/editorScale(),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410)/editorScale(),0.,double(MY));return;}
   if(flight.kind){fly(c,dt);return;}
   if(view==4)aim+=dt*2.75;
   if(view!=0)return;

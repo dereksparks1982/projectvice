@@ -4,11 +4,11 @@
 
 ## Save the first good car you find
 
-**U → G** sends the vehicle you are sitting in to your own apartment. The service is free across the county. Stop first, clear any active pursuit or witness report and finish your race or passenger run. Burning cars, wrecks and your partner's registered vehicles cannot be sent away. Both men can store stolen vehicles before paying for papers. You still have to be able to drive the car.
+**U → G** sends the vehicle you are sitting in to your own apartment. The service is free across the county. Stop first, clear any active pursuit or witness report and finish your race or passenger run. Burning cars, wrecks and your partner's registered vehicles cannot be sent away. Both partners can store stolen vehicles before paying for papers. You still have to be able to drive the car.
 
-**F5** writes your run to disk. Normal exit saves too. **U → H** pins the active man's home. The map marks it with a gold **P**. Ray lives one block south of Last Frame in Bayfront. Kit lives in East Quay near the marina.
+**F5** writes your run to disk. Normal exit saves too. **U → H** pins the active character's home. The map marks it with a gold **P**. Ray lives one block south of Last Frame in Bayfront. Kit lives in East Quay near the marina.
 
-On foot by the marked parking space, press **U**. Pick a numbered slot to bring a vehicle outside and take the wheel. If the bay is blocked, the vehicle stays inside. With all eight spaces full, a new deposit is refused. Each man has his own eight slots. To put a car back, store it again.
+On foot by the marked parking space, press **U**. Pick a numbered slot to bring a vehicle outside and take the wheel. If the bay is blocked, the vehicle stays inside. With all eight spaces full, a new deposit is refused. Each partner has eight slots. To put a car back, store it again.
 
 The garage preserves the exact vehicle. A puncture pauses in storage, then resumes on the road. Police alerts expire with the county clock. A stolen car still needs papers to count as registered. The starter car's boot remains your equipment locker. Retrieve a stored starter car at home before using phone recovery again.
 
@@ -37,22 +37,22 @@ The first catalogue contains ten car and truck entries and five motorcycle entri
 
 **Police** remember the vehicle from a sighting or the moment a witness saw the incident. A confirmed vehicle stays hot for four simulation minutes from the last sighting. Its driver can attract renewed attention even after a search ends. Switch outside an officer's view to reduce recognition range. A close inspection, a witnessed change or a fresh crime can expose you. Watch the HOT and SWITCHED readouts. The current system uses vehicle identities and proximity, with fuller descriptions planned.
 
-## When the other man is off duty
+## When the other partner is off duty
 
-Press **P → 4** for the other man's activity. **Tab** puts you where he is. When free on foot in his home area, each man works through five local stops. Ray works the car lot, bowls, visits Bait & Ice and sees an adult escort at Palm Court. Kit works freight, checks the yard and marina, visits the inn and goes to the Blue Room strip club. These are simulated stops. They pay small wages for work and never spend the inactive man's money. Away from his district, parked, handling an existing job or under pursuit, he can stay put.
+Press **P → 4** for the other partner's activity. **Tab** switches to them. When free on foot in their home area, each partner works through five local stops. Ray works the car lot, bowls, visits Bait & Ice and sees an adult escort at Palm Court. Kit works freight, checks the yard and marina, visits the inn and goes to the Blue Room strip club. These are simulated stops. They pay small wages for work and never spend the inactive partner's money. Away from their district, parked, handling an existing job or under pursuit, they can stay put.
 
-**J** accepts a lookout invitation while the offer is on screen. **N** declines or cancels. Walk to the gold ring on the map and stay together for four seconds to finish. Each man gets $45 and two trust points. Passing, missing the invitation or switching away costs nothing. There is no solo completion. A later offer can return. Outside the invitation prompt J still toggles rage.
+**J** accepts a lookout invitation while the offer is on screen. **N** declines or cancels. Walk to the gold ring on the map and stay together for four seconds to finish. Each partner gets $45. Passing, missing the invitation or switching away costs nothing. There is no solo completion. A later offer can return. Outside the invitation prompt J still toggles rage.
 
-Trust survives saving and has no timer. A partner who witnesses you hurting a contact you've unlocked loses three points of trust in you. The contact benefit is also lost. The current score is on **K**. The score records history for future choices.
+Hurting an unlocked contact removes their benefit. The partners' relationship has no score or meter.
 
-**O** near either venue on foot shows the price. **1** confirms. **Esc** leaves for free. Walking past, switching men or declining a visit costs nothing. Visits use a private fade-out and refresh adrenaline. Both men can choose either venue.
+**O** near either venue on foot shows the price. **1** confirms. **Esc** leaves for free. Walking past, switching partners or declining a visit costs nothing. Visits use a private fade-out and refresh adrenaline. Both partners can choose either venue.
 
 | Venue | Cost | Contact |
 | --- | ---: | --- |
 | Palm Court, west of Bait & Ice | $40 | Vera can tip you off to a premium parked car. |
 | Blue Room, west of East Quay marina | $15 | Len adds $25 to each subsequent chop sale. |
 
-The contacts use the normal street simulation. If frightened, hurt or absent they may be unavailable. Each man unlocks his own benefits. No repeat payments are required to maintain them.
+The contacts use the normal street simulation. If frightened, hurt or absent they may be unavailable. Each partner unlocks their own benefits. No repeat payments are required to maintain them.
 
 ## Mud and heavy equipment
 
@@ -72,11 +72,11 @@ Press **F12** during normal play. This pauses the world and opens a separate edi
 
 Select an object to nudge it with the arrow keys, duplicate it with **D** or delete it with **X**. Use **L/H** to choose and hide a layer; hidden layers are locked. **S** saves without closing. **V** playtests the draft and **F12** returns to the same editor session. **Enter** saves and leaves; **Esc** discards changes since the last save. **E** exports a plain-text copy to `~/Documents/ProjectVice/Peninsula-City.pvmap`.
 
-The working layer is `sunshine10.pv.world` beside the game save. World edits persist across new games. Back up or export substantial passes. The editor holds up to 20,000 objects. See the [complete builder guide](WORLD-BUILDER.md).
+The working layer is `sunshine13.pv.world` beside the game save. World edits persist across new games. Back up or export substantial passes. The editor holds up to 20,000 objects. See the [complete builder guide](WORLD-BUILDER.md).
 
 Grass, sand, tarmac, paving, palms, bushes, flowers, crates, benches and lamps are visual props. The dealer, chop shop and helipad brushes create real service points. Terrain brushes currently paint over the existing map. They do not change shorelines, building collision or traffic lanes.
 
-GM switches act immediately, independently of the draft. **G** toggles invincibility and **I** toggles master keys. **T** teleports the active man to a clear cursor position on foot. The switches reset on restart. Teleportation changes your actual position and follows normal game saves. Switch GM powers off before playtesting progression.
+GM switches act immediately, independently of the draft. **G** toggles invincibility and **I** toggles master keys. **T** teleports the active character to a clear cursor position on foot. The switches reset on restart. Teleportation changes your actual position and follows normal game saves. Switch GM powers off before playtesting progression.
 
 ## Saves
 

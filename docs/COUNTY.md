@@ -2,23 +2,23 @@
 
 [Roadmap](../ROADMAP.md) · [Playable field guide](UNDERCOVER.md) · [Earlier encounter sketches](ENCOUNTERS.md)
 
-These are design proposals for later builds. [Spare Keys](SPARE-KEYS.md) implements early partner routines, two adult nightlife contacts, joint lookout invitations and persistent trust. The six prospective dates below remain proposals. Ray, Kit, the Last Frame incident, the Mercer bag and the basic street warning already exist. The named crews, romances and incidents below are new writing for the next stages.
+These are design proposals for later builds. [Spare Keys](SPARE-KEYS.md) implements early partner routines, two adult nightlife contacts and joint lookout invitations. The six prospective dates below remain proposals. Ray, Kit, the Last Frame incident, the Mercer bag and the basic street warning already exist. The named crews, romances and incidents below are new writing for the next stages.
 
-## Two men and one bad alibi
+## Two partners and one bad alibi
 
-Ray works undercover out of a used-car lot. His handler has a first-rate memory for what Ray owes him and a terrible memory for authorising it. Kit runs freight, bets on anything and knows which kitchens will still serve dinner at two in the morning. He thinks Ray needs a job.
+Ray works undercover out of a used-car lot. His handler has a first-rate memory for what Ray owes him and a terrible memory for authorising it. Kit runs freight, bets on anything and knows which kitchens will still serve dinner at two in the morning. She thinks Ray needs a job.
 
-Open with a customer who wants to buy Ray's department car. Kit has already taken the deposit. The customer is Ray's handler, using an assumed name. All three men are prepared to lie. Only two of them know why.
+Open with a customer who wants to buy Ray's department car. Kit has already taken the deposit. The customer is Ray's handler, using an assumed name. All three are prepared to lie. Only two of them know why.
 
 Use **three kinds of knowledge** to write the consequences.
 
 - **The law** knows what an officer saw or what dispatch received. A patrol can book Ray without knowing his assignment.
 - **Each crew** knows which favours were honoured, who saw the badge and who disappeared after a job. A source can be wrong, bought, frightened or dead.
-- **Kit** remembers what he was there for. He can learn the truth directly from Ray, from a booking sheet or from somebody trying to separate them.
+- **Kit** remembers what she was there for. She can learn the truth directly from Ray, from a booking sheet or from somebody trying to separate them.
 
 Make the Mercer bag a first example. Logging evidence buys Ray credibility with his handler. Fencing it helps pay Kit's debts. Keeping it gives a third party something to look for. Later, a duplicate receipt can implicate an officer who was nowhere near the shop. Preserve the current ability to walk away and do something else.
 
-Track persistent state by identity. When the men split, the inactive man can work a shift, call a friend, take his own car, go bowling or head to the club. A phone call should tell the player where to meet him. Keep one body and one copy of each bag, vehicle and weapon record. When both men ride together, switching seats changes driving and aiming duties without resetting the chase.
+Track persistent state by identity. When the partners split, the inactive partner can work a shift, call a friend, take their own car, go bowling or head to the club. A phone call should tell the player where to meet them. Keep one body and one copy of each bag, vehicle and weapon record. When both ride together, switching seats changes driving and aiming duties without resetting the chase.
 
 Potential endings include exposing the operation, keeping it running under new management, handing one faction to another or disappearing south with Kit. Roll the consequences into free roam. Let the surviving people disagree about what happened.
 
@@ -56,7 +56,7 @@ All six are adults with reasons to be in the world independently of either prota
 
 Let a player suggest a venue, buy flowers or chocolates at a shop if desired, arrive in a vehicle of their choosing and actually play the activity. A date remembers how the evening went, the conversation, a frightening chase or a joke that landed. Losing at bowling can make a better story than winning. A contact can suggest a change of plan, call it a night or invite the player inside. If both accept, fade out and return the next morning. Gifts never guarantee an invitation.
 
-Store each relationship separately for each man. Multiple relationships are possible. A missed call costs nothing. No repeated gift requirement, weekly attendance rule or story lock. Expand the roster only after these six feel distinct without relying on their names.
+Store each relationship separately for each partner. Multiple relationships are possible. A missed call costs nothing. No repeated gift requirement, weekly attendance rule or story lock. Expand the roster only after these six feel distinct without relying on their names.
 
 ## Twenty-five things to stumble into
 

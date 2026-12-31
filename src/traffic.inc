@@ -60,7 +60,7 @@ void trafficTick(int i,double dt){
   V tangent=(r.control-r.from)*(w*w)+(r.control2-r.control)*(2*t*w)+(r.to-r.control2)*(t*t);
   ang=atan2(tangent.y,tangent.x);
  }else q=a.p+dir(a.a)*(speed*dt);
- bool free=space(q,i,ang);
+ bool free=space(q,i,ang,true);
  for(auto &h:s.h)if(h.car<0&&samePlace(q,h.p,42))free=false;
  if(!free){
   r.wait+=dt;
@@ -95,6 +95,12 @@ void populate(){
  for(V p:{V{11900,15598},V{12000,15403},V{12581,17600},V{13982,21600},V{9520,26962},V{1710,29300},V{4630,15120}}){
   if(s.count>=fleet||!space(p,-1,0))continue;
   add({p,0,0,U(roll(2)?0xe1805d:0x528ecc)});
+ }
+ // Working pickups, wagons and a feed-store van keep the rural town's
+ // traffic distinct from Pen City and the Keys.
+ for(auto p:ruralCars){
+  if(s.count>=fleet||!space(p,-1,0))continue;
+  add({p,0,0,0x8c7555});
  }
  for(int kind:{Dozer,Excavator}){
   V p{};

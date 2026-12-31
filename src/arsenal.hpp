@@ -98,6 +98,16 @@ V center{W/2.,H/2.};
 V pedestrianPos(int id,double t){
  static const int oldCols[]={320,960,1600,2240,4160,6080,6720,7360,8000};
  int side=id%2?1:-1;
+ if(id>=88&&id<100){
+  int i=id-88;
+  V p{2560.+(i%4)*640.,30080.+(i/4)*640.};
+  return p+V{112.*sin(t*.39+id),side*(61.+19*cos(t*.31+id))};
+ }
+ if(id>=100&&id<112){
+  int i=id-100;
+  V p{3090.+(i%4)*410.,5480.+(i/4)*600.};
+  return p+V{106.*sin(t*.38+id),side*(58.+22*cos(t*.3+id))};
+ }
  if(id>=116&&id<140){
   int i=id-116;V p{10560.+960*(i%4),12540.+(i/4%5)*960.};
   return p+V{185.+105*sin(t*.32+id),side*97.};

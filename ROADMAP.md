@@ -1,10 +1,10 @@
 # Project Vice • Development roadmap
 
-[Play v0.0.11](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
+[Play v0.0.13](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
-**Peninsula County, 1976.** Two men with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
+**Peninsula County, 1976.** Two partners with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
-Give the player control immediately. Keep the direct overhead camera, original pixel art, mouse aim and short routes back into play. Let a quiet afternoon of driving, fishing or bowling be as deliberate a choice as a robbery. Write tough, funny men who occasionally make spectacularly bad decisions. Put most of the county's swagger in its advertising, corruption and competing versions of the same event. Most locals should be decent company.
+Give the player control immediately. Keep the direct overhead camera and original, readable pixel art: compact cars, dense blocks and streets that stay legible at speed. Aim for a grounded, bleak crime drama with dry humor and morally gray people. Let a quiet afternoon of driving, fishing or bowling be as deliberate a choice as a robbery. Violence is a player choice, not a morality score; police response is based on evidence and witnesses rather than an arbitrary punishment meter. Ray and Kit are ride-or-die partners in an open relationship, with no relationship meter, jealousy timer or required family arc. Keep every character, vehicle, map, sound and interface original.
 
 ## What runs today
 
@@ -12,18 +12,26 @@ Give the player control immediately. Keep the direct overhead camera, original p
 
 | Area | Playable on main | Remaining work |
 | --- | --- | --- |
-| Land and sea | Southern mainland, Everglades, southwest Keys highway, northern districts, 16 docks, boats, ferries, salvage, storms and a timed run | Longer islands, irregular coast, swimming, working naval station and full aviation |
-| Street life | Traffic takes turns and U-turns. 160 street characters include clerks, witnesses, armed locals and a few territorial aggressors. | Ambient street opportunities, factions, ownership changes, schedules, police reacting to civilian offences |
-| Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. | Persistent vehicle cargo, unscripted criminal activity, more interiors, witnesses who remember descriptions, crew jobs and businesses |
+| Land and sea | Connected north-south peninsula, dense multi-neighborhood Pen City core, lower-density Cypress Crossing at about half the city's footprint, southern Everglades gateway, southwest Keys highway, 16 shoreline docks, boats, ferries, salvage, storms and two road events | Grow the whole county to the larger concept scale, lengthen outer Keys, swimming, working naval station and full aviation |
+| Street life | Traffic takes turns and U-turns. Cypress Crossing has rural residents and work vehicles; a marker-free carrier event can appear in ordinary traffic. | More independent event families, factions, ownership changes, schedules, police reacting to civilian offences |
+| Crime | 15 petrol stations with fuel, repair and robbery. Mercer Jewels has an interior, alarm, hiding place and two ways to dispose of the bag. Traffic stories carry cocaine, stolen farm goods or bootleg liquor. | More independent criminal activity, more interiors, witnesses who remember descriptions, crew jobs and businesses |
 | Law | 14 patrols, calls, stops, six stars, searches, release, police plate alerts and unseen vehicle swaps | Wider routing tests, distinct agencies, marine and air response |
-| Protagonists | Ray starts undercover. Kit has his own money, car and gear. Switch with Tab. Focus, rage, four outfits, badge exposure, savings, boot storage and 44 equipment slots are available. | Cover identities, a shared ride, companion orders, betrayal and consequences |
-| Social life | Five-stop off-duty routines, lookout invitations, persistent trust, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | First six adult dates, nightlife, expanded games and a campaign |
+| Protagonists | Ray starts undercover. Kit has her own money, car and gear. Switch with Tab. Focus, rage, four outfits, badge exposure, savings, boot storage and 44 equipment slots are available. | Cover identities, a shared ride, companion orders, betrayal and consequences |
+| Social life | Five-stop off-duty routines, lookout invitations, Len and Vera, Last Frame, bowling, fares, deliveries and Missing Freight | Optional adult dates and hookups, casino visits, sex workers, nightlife, expanded games and a campaign; no relationship meter or upkeep |
 | Sound | Local English speech bank, captions, nearby conversations, stereo attenuation and dispatch | More voices, conditional dialogue, CB, scanner and original broadcasts |
 | Garage | Free apartment panel and eight spaces each, 15 road models, tyre leaks, legal sales, registration, key press, tow-yard front | Larger streamed fleet, auction houses, detailed garages and impound |
-| Editing and flight | F12 workspace, 15 brushes, selection, line and box tools, four hideable layers, undo/redo, `.pvmap` export, reversible playtesting, teleport, god mode, master keys, three aircraft and eight pads | Geography and road authoring, building templates, traffic links, vehicle and population spawners, continuous flight and air traffic |
+| Editing and flight | F12 workspace, terrain and decoration brushes, polygon, zoom, four hideable layers, undo/redo, `.pvmap` import/export, reversible playtesting, three aircraft and eight pads | Road and building authoring, tracing image import, traffic links, vehicle and population spawners, continuous flight and air traffic |
 | Platform | Native C++20 and SDL2 on Linux x86-64. Fresh Sunshine State save and editor layer. | Profiles, rebinding, scalable text, long-session performance and wider hardware tests |
 
 The [field guide](docs/UNDERCOVER.md) describes actual controls. The sections below are work in order of priority. They are proposals without release dates.
+
+### 0.0.13 • Cypress Crossing
+
+The map now distinguishes a large urban core from Cypress Crossing, a substantial but lower-density rural town at about half the core's footprint. Civic landmarks, dense city blocks, rural businesses, trailer courts, working vehicles and residents give the two places different identities. The Cypress Derby adds a second optional five-checkpoint road event. The whole county still needs the larger concept scale and more independent event families.
+
+### 0.0.12 • One Island
+
+The northern districts now form one continuous island with a changing coastline. Existing causeways cross waterways, southern terrain remains distinct, and the offshore Keys remain reachable by boat and highway.
 
 ### 0.0.6 • The Architect
 
@@ -54,7 +62,7 @@ The F12 workspace now combines catalogue, live world and edit tools. Paint, sele
 | Working title | Scope | Demonstration |
 | --- | --- | --- |
 | The Architect | Continue extracting hard-coded geography, spawns and roads from C++. Add reusable structures and traffic links to the new F12 workspace. | Trace a district, reopen it, move a petrol station, change its owner and test it immediately. |
-| Sunshine State | New southern peninsula and curved Keys chain, retaining the old town as a test map. Import a scaled tracing image and trace shorelines, bridges and canals. | Drive both directions and sail through a hand-drawn channel. |
+| Peninsula Rebuild | Retire the current geography as a design target and build from the approved large-peninsula concept. Budget longer highway legs and settlements before decorating; keep distinct city, rural, wetland, beach and Keys districts densely populated. | Drive from inland rural roads to Pen City and the far Keys, with recognizable places and optional events along the entire route. |
 | Gone by Morning | Expand the persistent fleet, original model years, options, used lots, private sellers, auctions, papers, garage extensions and a collector market. | Spot the same rare convertible with the same driver days later. No duplicate spawn after taking it. |
 | Rubber and Steel | Add traction by axle, suspension, cooling, wheel damage, towable loads and custom parts. Develop rider lean, passengers, helmets and falls. | Follow a damaged NPC to the shoulder, tow the vehicle and recover its contents after repair. |
 | Street Stories | Add persistent ambient opportunities: suspicious vehicles, contextual boot cargo, independent criminal errands, optional player intervention and callbacks generated from the actual outcome. No mission marker is required. | Follow a suspicious lowrider, interrupt it, survive the reaction, open the wrecked car's boot and discover cargo that existed before the player got involved. |
@@ -74,9 +82,11 @@ The long-term catalogue target is **328 original vehicles**, including 258 cars,
 
 A closed garage protects a vehicle, never duplicates it and never silently overwrites a full slot. Active and inactive protagonists each retain their own fleet. An unattended character can earn money but must never spend it. Explicit spending requires the player to be present. Declining, ignoring or missing an outing carries no penalty. Good and bad impressions persist until an action changes them.
 
+There is no universal relationship score. Named characters can remember concrete actions only when they witness or learn about them; missed calls and optional intimacy never trigger automatic jealousy, punishment or decay. The partners' loyalty to one another does not require exclusivity, and their private lives are not forced into a story reveal.
+
 ### Engineering candidates
 
-The current build uses the existing C++20 renderer and SDL2. No new dependencies were bundled. Evaluate [Dear ImGui](https://github.com/ocornut/imgui) for editor panels, [Clipper2](https://github.com/AngusJohnson/Clipper2) and [Earcut](https://github.com/mapbox/earcut.hpp) for coast and road geometry, [Box2D](https://github.com/erincatto/box2d) for collision and trailers, [EnTT](https://github.com/skypjack/entt) for regional entity storage and [BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) for authored routines. Benchmark each against the native version before deciding. Compare traffic scenarios with [SUMO](https://github.com/eclipse-sumo/sumo) and flight handling with [JSBSim](https://github.com/JSBSim-Team/jsbsim) as external references.
+The current build uses the existing C++20 renderer and SDL2, plus Box2D's segment-distance code and a tire model adapted from carphysics2d. Evaluate [Dear ImGui](https://github.com/ocornut/imgui) for editor panels, [Clipper2](https://github.com/AngusJohnson/Clipper2) and [Earcut](https://github.com/mapbox/earcut.hpp) for coast and road geometry, the rest of [Box2D](https://github.com/erincatto/box2d) for rigid-body collision and trailers, [EnTT](https://github.com/skypjack/entt) for regional entity storage and [BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) for authored routines. Benchmark each against the native version before deciding. Compare traffic scenarios with [SUMO](https://github.com/eclipse-sumo/sumo) and flight handling with [JSBSim](https://github.com/JSBSim-Team/jsbsim) as external references.
 
 ## 1. Extend the Keys and make the pursuit survive the drive
 
@@ -114,13 +124,13 @@ Extend roadside stops to collisions, reckless driving and stolen vehicles. Let o
 
 **Pass when** two observers can make different reports of one incident. A quiet escape, a witnessed vehicle swap and an unwitnessed one should produce different searches. Officers can enter, lose sight, move on and return to duty. Nobody teleports to a hidden player.
 
-## 3. Make Ray's cover and Kit's friendship playable
+## 3. Make Ray's cover and Kit's partnership playable
 
-Give Ray a handler, a used-car cover, a choice of civilian arms and separate exposure with each crew. A badge used in front of a future informant matters later. Kit has his own work, loyalties and terrible ideas. Build a two-man outing before building a long mission. Add follow, wait, cover, drive, meet up, split and call for help. Either man can drive while the other aims. Give each an independent life when the camera changes.
+Give Ray a handler, a used-car cover, a choice of civilian arms and separate exposure with each crew. A badge used in front of a future informant matters later. Kit has her own work, loyalties and terrible ideas. Build an outing with both partners before building a long mission. Add follow, wait, cover, drive, meet up, split and call for help. Either partner can drive while the other aims. Give each an independent life when the camera changes.
 
 Retain free roaming from the opening. Add an optional story route and an unrestricted free-roam start alongside the existing all-gear sandbox. Use focus for precision and evasive steering, rage for close fights and later add driving practice and marksmanship bonuses without mandatory training.
 
-**Pass when** a failed two-man job can end in separation, recovery or a new lead. Neither protagonist duplicates, loses his weapons nor forgets the unfinished job after switching.
+**Pass when** a failed joint job can end in separation, recovery or a new lead. Neither protagonist duplicates, loses their weapons nor forgets the unfinished job after switching.
 
 ## 4. Make islands worth fighting over
 

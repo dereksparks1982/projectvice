@@ -4,6 +4,14 @@
 
 Design proposal for the first neighborhood. All names and numbers here are working choices. The aim is to give two players who start on the same corner different stories to tell.
 
+## Tone and relationship contract
+
+The target is a grounded, bleak crime story with dry humor and morally gray people. The visual language stays original: compact top-down pixel art, readable cars and dense streets, without copying another game's characters, maps, vehicles, logos or interface. Violence is a player choice, not a morality score. Police react to evidence, witnesses and what they could actually know; the game should not add an arbitrary punishment meter for being ruthless.
+
+Ray and Kit are ride-or-die partners with a lasting bond, but their relationship is open. Neither has to be exclusive, and adult encounters with other consenting adults are optional. There is no relationship meter, jealousy timer, fidelity quiz, passive decay or required romantic subplot. A private encounter can stay private; the game does not force a confession or assume either partner would care. Only characters who actually learn something can react, and the player can ignore the whole social layer without losing progress.
+
+Bars, casino visits and adult sex workers are part of the world as voluntary activities, not rewards gated behind a romance track. Keep sexual encounters non-graphic and consensual. Do not force a pregnancy, baby, custody or separation arc onto the partners.
+
 ## A night at Last Frame Lanes
 
 At closing time a tow truck pulls out of the bowling alley with a sedan on the hook. A man in rental shoes runs after it, shouting that his brother is still in the back. The desk clerk shouts after him about the shoes.
@@ -72,7 +80,7 @@ A stranger can become a recurring acquaintance through ordinary play. A friend h
 **Proposed first test.** After three completed bowling outings with Jo, even three losses, unlock the ride. Give each outing new conversation. One completed outing earns credit once. Restarting the lane or reloading the final frame cannot award a second outing. Allow a quick game and a full match.
 
 - Initiate plans from the phone or meet people at their usual venues. Decline, leave, stay out all night or mute social invitations without losing standing. No passive friendship decay.
-- Dates follow the same principle. No curfew, jealousy timer, obligatory errands or relationship meter to maintain.
+- Dates and hookups follow the same principle. No curfew, jealousy timer, obligatory errands or relationship meter to maintain.
 - People can remember a direct betrayal. A missed call never counts as one.
 - Every important story destination remains reachable without a friend. Favors create useful shortcuts, fresh opportunities and different dialogue.
 - Keep named characters consistent across encounters, outings and the main story. A contact who is unavailable cannot simultaneously pick up the phone and arrive in a taxi.

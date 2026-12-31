@@ -43,22 +43,33 @@
   action(g,'e');check(!g.afloat()&&land(g.me().p),"disembark at "+to_string(j));
   action(g,'f');check(samePlace(g.me().p,ports[g.ferryTarget(j)].quay(),1),"ferry "+to_string(j));
  }
- g.init();g.me().p=ports[7].quay();action(g,'e');g.boat().a=0;run(4,{0,-1});
- check(g.me().p.x>9300&&save(g,file)&&loadSave(copy,file)&&copy.afloat(),"save underway");
+ g.init();g.me().p=ports[7].quay();action(g,'e');
+ V boatStart=g.boat().p;g.boat().a=atan2(ports[7].berth().y-ports[7].quay().y,ports[7].berth().x-ports[7].quay().x);
+ V heading=dir(g.boat().a);run(4,{0,-1});
+ check((g.me().p-boatStart).dot(heading)>100&&save(g,file)&&loadSave(copy,file)&&copy.afloat(),"save underway");
  g.me().p=g.boat().p=wrecks[1];g.boat().v=0;action(g,'f');action(g,'f');
  check(g.me().money==415,"wreck paid once");
  g.init();g.me().p=ports[2].quay();g.s.time=156;action(g,'f');check(g.pier()==2,"ferry delayed by storm");
  g.s.time=197;action(g,'f');check(g.pier()==8,"ferry returns after storm");
- for(int ending:{1,2}){
+ check(region(keyWestCenter)=="KEY WEST"&&land(keyWestCenter)&&openAt(cargo[5]),
+  "Key West is a traversable story destination");
+ for(int ending:{1,2,3}){
   g.init();action(g,'p');action(g,'5');
   for(int n=0;n<3;n++){g.me().p=cargo[n];check(openAt(g.me().p),"story point");action(g,'f');}
   check(g.s.coast.stage==4,"recover ledger");
   g.me().p=cargo[ending+2];action(g,'f');
-  check(g.s.coast.ending==ending&&g.me().money==(ending==1?1140:720),"story ending "+to_string(ending));
+  int expected=ending==1?1140:ending==2?720:890;
+  check(g.s.coast.ending==ending&&g.me().money==expected,"story ending "+to_string(ending));
  }
  g.init();g.enter();g.car().p=g.me().p=racePath[0];action(g,'t');
  for(int j=1;j<int(size(racePath));j++){g.car().p=g.me().p=racePath[j];g.journeyTick(step);}
  check(!g.trip().race&&g.me().money==590,"time trial finish");
+ g.init();g.enter();g.car().p=g.me().p=ruralRacePath[0];g.raceAction();
+ check(g.trip().race==1&&g.trip().raceType==1,"Cypress derby starts");
+ for(int j=1;j<int(size(ruralRacePath));j++){
+  g.car().p=g.me().p=ruralRacePath[j];g.journeyTick(step);
+ }
+ check(!g.trip().race&&g.me().money==590,"Cypress derby finishes");
  g.init();g.enter();g.car().p=g.me().p=racePath[0];action(g,'t');g.s.time+=106;g.journeyTick(step);
  check(!g.trip().race&&g.me().money==240,"time trial lost");
  g.init();action(g,'m');scroll(1);point(0x401,1,{344,254});

@@ -4,6 +4,16 @@
 
 **Pen City** is the working local name for Peninsula City. The city draws on South Florida's coastline, nightlife, working ports and long island roads. Give it its own shoreline, architecture, neighborhoods, institutions and criminal history. The period and names remain open.
 
+## Starting map
+
+The playtest map is organized around one connected main island. Cypress County, Grand Palm, the port, the Keys gateway, Pen City and the Everglades edge are districts on that island rather than separate mainland fragments. Smaller Keys and offshore sites remain beyond the main coast for boat travel, ferries and longer southbound drives. The northern road grid now spans the connected land; southern highways and wetland routes retain their distinct terrain.
+
+The main island is a broad north-south landmass with a variable coast, urban districts around the existing streets and services, and open water beyond its western and eastern shores. The map keeps the existing starting neighbourhoods and story locations in place while giving the player one continuous region to explore.
+
+**Pen City** is the large urban core: a continuous multi-neighborhood street grid with civic buildings, a casino, paper, hotels, markets, theatre, police and port services. **Cypress Crossing** is a substantial but lower-density rural stop on the same route, about 45% of the core's land footprint. Its feed store, livestock exchange, fish camp, flea market, repair shops, tavern, trailer courts and swamp-buggy club sit among pasture, scrub and working vehicles. A local five-checkpoint derby gives the town a repeatable optional activity distinct from the original County Run.
+
+Keep the rural town and city separated by a real drive, not adjoining districts. Continue the southbound highway across the Keys to **Key West**, a populated end-of-road city with a working waterfront and a consequential role in the Missing Freight story: the player can deliver the ledger to the local union, with a distinct outcome, rather than treating Key West as scenery.
+
 ## The city at street level
 
 A player should recognize a district with the map turned off. Use the shape of the roads, sounds, traffic, crowds, business hours and local problems to draw the distinctions.

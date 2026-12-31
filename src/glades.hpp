@@ -2,7 +2,7 @@
 void glades(V cam,double t){
  for(int y=max(shoreY,int(cam.y-290)/cell*cell);y<min(MY,int(cam.y)+290);y+=cell)
  for(int x=max(0,int(cam.x-500)/cell*cell);x<min(MX,int(cam.x)+500);x+=cell){
-  auto a=south[(y-shoreY)/cell*sw+x/cell];if(!a.soil&&!a.street)continue;
+  auto a=terrain({x+4.,y+4.});if(!a.soil&&!a.street)continue;
   unsigned z=unsigned(x)*12345u+unsigned(y)*15378971u;z^=z>>13;
   if(a.street){
    int depth=a.street;
@@ -10,7 +10,12 @@ void glades(V cam,double t){
   }else{
    V p{double(x),double(y)};
    bool bank=!southern(p,16,false);
-   U colour=bank?(a.soil==Key?0xffdb93:0x84bb74):a.soil==Wetland?0x628e51:a.soil==Reed?0x417451:a.soil==Key?0x8dbc69:0x84ac77;
+   unsigned patch=terrainNoise(x/192,y/192);
+   U colour=bank?(a.soil==Key?0xd8c18d:0x8ea76c):
+    a.soil==Wetland?(patch%4?0x687e4e:0x7e8952):
+    a.soil==Reed?(patch%3?0x4e7045:0x5a7e48):
+    a.soil==Key?(patch%3?0xc0b47c:0xd0c28a):
+    a.soil==Coastal?(patch%3?0x98a56c:0x859866):0x81a16d;
    b(x,y,8,8,colour);
    if(z%9==0)b(x+1,y,2,5,dim(colour,190));
   }
@@ -34,10 +39,12 @@ void glades(V cam,double t){
   if(z.soil==Wetland||z.soil==Reed){
    for(int j=0;j<7;j++){
     int a=p.x+int(n%13)-7+j*3;
-    b(a,p.y-(n+j*7)%15,2,9,j%2?0xa5b75a:0x335f38);
+    b(a,p.y-(n+j*7)%15,2,9,j%2?0xa5ad58:0x3b6842);
    }
-   if(n%6==0){disk(p.x+4,p.y+6,15,0x234a44);disk(p.x,p.y,15,0x326144);disk(p.x-4,p.y-6,9,0x64954d);}
-  }else if(n%8==0)palm(p.x,p.y,24);
+   if(n%6==0)cypressCanopy(p.x,p.y,13+n%8);
+  }else if(z.soil==Coastal&&n%6==0)mangroveCanopy(p.x,p.y,13+n%8);
+  else if(z.soil==Key&&n%4==0)palmettoClump(p.x,p.y,13+n%7);
+  else if(n%8==0)palm(p.x,p.y,24);
  }
  for(int i=0;i<5;i++)if(visible(fuelStops[i],150)){
   auto p=fuelStops[i];box(p.x-24,p.y-15,48,30,red,ink);txt("GAS",p.x,p.y,2,cream);
