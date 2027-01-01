@@ -351,12 +351,24 @@ int tests(bool images){
   g.workingView();g.editZoom=0;g.camera={30000,30000};g.toggleWipe();g.pickBrush(RoadTwo);
   g.mouse.at=center;V p=g.spot();
   auto clickRoad=[&](V screen){point(0x401,1,screen);point(0x402,1,screen);};
+  point(0x401,1,center);point(0x400,0,{750,270});point(0x402,1,{750,270});
+  check(g.roadDraftNodes.size()==1&&roadPaths.empty()&&g.editStatus=="RELEASE INSIDE THE MAP",
+   "releasing a road drag outside the map keeps the draft");
+  g.editKey(27);
   clickRoad(center);g.editKey('s');g.pickBrush(LandPaint);
   check(g.brush==RoadTwo&&g.roadDraftNodes.size()==1&&g.editStatus=="FINISH OR CANCEL THE ROAD FIRST","unfinished roads cannot be silently saved or replaced");
-  clickRoad(center+V{128,0});clickRoad(center+V{192,64});
-  check(g.roadDraftNodes.size()==3&&roadPaths.empty(),"road points preview without changing the map");
-  g.editKey(13);
-  check(roadPaths.size()==1&&roadPaths[0].kind==1&&editedRoad(p)&&baseSurface(p)==SurfaceHard,"two-lane road builds a driveable bridge over water");
+  point(0x401,3,center);point(0x402,3,center);
+  check(g.roadDraftNodes.size()==1&&roadPaths.empty(),"right-click leaves the unfinished road unchanged");
+  V pan=g.camera;
+  point(0x401,3,center);point(0x400,0,center+V{40,0});point(0x402,3,center+V{40,0});
+  check(g.roadDraftNodes.size()==1&&roadPaths.empty()&&samePlace(g.camera,pan-V{40,0},.01),"right-drag still pans while drawing a road");
+  g.camera=pan;
+  clickRoad(center+V{128,0});
+  point(0x401,3,center+V{128,0});point(0x402,3,center+V{128,0});
+  check(g.roadDraftNodes.size()==2&&roadPaths.empty(),"right-click does not finish a two-point road draft");
+  point(0x401,1,center+V{128,0});point(0x400,0,center+V{192,64});point(0x402,1,center+V{192,64});
+  check(roadPaths.size()==1&&roadPaths[0].nodes.size()==3&&roadPaths[0].kind==1&&editedRoad(p)&&baseSurface(p)==SurfaceHard,
+   "dragging from the last point and releasing finishes the road");
   fill(buf.begin(),buf.end(),0);drawNetworkMarkings(g.camera,1.);
   int markKey=-1,markX=0,markY=0;
   for(int y=230;y<330&&markKey<0;y++)for(int x=480;x<680;x++)if(buf[y*W+x]==gold){
@@ -378,14 +390,23 @@ int tests(bool images){
   clickRoad(center);point(0x401,1,center);point(0x400,0,center+V{0,32});point(0x402,1,center+V{0,32});
   check(samePlace(roadPaths[0].nodes[0],p+V{0,32},1),"selected road points can be dragged");
   g.editKey('u');check(samePlace(roadPaths[0].nodes[0],p,1)&&editedRoad(p),"undo restores the road node and drivable surface");
-  g.pickBrush(RoadDirt);clickRoad(center+V{0,128});clickRoad(center+V{128,128});g.editKey(13);
-  check(roadPaths.size()==2&&baseSurface(p+V{32,128})==SurfaceDirt,"dirt road has a drivable dirt surface");
+  g.pickBrush(RoadDirt);point(0x401,1,center+V{0,128});point(0x400,0,center+V{128,128});point(0x402,1,center+V{128,128});
+  check(roadPaths.size()==2&&baseSurface(p+V{32,128})==SurfaceDirt,"a single drag builds a drivable dirt road");
   g.pickBrush(MarkWhite);g.editCells({p+V{32,128}});
   fill(buf.begin(),buf.end(),0);drawNetworkMarkings(g.camera,1.);
   check(buf[398*W+512]==white,"manual markings can be drawn on dirt roads");
   g.roadDraftKind=2;g.roadDraftNodes={p+V{0,2000},p+V{128,2000}};g.finishRoad();
   g.roadDraftKind=3;g.roadDraftNodes={p+V{0,4000},p+V{128,4000}};g.finishRoad();
   check(editedRoad(p+V{64,2080})&&editedRoad(p+V{64,4128}),"four- and six-lane roads create wider drivable surfaces");
+  check(roadPathAt(p+V{64,0},16)==0&&roadPathAt(p+V{64,128},16)==1&&roadPathAt(p+V{64,700},16)<0,
+   "bulldozer identifies the nearby road and ignores distant roads");
+  size_t objectsBefore=g.draft.size();
+  g.pickBrush(RoadTwo);g.chooseTool(EditErase);g.editVisible&=~1u;clickRoad(center+V{64,0});
+  check(roadPaths.size()==4&&g.editStatus=="LAYER LOCKED","bulldozer respects a hidden ground layer");
+  g.editVisible|=1u;clickRoad(center+V{64,0});
+  check(roadPaths.size()==3&&!editedRoad(p)&&!g.editDragging&&g.draft.size()==objectsBefore,
+   "bulldozer removes a clicked road without deleting objects or painting");
+  g.editKey('u');check(roadPaths.size()==4&&editedRoad(p),"bulldozing a road is undoable");
   g.pickBrush(RoadTwo);g.chooseTool(EditSelect);g.roadSelected=0;g.editKey('x');
   check(roadPaths.size()==3&&!editedRoad(p),"selected roads can be deleted");
   g.editKey('u');check(roadPaths.size()==4&&editedRoad(p),"deleting a road can be undone");

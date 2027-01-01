@@ -300,7 +300,7 @@ void studioInspector(Game &g){
   if(g.editMode==EditPaint){
    b(753,421,95,30,road);b(854,421,96,30,road);
    txt("FINISH",800,436,1,cream);txt("CANCEL",902,436,1,cream);
-  }else txt("DRAG POINT / X DELETE",851,436,1,cream);
+  }else txt(g.editMode==EditErase?"CLICK WHOLE ROAD / U UNDO":"DRAG POINT / X DELETE",851,436,1,cream);
   return;
  }
  if(studioTool(a.type)){
@@ -480,6 +480,7 @@ void builderPanel(Game &g){
   }
   else if(g.bucket)preview(q,inkColors[terrainInk(g.brush)]);
   else if(networkTool(g.brush)&&g.editMode==EditPaint)preview(q,mint);
+  else if(networkTool(g.brush)&&g.editMode==EditErase)preview(q,pink);
   else if(g.editMode==EditPaint||g.editMode==EditErase)brushFootprint(g,q);
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
@@ -565,8 +566,8 @@ void builderPanel(Game &g){
   txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
  }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
  if(networkTool(g.brush))
-  txt(string(brushes[g.brush])+" / CLICK POINTS / FINISH OR ENTER / SELECT DRAGS POINTS",14,500,1,cream,-1);
- else txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);
+  txt(g.editMode==EditErase?"BULLDOZE / CLICK REMOVES WHOLE ROAD / U UNDO":string(brushes[g.brush])+" / DRAG AND RELEASE TO BUILD / SELECT DRAGS POINTS",14,500,1,cream,-1);
+ else txt(string(g.editMode==EditErase?"BULLDOZE":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);
  txt(worldWiped?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
  for(int i=0;i<int(size(studioActions));i++){
   int x=i*actionWidth;

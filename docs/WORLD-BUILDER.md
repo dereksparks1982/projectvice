@@ -12,9 +12,9 @@ To draw an island, choose **Terrain → Wipe Map**, then confirm. Zoom in and tr
 
 ## Road networks
 
-Choose **Roads → 2 Lane, 4 Lane, 6 Lane or Dirt Road**. Click points to trace the road; the preview bends through them. Click **Finish** or press **Enter** to build it, **U** removes the last point before building, and **Cancel** or **Esc** abandons the preview. Endpoints snap to nearby existing road points, and crossing roads connect. Roads over water are driveable bridges. The existing **Road** paint brush remains available for free-form surfaces.
+Choose **Roads → 2 Lane, 4 Lane, 6 Lane or Dirt Road**. Left-drag from the start to the end and release to build a road. You can also click points for a curved preview, then click **Finish** or press **Enter** to build it. Right-drag pans. **U** removes the last point before building, and **Cancel** or **Esc** abandons the preview. Endpoints snap to nearby existing road points, and crossing roads connect. Roads over water are driveable bridges. The existing **Road** paint brush remains available for free-form surfaces.
 
-Choose **Select** and drag a road's points to reshape it; **X** deletes the selected road and **U** undoes a change. Asphalt roads get automatic center and lane markings; dirt roads are unmarked. **Yellow Line**, **White Line** and **Erase Lines** let you paint over or hide markings. Press **O** to rotate manual markings, or use **Line** for a straight run. Erasing a manual marking with the general Eraser restores the automatic marking underneath.
+Choose **Select** and drag a road's points to reshape it. To remove a drawn road, select a road type, choose **Bulldoze**, and click the road. This removes the whole path drawn in one operation; **U** restores it. **X** also deletes a selected road. Asphalt roads get automatic center and lane markings; dirt roads are unmarked. **Yellow Line**, **White Line** and **Erase Lines** let you paint over or hide markings. Press **O** to rotate manual markings, or use **Line** for a straight run. Removing a manual marking with **Bulldoze** while a marking tool is selected restores the automatic marking underneath.
 
 These roads provide a driveable surface and connect to the existing road-cell traffic preview. Lane markings and widths do not yet give traffic lane-changing, intersection priority, or collision avoidance.
 
@@ -34,12 +34,12 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | **4** | Fill the snapped rectangle between two clicks |
 | **5** | Polygon: click three or more corners, then Enter to fill |
 | Left-click | Use the active tool |
-| **6** or **Eraser** | Left-click or drag to remove the top visible placement in each cell |
+| **6** or **Bulldoze** | With a road type selected, click a drawn road to remove its whole path. Otherwise, click or drag to remove the top visible placement in each cell. |
 | **7** Curve | Click the start, a bend control point, then the end |
 | **8** Ring | Click the centre, then a point on the circumference |
 | **9** Block copy | Click two opposite corners. **Y** rotates the copy, **I** mirrors it. Click to paste, **Esc** cancels the selection |
-| Right-drag | Pan the map without editing, even with Eraser selected |
-| **[ / ]** or **Brush - / +** | Resize the brush from 1 to 1,025 cells across. Sizes increase in larger steps above 25 cells. Paint and Eraser outline the actual footprint on the map. The outline stays at the last map position while you use the size buttons, so you can see it grow or shrink before painting. |
+| Right-drag | Pan the map without editing, even with Bulldoze selected |
+| **[ / ]** or **Brush - / +** | Resize the brush from 1 to 1,025 cells across. Sizes increase in larger steps above 25 cells. Paint and ordinary bulldozing outline the actual footprint on the map. The outline stays at the last map position while you use the size buttons, so you can see it grow or shrink before painting. |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **- / +** or **, / .** | Zoom out / in |
 | **SET START** | Click open land or road to set the playtest character's start; **Esc** cancels |
@@ -61,7 +61,7 @@ Polygon cell membership uses Clipper2 integer geometry; boundary cells retain th
 
 Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. If water reaches a road or object, or a road reaches a building or prop, the stroke stops and a warning appears. Click **Apply** (**Y**) or **Cancel** (**N** or **Esc**). Cancelling skips only the pending segment. **U** undoes the completed stroke, including any confirmed segment. The edit does not move or delete the object.
 
-Select **Eraser** and left-click to remove a placement. Dragging back over a cell in the same stroke leaves underlying placements intact. Hidden layers are protected. Select a catalogue item or press **1** to return to painting. To remove original land, paint **WATER**.
+Select **Bulldoze** and left-click to remove a placement. Dragging back over a cell in the same stroke leaves underlying placements intact. Hidden layers are protected. With a road-network type selected, a click instead removes the whole drawn road. Select a catalogue item or press **1** to return to painting. To remove original land, paint **WATER**.
 
 ## Wipe the entire map
 

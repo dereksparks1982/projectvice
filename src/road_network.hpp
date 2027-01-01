@@ -23,7 +23,7 @@ inline U networkRoadColor(int key){
 
 namespace vice_road_detail {
 struct Stroke { V a,b; U color; };
-struct Centerline { V a,b; int kind; };
+struct Centerline { V a,b; int kind; std::size_t road; };
 inline std::vector<Stroke> strokes;
 inline std::unordered_map<std::uint64_t,std::vector<std::size_t>> buckets;
 inline std::vector<Centerline> centerlines;
@@ -97,7 +97,7 @@ inline void addStroke(V a,V b,U color){
  for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x)
   buckets[bucket(x,y)].push_back(id);
 }
-inline void segment(V a,V b,int kind,double &travel){
+inline void segment(V a,V b,int kind,double &travel,std::size_t road){
  double n=length(b-a);
  if(!std::isfinite(n))return;
  raster(a,b,kind);
@@ -107,7 +107,7 @@ inline void segment(V a,V b,int kind,double &travel){
   if(clip(a,b,-radius,-radius,MX+radius,MY+radius,lo,hi)){
    V start=a+(b-a)*lo,end=a+(b-a)*hi;
    if(length(end-start)>1e-8){
-    std::size_t id=centerlines.size();centerlines.push_back({start,end,kind});
+    std::size_t id=centerlines.size();centerlines.push_back({start,end,kind,road});
     int x0=int(std::floor((std::min(start.x,end.x)-radius)/bucketSize));
     int x1=int(std::floor((std::max(start.x,end.x)+radius)/bucketSize));
     int y0=int(std::floor((std::min(start.y,end.y)-radius)/bucketSize));
@@ -241,12 +241,45 @@ inline void rebuildNetworkRoads(){
  networkSurface.clear();strokes.clear();buckets.clear();
  centerlines.clear();centerBuckets.clear();
  if(MX<TerrainCell||MY<=0)return;
- for(const auto &path:roadPaths){
+ for(std::size_t i=0;i<roadPaths.size();++i){
+  const auto &path=roadPaths[i];
   int kind=std::clamp(path.kind,0,3);
   double travel=0;
-  auto emit=[&](V a,V b){segment(a,b,kind,travel);};
+  auto emit=[&](V a,V b){segment(a,b,kind,travel,i);};
   pathSegments(path,emit);
  }
+}
+
+inline int roadPathAt(V p,double tolerance){
+ using namespace vice_road_detail;
+ if(!finite(p)||!std::isfinite(tolerance)||tolerance<0||p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
+ int x0=int(std::floor((p.x-tolerance)/bucketSize)),x1=int(std::floor((p.x+tolerance)/bucketSize));
+ int y0=int(std::floor((p.y-tolerance)/bucketSize)),y1=int(std::floor((p.y+tolerance)/bucketSize));
+ std::unordered_set<std::size_t> seen;
+ double best=1e100;int result=-1;
+ auto scan=[&](const std::vector<std::size_t> &ids){
+  for(auto id:ids)if(seen.insert(id).second){
+   const auto &s=centerlines[id];
+   double distance=pointSegment2(p,s.a,s.b);
+   double radius=std::max(tolerance,roadWidth(s.kind)*.5+TerrainCell*.5);
+   if(distance<=radius*radius&&(distance<best||(distance==best&&int(s.road)>result))){
+    best=distance;result=int(s.road);
+   }
+  }
+ };
+ std::uint64_t count=std::uint64_t(x1-x0+1)*std::uint64_t(y1-y0+1);
+ if(count>centerBuckets.size()){
+  for(const auto &[encoded,ids]:centerBuckets){
+   int x=std::int32_t(encoded>>32),y=std::int32_t(encoded&0xffffffffu);
+   if(x>=x0&&x<=x1&&y>=y0&&y<=y1)scan(ids);
+  }
+ }else{
+  for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x){
+   auto i=centerBuckets.find(bucket(x,y));
+   if(i!=centerBuckets.end())scan(i->second);
+  }
+ }
+ return result;
 }
 
 // Stateless initial/explicit alignment lookup, including dirt; no following.

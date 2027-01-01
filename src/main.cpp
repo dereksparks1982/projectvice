@@ -217,7 +217,7 @@ void pointerEvent(Game&g,const Event& ev){
    int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
    int button=ev.scan&255;
    if(ev.type==0x401&&button==3&&g.editCanvas()){
-    g.editDragging=false;g.panHeld=true;
+    g.editDragging=g.roadDragActive=false;g.panHeld=true;
     g.panStart=g.mouse.at;g.panCamera=g.camera;
    }else if(g.panHeld){
     if(ev.type==0x400||(ev.type==0x402&&button==3)){
@@ -227,10 +227,23 @@ void pointerEvent(Game&g,const Event& ev){
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
-    g.editDragging=!g.placingStart&&!g.bucket&&(!networkTool(g.brush)||g.editMode!=EditPaint)&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
+    g.editDragging=!g.placingStart&&!g.bucket&&(!networkTool(g.brush)||(g.editMode!=EditPaint&&g.editMode!=EditErase))&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
       (g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);
+    g.roadDragActive=!g.placingStart&&networkTool(g.brush)&&g.editMode==EditPaint&&g.editCanvas()&&g.layerShown(RoadPaint)&&
+      !g.roadDraftNodes.empty()&&samePlace(g.roadDraftNodes.back(),g.snapRoadPoint(g.spot()),1);
+    g.roadDragStart=g.mouse.at;
+   }else if(g.roadDragActive&&ev.type==0x402&&button==1){
+    g.roadDragActive=false;
+    if((g.mouse.at-g.roadDragStart).len()>5&&!g.roadDraftNodes.empty()){
+     if(!g.editCanvas()||g.streetKey(g.spot())<0)g.editStatus="RELEASE INSIDE THE MAP";
+     else{
+      V end=g.snapRoadPoint(g.spot());
+      if(samePlace(g.roadDraftNodes.back(),end,1))g.editStatus="DRAG TO A DIFFERENT POINT";
+      else{g.roadDraftNodes.push_back(end);g.finishRoad();}
+     }
+    }
    }else if(g.roadNodeDragging&&(ev.type==0x400||(ev.type==0x402&&button==1))){
     if(g.editCanvas())g.moveRoadNode(g.spot());
     if(ev.type==0x402)g.roadNodeDragging=false;
@@ -323,7 +336,7 @@ int run(bool smoke){
   Event ev{};
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
-   if(ev.type==0x200&&ev.state==13&&g.view==8)g.panHeld=g.editDragging=false;
+   if(ev.type==0x200&&ev.state==13&&g.view==8)g.panHeld=g.editDragging=g.roadDragActive=false;
    if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
    if(ev.type>=0x400&&ev.type<=0x403){
     pointerEvent(g,ev);

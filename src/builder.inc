@@ -106,7 +106,8 @@ bool typing=false,editAnchorSet=false,editPlay=false;
 bool placingStart=false,startSet=false;
 V playStart;
 bool editDragging=false,editDragRecorded=false;
-bool panHeld=false;
+bool panHeld=false,roadDragActive=false;
+V roadDragStart;
 unordered_set<int> erasedCells;
 V panStart,panCamera;
 bool importConfirm=false;
@@ -247,7 +248,7 @@ void startEdit(){
  phoneOpen=false;
  placingStart=false;
  bendSet=false;blockCopy.clear();blockInk.clear();roadDraftNodes.clear();roadSelected=roadNode=-1;roadNodeDragging=false;fillJob={};bucket=forceWipe=false;
- panHeld=false;
+ panHeld=roadDragActive=false;
  mouse.cancel();view=8;filter.clear();typing=false;editAnchorSet=false;editDragging=false;editDragRecorded=false;pendingWater.clear();importConfirm=false;cityConfirm=false;wipeConfirm=false;
  if(editPlay){applyTerrain(draft);editPlay=false;editStatus="BACK FROM PLAYTEST";return;}
  draft=world.objects;editOriginal=world.objects;history.clear();future.clear();selected=-1;editStatus="DRAFT";
@@ -903,6 +904,14 @@ void finishRoad(){
  roadSelected=int(roadPaths.size())-1;roadNode=-1;
  editStatus="ROAD BUILT / SELECT TO MOVE POINTS / U UNDO";
 }
+void bulldozeRoad(V q){
+ if(!layerShown(RoadPaint)){editStatus="LAYER LOCKED";return;}
+ int road=roadPathAt(q,max(16.,6/editorScale()));
+ if(road<0){editStatus="NO ROAD HERE";return;}
+ editCheckpoint();roadPaths.erase(roadPaths.begin()+road);
+ roadSelected=roadNode=selected=-1;applyTerrain(draft);
+ editStatus="ROAD REMOVED / U UNDO";
+}
 bool beginRoadNode(V q){
  if(!networkTool(brush)||editMode!=EditSelect||!layerShown(RoadPaint))return false;
  double best=min(256.,max(32.,10/editorScale()));
@@ -926,7 +935,7 @@ void moveRoadNode(V q){
 }
 void chooseTool(int mode){
  if(!roadDraftNodes.empty()&&mode!=EditPaint){editStatus="FINISH OR CANCEL THE ROAD FIRST";return;}
- if(networkTool(brush)&&mode!=EditPaint&&mode!=EditSelect){editStatus="ROAD TOOL: PAINT OR SELECT";return;}
+ if(networkTool(brush)&&mode!=EditPaint&&mode!=EditSelect&&mode!=EditErase){editStatus="ROAD TOOL: PAINT, SELECT OR BULLDOZE";return;}
  bendSet=bucket=false;blockCopy.clear();blockInk.clear();
  if(mode!=EditSelect)selected=-1;
  editDragging=false;editMode=mode;editAnchorSet=false;editPolygon.clear();
@@ -1016,11 +1025,14 @@ void paint(bool erase){
   if(!roadDraftNodes.empty()&&samePlace(roadDraftNodes.back(),q,1)){editStatus="CHOOSE A DIFFERENT POINT";return;}
   if(roadDraftNodes.empty())roadDraftKind=brush-RoadDirt;
   roadDraftNodes.push_back(q);selected=-1;
-  editStatus=roadDraftNodes.size()==1?"CLICK MORE POINTS / ENTER FINISH":"CLICK MORE POINTS / ENTER FINISH / ESC CANCEL";
+  editStatus="DRAG AND RELEASE TO BUILD / ESC CANCEL";
   return;
  }
  if(networkTool(brush)&&editMode==EditSelect){beginRoadNode(q);return;}
- if(editMode==EditErase){eraseStroke(brushCells(q));return;}
+ if(editMode==EditErase){
+  if(networkTool(brush))bulldozeRoad(q);else eraseStroke(brushCells(q));
+  return;
+ }
  if(erase){editCells(brushCells(q),true);return;}
  if(editMode==EditSelect){selected=propAt(q);editStatus=selected>=0?"SELECTED":"EMPTY CELL";return;}
  if(editMode==EditBlock){blockClick(q);return;}
