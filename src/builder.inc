@@ -254,6 +254,7 @@ void editCheckpoint(){
  history.push_back({draft,terrainImage,roadPaths,wipeBackup});
 }
 void startEdit(){
+ if(view!=8)autosave();
  phoneOpen=false;
  placingStart=false;
  bendSet=false;blockCopy.clear();blockInk.clear();roadDraftNodes.clear();roadSelected=roadNode=-1;roadNodeDragging=false;fillJob={};bucket=forceWipe=false;
@@ -651,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -690,6 +691,7 @@ void followRoadCamera(){
 }
 #include "street_interiors.inc"
 #include "living_city.inc"
+#include "persistence.inc"
 bool walkingPath(int surface){return surface==Sidewalk||surface==Crosswalk;}
 void beginRidePreview(){
  riders.clear();parking.clear();trafficVisits.clear();mounted=-1;simulationSpeed=1;streetCameraPending=false;
@@ -717,7 +719,7 @@ void mountStreetVehicle(){
   if(d<nearest&&openAt((p.p+parking[i].p)*.5)){nearest=d;mounted=int(i);}
  }
  if(mounted<0){if(!takeTrafficCar())note("MOVE CLOSER TO A DOOR OR VEHICLE");return;}
- p.p=parking[mounted].p;p.a=parking[mounted].angle;streetCameraPending=true;
+ p.p=parking[mounted].p;p.a=parking[mounted].angle;parking[mounted].mine=true;streetCameraPending=true;
 }
 void streetDrive(Controls c,double dt){
  auto &v=parking[mounted];
@@ -726,9 +728,12 @@ void streetDrive(Controls c,double dt){
  v.speed=clamp(v.speed-c.y*dt*(cycle?105.:185.),-top*.35,top);
  if(!c.y||(!cycle&&c.fast))v.speed*=pow(!cycle&&c.fast?.012:.38,dt);
  v.angle+=c.x*dt*(cycle?3.6:2.5)*clamp(v.speed/38.,-1.,1.);
+ if(v.hp<=0){v.speed=0;return;}
  V q=v.p+dir(v.angle)*(v.speed*dt);
- if(!openAt(q,v.type==ParkedCar?14:8)){v.speed=0;return;}
- if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;return;}
+ // Hitting something flat out does real damage.
+ bool hard=abs(v.speed)>170;
+ if(!openAt(q,v.type==ParkedCar?14:8)){v.speed=0;if(hard)damageVehicle(v);return;}
+ if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;if(hard)damageVehicle(v);return;}
  v.travel+=abs(v.speed)*dt;me().p=v.p=q;me().a=v.angle;
 }
 void rideTick(double dt){
@@ -781,7 +786,7 @@ bool saveDraft(bool leave){
  wipeBackup=false;world.legacySize=false;world.image=originalImage=terrainImage;
  world.roads=originalRoads=roadPaths;
  world.objects=draft;applyTerrain(draft);editOriginal=draft;history.clear();future.clear();editStatus="SAVED";
- if(leave){beginRidePreview();view=0;camera=focus();note("WORLD SAVED");}
+ if(leave){beginRidePreview();view=0;camera=focus();note("WORLD SAVED");continueGame();camera=focus();}
  return true;
 }
 bool setPlayStart(V q){
@@ -804,11 +809,12 @@ void playDraft(){
  world.image=terrainImage;
  world.roads=roadPaths;
  world.objects=draft;applyTerrain(draft);beginRidePreview();editPlay=true;view=0;camera=focus();note("BUILDER PLAYTEST   /   F12 TO RETURN",5);
+ continueGame();camera=focus();
 }
 void discardDraft(){
  terrainImage=world.image=originalImage;
  roadPaths=world.roads=originalRoads;
- world.objects=editOriginal;applyTerrain(editOriginal);beginRidePreview();editPlay=false;view=0;camera=focus();note("DRAFT DISCARDED",2);
+ world.objects=editOriginal;applyTerrain(editOriginal);beginRidePreview();editPlay=false;view=0;camera=focus();note("DRAFT DISCARDED",2);continueGame();camera=focus();
 }
 bool generateCity(V anchor,int preset){
  if(preset<0||preset>=int(size(cityPresets))){editStatus="INVALID CITY";return false;}
@@ -1145,11 +1151,12 @@ void blankKey(int key){
   else if(key>='1'&&key<='3')phoneCall(key);
   return;
  }
- if(key==27){view=view?0:1;return;}
+ if(terrainOnly&&view==1){menuKey(key);return;}
+ if(key==27){view=view?0:1;menuPage=menuRow=0;confirmNew=false;return;}
  if(terrainOnly){
   if(key==1073741893)startEdit();
   if(!view&&key=='f'&&(mounted>=0||!useDoor()))mountStreetVehicle();
-  if(!view&&key=='e'&&!claimCamaro()&&!hireWorker())streetInteract();
+  if(!view&&key=='e'&&!claimTowed()&&!hireWorker())streetInteract();
   if(!view&&key=='q')attack();
   if(!view&&key=='o')changeClothes();
   if(key=='m'&&(view==0||view==3))openRouteMap();

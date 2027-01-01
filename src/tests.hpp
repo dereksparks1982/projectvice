@@ -112,7 +112,10 @@ int tests(bool images){
    "wiped maps do not inherit old region locations");
   worldWiped=false;terrainOnly=false;
   titleScreen(0,true,{20,20},true);
-  check(buf[375*W+267]==mint&&std::count(buf.begin(),buf.end(),pink)>1000,"title screen draws its neon artwork and start control");
+  auto coin=[&]{return std::count(buf.begin()+385*W,buf.begin()+420*W,gold);};
+  check(coin()>300&&std::count(buf.begin(),buf.end(),pink)>1000,"title screen draws its neon artwork and INSERT COIN");
+  titleScreen(.6,true,{20,20},true);
+  check(coin()==0,"the coin message flashes");
   auto titlePixels=buf;
   titleScreen(0,true,{20,20},false);
   check(buf!=titlePixels,"title screen visibly reports unavailable title music");
@@ -491,8 +494,25 @@ int tests(bool images){
   g.me().p=g.coveAt;g.storyTick(1/60.);
   check(g.chapter==Game::Impound,"Mangrove Cove is the hideout");
   g.me().p=g.impoundAt;g.me().money=200;
-  check(g.claimCamaro()&&g.me().money==50&&g.parking.back().color==Game::camaroBlue,
+  check(g.claimTowed()&&g.me().money==50&&g.parking.back().color==Game::camaroBlue&&g.chapter==Game::StoryDone,
    "the Camaro can be bought back from impound");
+  // Wrecks are collected, saved games come back, and unclaimed cars are crushed.
+  g.chapter=Game::NoStory;g.cops.clear();g.traffic.clear();
+  g.me().p=g.coveAt;g.parking.back().hp=0;
+  for(int i=0;i<60*120&&g.towed.empty();i++)g.towTick(1/60.);
+  check(g.towed.size()==1&&g.towed[0].mine&&!g.tow.active,"a wrecked car is towed to a yard");
+  g.saveDir=(fs::temp_directory_path()/"rc9-save-test").string();
+  g.worldClock=3600;g.me().money=77;
+  check(g.writeSave(1),"the game can be saved to a slot");
+  g.me().money=0;g.towed.clear();g.worldClock=0;
+  check(g.readSave(1)&&g.me().money==77&&g.towed.size()==1&&g.worldClock==3600,"loading restores the saved game");
+  g.chapter=Game::Chase;
+  check(!g.writeSave(2),"saving is blocked during a chase");
+  g.chapter=Game::NoStory;g.worldClock=g.towed[0].due;g.towTick(1/60.);
+  check(g.towed.empty(),"an unclaimed car is crushed after a day");
+  g.worldClock=0;const double opening=g.gameHour();g.worldClock=12*6*3600/6.;
+  check(g.darkness()==0&&opening==16&&abs(g.gameHour()-16)<.01,"a full day and night lasts twelve real hours");
+  fs::remove_all(g.saveDir);g.saveDir.clear();g.worldClock=0;
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
   for(V town:{V{222,213},V{725,302},V{463,383},V{481,711}})
    check(g.planRoute(imageMapOrigin()+town*imageScale),"autopilot routes from the start to each region");

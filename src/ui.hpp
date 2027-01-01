@@ -89,7 +89,7 @@ string activityText(Game &g){
  if(p.car>=0)return "E  EXIT   SPACE  BRAKE";
  return "SHIFT  RUN";
 }
-void meter(string n,int x,int y,int w,U col){b(x,y,w,32,ink);txt(n,x+10,y+16,2,col,-1);}
+void meter(string n,int x,int y,int w,U col){b(x,y,w,32,0x1a0b33);b(x,y,w,2,0x45e6ff);b(x,y+30,w,2,0xff3fa4);txt(n,x+10,y+16,2,col,-1);}
 #include "atlas.hpp"
 #include "journey_ui.hpp"
 void phone(Game &g){
@@ -171,6 +171,18 @@ void blankScene(Game &g){
   if(a.type!=WorldWipe&&!zoneTool(a.type)&&!markingTool(a.type)&&(g.view!=8||g.layerShown(a.type))&&
      (!terrainOnly||g.view==8||!actorTool(a.type)))planArt(a,s.time,g.view==8);
  if(terrainOnly&&g.view==8){origin();return;}
+ if(terrainOnly)for(size_t i=0;i<g.yards.size();i++){
+  V at=g.yards[i];
+  if(!visible(at,200))continue;
+  int x=int(at.x),y=int(at.y);
+  box(x-80,y-64,160,140,0x5b5470,0xff3fa4,3);
+  for(int n=-70;n<=70;n+=20){b(x+n,y-64,3,10,white);b(x+n,y+66,3,10,white);}
+  box(x-52,y-58,104,22,ink,0x45e6ff,2);txt("TOWING",x,y-47,2,0x45e6ff);
+  // Cars waiting to be claimed stand in the lot.
+  int slot=0;
+  for(auto &t:g.towed)if(t.yard==int(i)&&slot<3)
+   vehicle({at+V{-44.+44*slot++,-4},-PI/2,0,t.color,t.color==Game::camaroBlue?ClassicCamaro:0},false,false);
+ }
  for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
  for(size_t i=0;i<g.parking.size();i++){
   auto &v=g.parking[i];
@@ -179,6 +191,22 @@ void blankScene(Game &g){
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
   }else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
   else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted,v.color);
+  if(v.hp<=2&&visible(v.p)){
+   Stamp hood(v.p,v.angle);int puff=int(g.s.time*3)%3;
+   hood.r(10+puff,-7,12,12,0x6d6a72);
+   if(v.hp<=0){hood.r(20+puff*3,-2,11,11,0x928f96);hood.r(28+puff*4,-9,9,9,0xb4b0ba);}
+  }
+ }
+ if(terrainOnly&&g.tow.active){
+  auto &t=g.tow;
+  if(t.hooked){
+   V behind=t.p-dir(t.angle)*46.;
+   vehicle({behind,t.angle,0,t.car.color,t.car.color==Game::camaroBlue?ClassicCamaro:0},false,false);
+  }
+  Stamp truck(t.p,t.angle);
+  truck.r(-26,-15,54,30,ink);truck.r(-23,-12,48,24,0xffd23f);truck.r(8,-10,12,20,0x45e6ff);
+  truck.r(-24,-2,22,4,ink);truck.r(-30,-4,8,8,ink);
+  if(int(g.s.time*4)%2)truck.r(0,-6,5,12,0xff7b1c);
  }
  if(terrainOnly){
   if(g.kitWith){
@@ -270,6 +298,7 @@ void routeMap(Game &g){
  for(size_t i=g.gpsStep;g.hasDestination&&i<g.gpsLine.size();i++)dot(g.gpsLine[i],1,gold);
  if(g.hasDestination)dot(g.gpsGoal,6,gold);
  dot(g.me().p,5,pink);
+ for(auto &yard:g.yards){V q=at(yard);box(int(q.x)-7,int(q.y)-7,15,15,0xff7b1c,ink,2);txt("TOW",q.x,q.y+15,1,0xff7b1c);}
  meter("CLICK WHERE TO GO / M OR ESC CLOSES",220,8,520,cream);
 }
 // A big blinking screen-space arrow that bobs the way it points.
@@ -292,18 +321,70 @@ void storyArrow(Game &g){
   for(int i=0;i<=40+grow;i+=2)bar(i,max(0,40-i),color,grow);
  }
 }
+// The round red sight from an old arcade cabinet.
+void crosshair(V at){
+ auto ring=[&](int inner,int outer,U color){
+  for(int y=-outer;y<=outer;y++)for(int x=-outer;x<=outer;x++){
+   int d=x*x+y*y;
+   if(d>=inner*inner&&d<=outer*outer)b(int(at.x)+x,int(at.y)+y,1,1,color);
+  }
+ };
+ ring(10,17,ink);ring(12,15,0xff2038);
+ for(V way:{V{1,0},V{-1,0},V{0,1},V{0,-1}}){
+  V from=at+way*8.,to=at+way*22.;
+  line(from,to,5,ink);line(from,to,3,0xff2038);
+ }
+ disk(int(at.x),int(at.y),3,ink);disk(int(at.x),int(at.y),2,0xff2038);
+}
+// Neon colours by day, a pink-orange sunset, and purple nights.
+void eightiesSky(Game &g){
+ double hour=g.gameHour(),night=g.darkness();
+ double glow=max(max(0.,1-abs(hour-18)/1.5),max(0.,1-abs(hour-6)/1.5));
+ double c=cos(g.streetCameraAngle),s=sin(g.streetCameraAngle);
+ auto turned=[&](V v){return V{v.x*c+v.y*s,v.y*c-v.x*s};};
+ V me=center+turned(g.me().p-g.camera)*g.streetCameraScale();
+ V ahead=g.mounted>=0?turned(dir(g.parking[g.mounted].angle)):V{};
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  U &f=buf[y*W+x];
+  int r=f>>16&255,gr=f>>8&255,bl=f&255,l=(r*77+gr*150+bl*29)>>8;
+  r=clamp(l+(r-l)*5/4,0,255);gr=clamp(l+(gr-l)*5/4,0,255);bl=clamp(l+(bl-l)*5/4,0,255);
+  f=U(r<<16|gr<<8|bl);
+  if(glow>0)f=mix(f,0xff4f8b,int(glow*55));
+  if(night<=0)continue;
+  double dx=x-me.x,dy=y-me.y,d2=dx*dx+dy*dy,lit=max(0.,1-d2/(110.*110));
+  if(ahead.x||ahead.y){
+   double along=dx*ahead.x+dy*ahead.y,side=abs(dx*ahead.y-dy*ahead.x);
+   if(along>0&&along<300&&side<18+along*.35)lit=max(lit,1-along/300);
+  }
+  f=mix(f,0x14063a,int(night*175*(1-lit*.85)));
+ }
+}
+void pauseMenu(Game &g){
+ shade(150);
+ box(190,70,580,400,0x1a0b33,0xff3fa4,4);
+ txt(g.menuPage==1?"SAVE GAME":g.menuPage==2?"LOAD GAME":"PAUSED",480,112,4,0x45e6ff);
+ auto rows=g.menuRows();
+ for(int i=0;i<int(rows.size());i++){
+  Rect r=Game::menuButton(i);bool on=i==g.menuRow;
+  box(r.x,r.y,r.w,r.h,on?0xff3fa4:0x2d1656,on?0xffd23f:0x45e6ff,2);
+  txt(rows[i],r.x+r.w/2,r.y+r.h/2,2,on?ink:cream);
+ }
+ txt("W/S  ENTER  ESC BACK   Q QUIT   F12 BUILDER",480,448,2,0xffd23f);
+}
 void blankDraw(Game &g){
- if(terrainOnly&&g.view==3){routeMap(g);cursor(g);return;}
+ if(terrainOnly&&g.view==3){routeMap(g);crosshair(g.mouse.at);return;}
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
   rotateStreetScene(g);
+  if(g.cityLive)eightiesSky(g);
   string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  CLICK SHOOT  F EXIT";
-  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  [ ] C CAMERA  F12 EDIT  SPACE SIM "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  meter(hint+"  C CAMERA  F12 EDIT  SIM "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
   if(g.cityLive&&!g.view){
-   string task=g.storyObjective();
+   string task=g.claimable()>=0?"E  CLAIM YOUR CAR / $"+to_string(Game::impoundFee):g.storyObjective();
    if(!task.empty())meter(task,110,84,740,mint);
    meter("M MAP  Q ATTACK  O CHANGE CLOTHES",8,50,430,ice);
+   meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
   }
   if(!g.view&&g.phoneOpen){
@@ -318,7 +399,8 @@ void blankDraw(Game &g){
    storyArrow(g);
    if(g.s.time<g.rewindUntil)meter("<<  DEJA VU  /  TRY AGAIN  <<",270,140,420,pink);
   }
-  if(g.cityLive)cursor(g);
+  if(g.view==1)pauseMenu(g);
+  if(g.cityLive)crosshair(g.mouse.at);
   return;
  }
  b(0,0,W,40,ink);txt("BLANK WORLD   /   "+names[g.s.active],18,20,2,mint,-1);

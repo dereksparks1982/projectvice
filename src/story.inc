@@ -2,7 +2,6 @@
 // the roadblock, lose the cops in the swamp, then get the car out of impound.
 enum Chapter{NoStory,Chase,Roadblock,Swamp,HeadHome,Impound,StoryDone};
 struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;};
-static constexpr int impoundFee=150;
 
 int chapter=NoStory;
 vector<Cop> cops;
@@ -63,8 +62,10 @@ void busted(){rewind("BUSTED / KIT: LET'S RUN THAT BACK");}
 void storyTick(double dt){
  if(chapter==NoStory||chapter>=HeadHome){
   if(chapter==HeadHome&&(me().p-coveAt).len()<90){
-   chapter=Impound;health=100;
-   note("MANGROVE COVE / RAY: HOME. NOBODY HERE TALKS TO COPS.",8);
+   // Too late to claim it if the yard already crushed it.
+   bool waiting=any_of(towed.begin(),towed.end(),[](const Towed &t){return t.color==camaroBlue;});
+   chapter=waiting?Impound:StoryDone;health=100;
+   note("MANGROVE COVE / RAY: HOME. NOBODY HERE TALKS TO COPS.",8);autosave();
   }
   return;
  }
@@ -127,13 +128,6 @@ void storyTick(double dt){
  chapter=HeadHome;cops.clear();
  parking.erase(remove_if(parking.begin(),parking.end(),[](const StreetVehicle &v){
   return v.color==camaroBlue;}),parking.end());
- note("THE COPS GAVE UP / THE CAMARO GOT TOWED",7);
-}
-bool claimCamaro(){
- if(chapter!=Impound||mounted>=0||(me().p-impoundAt).len()>=80)return false;
- if(me().money<impoundFee){note("IMPOUND FEE IS $"+to_string(impoundFee));return true;}
- me().money-=impoundFee;chapter=StoryDone;
- StreetVehicle camaro{ParkedCar,impoundAt,PI};camaro.color=camaroBlue;
- parking.push_back(camaro);
- note("THE CAMARO IS YOURS AGAIN / F TO DRIVE",6);return true;
+ if(yards.size()>1)towed.push_back({1,ParkedCar,camaroBlue,true,worldClock+crushAfter});
+ note("THE COPS GAVE UP / THE CAMARO GOT TOWED",7);autosave();
 }

@@ -50,7 +50,7 @@ bool floorTool(int t){return t>=PlankFloor&&t<=CarpetFloor;}
 bool networkTool(int t){return t>=RoadDirt&&t<=RoadSix;}
 bool markingTool(int t){return t>=MarkYellow&&t<=MarkClear;}
 bool solidPanel(int t){return t==WallPanel||t==WindowPanel||t==FencePanel;}
-constexpr U finishes[]={0xe57250,0xffba54,0x90ba63,0x4fb8aa,0xbe885d,0x6496cc,0xbb81b5,0xeee2ca,0x545267};
+constexpr U finishes[]={0xd81e3c,0xffd23f,0x2fbf71,0x19c3c8,0xb8bcc8,0x6a3fa0,0xff4fa3,0xf2efe6,0x1c1c24};
 bool zoneTool(int t){return t>=Residential&&t<=ParkZone;}
 bool facilityTool(int t){return (t>=PowerPlant&&t<=Hospital)||t==SewerWorks||t==WasteDepot;}
 bool utilityTool(int t){return t>=PowerLine&&t<=SewerPipe;}

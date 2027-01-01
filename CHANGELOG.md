@@ -1,3 +1,11 @@
+# 1980s look, towing and saved games
+
+- Flashing **INSERT COIN** title screen and a new tagline.
+- Neon HUD, 80s car colours, pink sunsets, purple nights and a round red arcade crosshair.
+- Day and night last six real hours each.
+- Wrecked or abandoned cars are towed to yards in Mangrove Cove, Pen City and Cayo Vista; unclaimed cars are crushed after 24 game hours.
+- Autosave, three save slots and a pause menu.
+
 # Chase gunplay and driving feel
 
 - The camera follows the road so it stays level while driving.

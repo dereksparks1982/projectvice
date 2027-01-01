@@ -12,7 +12,7 @@ struct RoadLine{vector<V> p;vector<double> at;int kind=1;
 };
 struct RoadNode{V p;int road;double s;vector<int> links;};
 struct RoadCross{V p;int a,b;double sa,sb;};
-struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;};
 // A look is all a witness can give: clothes, and the vehicle if there was one.
 struct Look{int coat=0,vehicle=-1;U paint=0;};
 struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;};
@@ -100,8 +100,10 @@ void beginCity(){
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
  cityLive=terrainOnly&&!roadPaths.empty();
+ towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
  buildStreets();
+ placeYards();
  me().money=max(me().money,200);
  if(referenceCanvas())startInCamaro();
  V p=me().p;
@@ -140,7 +142,7 @@ void startInCamaro(){
   if(n>=0){V heading;lines[nodes[n].road].point(nodes[n].s,&heading);angle=atan2(heading.y,heading.x);}
  }
  if(!openAt(at,14))return;
- StreetVehicle camaro{ParkedCar,at,angle};camaro.color=camaroBlue;
+ StreetVehicle camaro{ParkedCar,at,angle};camaro.color=camaroBlue;camaro.mine=true;
  parking.push_back(camaro);mounted=int(parking.size())-1;
  me().p=camera=kitAt=at;me().a=angle;me().car=-1;kitWith=true;streetCameraPending=true;
  if(!startSet)beginStory();
@@ -261,13 +263,9 @@ void trafficTick(double dt){
  }
 }
 
-bool planRoute(V goal){
- gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;
- // A spot out in the wilds still works: drive to the closest road to it.
- int from=nearestNode(me().p,900),to=nearestNode(goal,900);
- if(to<0)for(int i=0;i<int(nodes.size());i++)
-  if(to<0||(nodes[i].p-goal).len()<(nodes[to].p-goal).len())to=i;
- if(from<0||to<0){note("NO ROAD NEAR THAT SPOT");return false;}
+// A* over the road graph, returned as the points to drive through.
+vector<V> roadRoute(int from,int to)const{
+ vector<V> route;
  vector<double> cost(nodes.size(),1e18);vector<int> previous(nodes.size(),-1);
  priority_queue<pair<double,int>> open;
  cost[from]=0;open.push({0,from});
@@ -281,9 +279,20 @@ bool planRoute(V goal){
    cost[m]=next;previous[m]=n;open.push({-(next+(nodes[m].p-nodes[to].p).len()),m});
   }
  }
- if(cost[to]>=1e18){note("NO ROAD GOES THERE");return false;}
- for(int n=to;n>=0;n=previous[n])gpsLine.push_back(nodes[n].p);
- reverse(gpsLine.begin(),gpsLine.end());
+ if(cost[to]>=1e18)return route;
+ for(int n=to;n>=0;n=previous[n])route.push_back(nodes[n].p);
+ reverse(route.begin(),route.end());
+ return route;
+}
+bool planRoute(V goal){
+ gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;
+ // A spot out in the wilds still works: drive to the closest road to it.
+ int from=nearestNode(me().p,900),to=nearestNode(goal,900);
+ if(to<0)for(int i=0;i<int(nodes.size());i++)
+  if(to<0||(nodes[i].p-goal).len()<(nodes[to].p-goal).len())to=i;
+ if(from<0||to<0){note("NO ROAD NEAR THAT SPOT");return false;}
+ gpsLine=roadRoute(from,to);
+ if(gpsLine.empty()){note("NO ROAD GOES THERE");return false;}
  gpsGoal=nodes[to].p;hasDestination=autopilot=true;autoSpeed=0;
  note(mounted>=0?"AUTOPILOT ON / STEER TO TAKE OVER":"DESTINATION SET / GET IN A CAR",5);
  return true;
@@ -323,6 +332,11 @@ void autoDrive(double dt){
 }
 void driveTick(Controls c,double dt){
  if(autopilot&&(c.x||c.y||c.fast)){autopilot=false;note("AUTOPILOT OFF / YOU HAVE THE WHEEL");}
+ if(parking[mounted].hp<=0){
+  parking[mounted].speed=autoSpeed=0;autopilot=false;
+  if(c.y)note("ENGINE IS DEAD / F TO GET OUT",2);
+  return;
+ }
  if(autopilot){autoDrive(dt);return;}
  autoSpeed=abs(parking[mounted].speed);
  streetDrive(c,dt);
@@ -388,7 +402,10 @@ void stepToward(V &p,V goal,double speed,double dt,double &angle,double &steps){
  steps+=dt*speed/10;
 }
 void downed(){
- health=100;me().money/=2;mounted=-1;autopilot=false;
+ health=100;me().money/=2;autopilot=false;mounted=-1;
+ for(size_t i=0;i<parking.size();)if(parking[i].mine){
+  StreetVehicle car=parking[i];removeVehicle(i);impound(car,nearestYard(car.p));
+ }else i++;
  V home=startSet?playStart:kitWith?coveAt:terrainWorld({8320,6144});
  me().p=camera=kitAt=home;
  hunters.clear();nextWave=s.time+huntDelay;
@@ -451,7 +468,10 @@ void cityTick(double dt){
  }else i++;
  huntTick(dt);
  health=min(100.,health+dt*(any_of(hunters.begin(),hunters.end(),[](const Hunter &h){return h.chasing;})?0:2));
+ worldClock+=dt;
+ towTick(dt);
  storyTick(dt);
+ if(s.time>=autosaveAt){autosaveAt=s.time+autosaveEvery;autosave();}
 }
 
 Person *workerInReach(){
@@ -511,7 +531,18 @@ void shoot(V aim){
   for(auto &c:cops)if(c.hp>0&&near(c.p,c.foot?14:24)){shots.push_back({p,q,s.time+.08});hurtCop(c);return;}
   for(auto &h:hunters)if(near(h.p,14)){shots.push_back({p,q,s.time+.08});hurtHunter(h);return;}
   for(auto &w:people)if(w.hp>0&&near(w.p,14)){shots.push_back({p,q,s.time+.08});killPerson(w);return;}
-  for(auto &car:traffic)if(near(car.p,24)){shots.push_back({p,q,s.time+.08});car.v=0;return;}
+  for(size_t i=0;i<traffic.size();i++)if(near(traffic[i].p,24)){
+   shots.push_back({p,q,s.time+.08});
+   auto &car=traffic[i];car.v=0;
+   if(--car.hp<=0){
+    StreetVehicle wreck{ParkedCar,car.p,car.angle};wreck.color=car.color;wreck.hp=0;
+    parking.push_back(wreck);traffic.erase(traffic.begin()+i);note("CAR WRECKED",2);
+   }
+   return;
+  }
+  for(size_t i=0;i<parking.size();i++)if(int(i)!=mounted&&near(parking[i].p,20)){
+   shots.push_back({p,q,s.time+.08});damageVehicle(parking[i]);return;
+  }
  }
 }
 // Kit fires back at whichever cop is closest while they are on your tail.
@@ -542,7 +573,7 @@ void changeClothes(){
 bool takeTrafficCar(){
  for(size_t i=0;i<traffic.size();i++)if((traffic[i].p-me().p).len()<64){
   auto &car=traffic[i];
-  StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;
+  StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;v.hp=car.hp;v.mine=true;
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
   traffic.erase(traffic.begin()+i);streetCameraPending=true;return true;
  }

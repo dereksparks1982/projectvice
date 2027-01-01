@@ -24,8 +24,8 @@ struct V {
  double dot(V v)const{return x*v.x+y*v.y;}
 };
 V dir(double a){return {cos(a),sin(a)};}
-constexpr U ink=0x181933,deep=0x28213e,cream=0xffefca,gold=0xffc342,pink=0xff548c,mint=0x52f3cb,
- ice=0x8edaf1,red=0xf04c4b,paper=0xe6c8ab,blue=0x366b94,road=0x41435d,white=0xfff8ed;
+constexpr U ink=0x181933,deep=0x28213e,cream=0xfff1d6,gold=0xffd23f,pink=0xff3fa4,mint=0x3df5d0,
+ ice=0x45e6ff,red=0xf04c4b,paper=0xe6c8ab,blue=0x366b94,road=0x41435d,white=0xfff8ed;
 U dim(U f,int n){return (((f&0xff00ff)*n>>8)&0xff00ff)|(((f&0xff00)*n>>8)&0xff00);}
 U mix(U a,U b,int n){return dim(a,256-n)+dim(b,n);}
 vector<U> buf(W*H);

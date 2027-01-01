@@ -216,6 +216,7 @@ void pointerEvent(Game&g,const Event& ev){
   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
   g.mouse.held=!g.view&&ev.type==0x401;
   if(g.mouse.held)g.shoot(g.mouseWorld());
+  else if(g.view==1&&ev.type==0x401)g.menuClick(g.mouse.at);
   return;
  }
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
@@ -333,6 +334,7 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
+ if(!smoke){g.saveDir=(fs::path(pathName()).parent_path()/"saves").string();g.readSettings();}
  if(smoke){world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;}
  else if(!preservePreviousWorld()||!readEditorWorld(world,worldName())){
   cerr<<"Cannot read "<<worldName()<<". Saving disabled."<<endl;world.path.clear();
@@ -446,6 +448,7 @@ int run(bool smoke){
   if(smoke){if(++frames>=120)loop=false;}
   else this_thread::sleep_until(t+microseconds(16000));
  }
+ if(!smoke&&g.view!=8)g.autosave();
  if(audio)SDL_CloseAudio();
  SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
  if(smoke)cout<<frames<<" frames, audio "<<audio<<endl;

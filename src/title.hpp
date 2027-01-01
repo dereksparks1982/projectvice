@@ -29,11 +29,13 @@ void titleScreen(double time,bool musicEnabled,V mouse,bool titleMusicReady){
  txt("CHASE 9",484,210,10,0x3f234b,0,true);
  txt("CHASE 9",480,204,10,pink,0,true);
  txt("PENINSULA COUNTY  /  THE 1980S",480,277,2,cream);
- box(267,375,426,63,deep,mint,2);
- txt("ENTER OR CLICK TO START",480,397,3,mint);
+ if(int(time*2)%2==0){
+  txt("INSERT COIN",483,405,5,0x3f234b);
+  txt("INSERT COIN",480,402,5,gold);
+ }
  txt(musicEnabled?"F8  MUSIC ON":"F8  MUSIC OFF",480,456,2,cream);
  if(!titleMusicReady)txt("TITLE MUSIC UNAVAILABLE",480,474,1,pink);
- if(int(time*2)%2==0)txt("LESS CORPORATE. MORE CORRUPT.",480,493,2,0xf0a9c5);
+ txt("NO LICENSE. NO PLATES. NO PROBLEM.",480,493,2,ice);
  line(mouse,mouse+V{0,15},2,ink);line(mouse,mouse+V{10,10},2,ink);
  line(mouse+V{1,1},mouse+V{1,12},1,cream);line(mouse+V{1,1},mouse+V{8,8},1,cream);
 }
