@@ -683,20 +683,24 @@ bool takeTrafficCar(){
  return false;
 }
 
-// Destination map: fits every road, plus the player, on screen.
-void mapBounds(V &corner,double &scale)const{
- V low=s.h[s.active].p,high=low;
+// Destination map: fits every road, plus the player, on screen, then zooms and pans.
+void mapExtent(V &low,V &high)const{
+ low=high=s.h[s.active].p;
  if(referenceCanvas()){
   low=imageMapOrigin();high=low+V{imageMap.width*imageScale,imageMap.height*imageScale};
  }
  for(auto &node:nodes){low.x=min(low.x,node.p.x);low.y=min(low.y,node.p.y);high.x=max(high.x,node.p.x);high.y=max(high.y,node.p.y);}
- scale=min(620./max(1.,high.x-low.x),470./max(1.,high.y-low.y));
- corner=(low+high)*.5-V{330,H*.5}*(1/scale);
+}
+void mapBounds(V &corner,double &scale)const{
+ V low,high;mapExtent(low,high);
+ scale=min(620./max(1.,high.x-low.x),470./max(1.,high.y-low.y))*mapZooms[mapZoom];
+ corner=(low+high)*.5+gpsPan-V{330,H*.5}*(1/scale);
 }
 void openRouteMap(){
  if(!cityLive){note("DRAW SOME ROADS FIRST");return;}
  if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
  phoneOpen=false;view=view==3?0:3;
+ mapZoom=0;gpsPan={};gpsPressed=false;mapIconsDirty=true;mapStamp++;
 }
 void pickDestination(V screen){
  if(routeMapClick(screen))return;

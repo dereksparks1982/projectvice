@@ -1,6 +1,7 @@
 # Businesses, public phones, weapons and refuge
 
 - Purchasable houses, safehouses and two-space garages in all three towns, with deed confirmation, rest/save, individual weapon lockers and persistent vehicle/cargo storage.
+- GPS map zoom and drag/WASD panning, with cached terrain and markers so it no longer stutters.
 - Terrain/coastline full GPS map with category filters, case-insensitive icon search, keyboard/click result selection and decluttered markers; the mud run is no longer labeled as an oval.
 - Taxi-company associate contracts in Mangrove Cove, Pen City and Cayo Vista: keep every fare, borrow street cars, and dispatch recovers them with cargo after the shift.
 - Police helicopters in the opening and high-wanted response, plus two flyable parked helicopters. Swamp canopy still allows escape.

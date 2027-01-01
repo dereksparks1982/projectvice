@@ -10,7 +10,13 @@ int propertyOffer=-1;
 int mapCategory=MapAll,mapSelection=0,mapScroll=0;
 string mapSearch;
 bool mapTyping=false;
-struct MapIcon{string name;V p;int category;};
+struct MapIcon{string name;V p;int category;bool street=false;};
+// GPS view: wheel/key zoom, drag pan, and caches so a frame never rescans the world.
+static constexpr double mapZooms[]={1,1.5,2,3,4,6,8};
+int mapZoom=0,mapStamp=0;
+V gpsPan,gpsPressAt,gpsPressPan;
+bool gpsPressed=false,gpsDragged=false,mapIconsDirty=true;
+vector<MapIcon> mapIconCache;
 bool serviceSolid(V p,double radius=8)const{
  auto inside=[&](V at,double wide,double top,double bottom){
   return abs(p.x-at.x)<wide+radius&&p.y>at.y-top-radius&&p.y<at.y-bottom+radius;
@@ -29,6 +35,7 @@ V serviceSpot(V around){
 void placeProperties(){
  properties.clear();taxiDepots.clear();taxiCompany=-1;
  mapSearch.clear();mapTyping=false;mapCategory=MapAll;mapSelection=mapScroll=0;propertyOffer=-1;
+ mapIconsDirty=true;mapZoom=0;gpsPan={};gpsPressed=false;
  if(!referenceCanvas())return;
  const V towns[]={{222,232},{725,302},{481,711}};
  for(int i=0;i<3;i++){
@@ -86,7 +93,7 @@ void propertyOfferKey(int key){
  auto &home=properties[propertyOffer];
  if(home.owned){view=0;propertyOffer=-1;return;}
  if(me().money<home.price){note("NOT ENOUGH CASH / $"+to_string(home.price),5);return;}
- me().money-=home.price;home.owned=true;view=0;propertyOffer=-1;
+ me().money-=home.price;home.owned=true;view=0;propertyOffer=-1;mapIconsDirty=true;
  note("DEED PURCHASED / "+home.name+" / E TO USE",5);autosave();
 }
 bool propertyLocker(){
@@ -119,11 +126,12 @@ vector<MapIcon> mapIcons(){
  for(auto &v:parking)if(v.type==Helipad)icons.push_back({"HELICOPTER",v.p,MapAircraft});
  for(auto &a:world.objects)if(a.type==PhoneBooth||a.type==GunStore||a.type==Gunsmith||a.type==FuelPoint)
   if(none_of(icons.begin(),icons.end(),[&](const MapIcon &icon){return icon.name==brushes[a.type]&&(icon.p-a.p).len()<128;}))
-   icons.push_back({brushes[a.type],a.p,MapServices});
+   icons.push_back({brushes[a.type],a.p,MapServices,true});
  return icons;
 }
 vector<MapIcon> filteredMapIcons(){
- auto icons=mapIcons();string query=mapUpper(mapSearch);
+ if(mapIconsDirty){mapIconCache=mapIcons();mapIconsDirty=false;}
+ auto icons=mapIconCache;string query=mapUpper(mapSearch);
  icons.erase(remove_if(icons.begin(),icons.end(),[&](const MapIcon &icon){
   return (mapCategory!=MapAll&&mapCategory!=icon.category)||mapUpper(icon.name).find(query)==string::npos;
  }),icons.end());
@@ -145,6 +153,13 @@ bool routeMapKey(int key){
  if(key=='/'){mapTyping=true;return true;}
  if(key==9){mapCategory=(mapCategory+1)%MapCategoryCount;mapSelection=mapScroll=0;return true;}
  if(key=='c'){mapSearch.clear();mapSelection=mapScroll=0;return true;}
+ if(key=='='||key=='+'||key==1073741911){mapZoomBy(1,{330,H*.5});return true;}
+ if(key=='-'||key==1073741910){mapZoomBy(-1,{330,H*.5});return true;}
+ if(key=='0'){mapZoom=0;gpsPan={};return true;}
+ if(key=='w'||key=='a'||key=='s'||key=='d'){
+  V corner;double scale;mapBounds(corner,scale);
+  mapPanTo(gpsPan+V{key=='a'?-60.:key=='d'?60.:0.,key=='w'?-60.:key=='s'?60.:0.}*(1/scale));return true;
+ }
  auto icons=filteredMapIcons();
  if(key==1073741906||key==1073741905){
   mapSelection=clamp(mapSelection+(key==1073741906?-1:1),0,max(0,int(icons.size())-1));
@@ -153,11 +168,44 @@ bool routeMapKey(int key){
  if(key==13){if(!icons.empty())mapChoose(icons[min(mapSelection,int(icons.size())-1)]);else note("NO MATCHING MAP ICONS");return true;}
  return false;
 }
+// Street phones and shops only clutter the island view once zoomed or asked for.
+bool mapShows(const MapIcon &icon)const{
+ return !icon.street||mapZoom>=4||mapCategory==MapServices||!mapSearch.empty();
+}
+void mapPanTo(V pan){
+ V low,high;mapExtent(low,high);V half=(high-low)*.5;
+ gpsPan={clamp(pan.x,-half.x,half.x),clamp(pan.y,-half.y,half.y)};
+}
+void mapZoomBy(int step,V anchor){
+ V corner;double before,after;mapBounds(corner,before);
+ V world=corner+anchor*(1/before);
+ mapZoom=clamp(mapZoom+step,0,int(size(mapZooms))-1);
+ mapBounds(corner,after);
+ mapPanTo(mapZoom?gpsPan+world-(corner+anchor*(1/after)):V{});
+}
+void mapPointerEvent(U type,int button,V at,int wheel){
+ mouse.at=at;
+ if(type==0x403){
+  if(!wheel)return;
+  if(at.x<680)mapZoomBy(wheel>0?1:-1,at);
+  else routeMapKey(wheel>0?1073741906:1073741905);
+ }else if(type==0x401&&button==1){
+  if(at.x>=680){pickDestination(at);return;}
+  gpsPressed=true;gpsDragged=false;gpsPressAt=at;gpsPressPan=gpsPan;
+ }else if(type==0x400&&gpsPressed){
+  if((at-gpsPressAt).len()>5)gpsDragged=true;
+  if(gpsDragged){V corner;double scale;mapBounds(corner,scale);mapPanTo(gpsPressPan-(at-gpsPressAt)*(1/scale));}
+ }else if(type==0x402&&button==1&&gpsPressed){
+  gpsPressed=false;
+  if(!gpsDragged)pickDestination(at);
+ }
+}
 bool routeMapClick(V screen){
  if(screen.x<680){
   V corner;double scale;mapBounds(corner,scale);
   auto icons=filteredMapIcons();int nearest=-1;double distance=12;
   for(int i=0;i<int(icons.size());i++){
+   if(!mapShows(icons[i]))continue;
    double d=((icons[i].p-corner)*scale-screen).len();
    if(d<distance){nearest=i;distance=d;}
   }

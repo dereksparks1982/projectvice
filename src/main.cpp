@@ -258,11 +258,11 @@ void pointerEvent(Game&g,const Event& ev){
   if(ev.type==0x403&&g.view==7){g.storageKey(ev.key>0?'w':'s');return;}
   if(ev.type==0x403&&!g.view){if(g.mounted>=0)g.cycleVehicleWeapon();else g.cycle(ev.key>0?-1:1);return;}
  }
- if(terrainOnly&&g.view==3&&ev.type==0x401&&(ev.scan&255)==1){
-  int y=0;memcpy(&y,ev.tail,4);g.pickDestination({double(ev.key),double(y)});return;
- }
- if(terrainOnly&&g.view==3&&ev.type==0x403){
-  g.routeMapKey(ev.key>0?1073741906:1073741905);return;
+ if(terrainOnly&&g.view==3&&ev.type>=0x400&&ev.type<=0x403){
+  int y=0;memcpy(&y,ev.tail,4);
+  if(ev.type==0x403)g.mapPointerEvent(ev.type,0,g.mouse.at,ev.tail[0]?-ev.key:ev.key);
+  else g.mapPointerEvent(ev.type,ev.scan&255,{double(ev.key),double(y)},0);
+  return;
  }
  if(builderWorld()&&g.view!=8&&g.cityLive&&(ev.type==0x401||ev.type==0x402)&&(ev.scan&255)==1){
   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
@@ -446,6 +446,8 @@ int run(bool smoke){
     continue;
    }
    if(terrainOnly&&!title&&ev.type==0x301&&ev.key==9){g.holdWheel(false);continue;}
+   // Held keys keep panning and zooming the GPS map.
+   if(terrainOnly&&!title&&ev.type==0x300&&ev.repeat&&g.view==3){g.routeMapKey(ev.key);continue;}
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==65){
     musicEnabled=!musicEnabled;

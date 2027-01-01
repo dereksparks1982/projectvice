@@ -383,19 +383,37 @@ void rotateStreetScene(Game &g){
   buf[y*W+x]=source[sy*W+sx];
  }
 }
+// Terrain is sampled once per 64px tile and zoom level; panning only copies tiles.
+void routeTerrain(Game &g,V corner,double scale){
+ static unordered_map<uint64_t,array<U,1024>> tiles;
+ static int stamp=-1;static double cached=0;
+ if(stamp!=g.mapStamp||cached!=scale||tiles.size()>600){tiles.clear();stamp=g.mapStamp;cached=scale;}
+ int ox=int(llround(corner.x*scale)),oy=int(llround(corner.y*scale));
+ auto tileAt=[](int v){return v>=0?v/64:-((63-v)/64);};
+ for(int ty=tileAt(oy+40);ty<=tileAt(oy+H-1);ty++)for(int tx=tileAt(ox);tx<=tileAt(ox+679);tx++){
+  auto [it,fresh]=tiles.try_emplace(uint64_t(uint32_t(tx))<<32|uint32_t(ty));
+  if(fresh)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+   V p=V{tx*64+x*2+1.,ty*64+y*2+1.}*(1/scale);U color=oceanColor();
+   if(!imageBackground(p,color)&&visualLand(p))color=editorGround(p);
+   it->second[y*32+x]=dim(color,190);
+  }
+  int left=tx*64-ox,top=ty*64-oy;
+  for(int y=max(40,top);y<min(H,top+64);y++)for(int x=max(0,left);x<min(680,left+64);x++)
+   buf[y*W+x]=it->second[(y-top)/2*32+(x-left)/2];
+ }
+}
 void routeMap(Game &g){
  V corner;double scale;g.mapBounds(corner,scale);
  fill(buf.begin(),buf.end(),0x10253a);
  auto at=[&](V p){return (p-corner)*scale;};
  auto dot=[&](V p,int r,U c){V q=at(p);b(int(q.x)-r,int(q.y)-r,r*2+1,r*2+1,c);};
  // Use the same terrain source as the editor and minimap, not a roads-only sketch.
- for(int y=40;y<H;y+=2)for(int x=0;x<660;x+=2){
-  V p=corner+V{x+1.,y+1.}*(1/scale);U color=oceanColor();
-  if(!imageBackground(p,color)&&visualLand(p))color=editorGround(p);
-  b(x,y,2,2,dim(color,190));
+ routeTerrain(g,corner,scale);
+ for(auto &road:g.lines)for(size_t i=1;i<road.p.size();i++){
+  V a=at(road.p[i-1]),z=at(road.p[i]);int wide=max(1,int(roadWidth(road.kind)*scale));
+  if(max(a.x,z.x)<-wide||min(a.x,z.x)>680+wide||max(a.y,z.y)<-wide||min(a.y,z.y)>H+wide)continue;
+  line(a,z,wide,road.kind?0xb7b2c1:0x8d7355);
  }
- for(auto &road:g.lines)for(size_t i=1;i<road.p.size();i++)
-  line(at(road.p[i-1]),at(road.p[i]),max(1,int(roadWidth(road.kind)*scale)),road.kind?0xb7b2c1:0x8d7355);
  if(referenceCanvas()){
   const V towns[]={{222,232},{725,302},{481,711}};
   for(int i=0;i<3;i++){V p=at(g.imageSpot(towns[i].x,towns[i].y));txt(Game::townNames[i],p.x,p.y-25,1,cream);}
@@ -407,6 +425,8 @@ void routeMap(Game &g){
  vector<V> drawnIcons;
  for(int i=0;i<int(icons.size());i++){
   V q=at(icons[i].p);U color=icons[i].category==Game::MapHomes?mint:gold;
+  if(i!=g.mapSelection&&!g.mapShows(icons[i]))continue;
+  if(q.x<0||q.x>=680||q.y<0||q.y>=H)continue;
   if(i!=g.mapSelection&&any_of(drawnIcons.begin(),drawnIcons.end(),[&](V p){return (p-q).len()<14;}))continue;
   drawnIcons.push_back(q);
   box(int(q.x)-5,int(q.y)-5,11,11,color,ink,2);
@@ -422,7 +442,8 @@ void routeMap(Game &g){
   txt(icons[i].name.substr(0,34),820,y+12,1,i==g.mapSelection?gold:cream);
  }
  if(icons.empty())txt("NO MATCHING ICONS",820,105,1,gold);
- txt("UP/DOWN SELECT / ENTER GPS",820,503,1,ice);
+ txt("WHEEL +/- ZOOM / DRAG OR WASD",820,483,1,ice);
+ txt("UP/DOWN SELECT / ENTER GPS / 0 RESET",820,503,1,ice);
  txt("C CLEAR / M OR ESC CLOSE",820,523,1,ice);
  meter("CLICK ICON FOR GPS / CLICK ROAD TO DRIVE",20,8,630,cream);
 }

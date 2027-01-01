@@ -731,7 +731,22 @@ int tests(bool images){
     U color=buf[y*W+x];oceanPixels+=color==dim(oceanColor(),190);
     terrainPixels+=color!=0x10253a&&color!=dim(oceanColor(),190);
    }
-   check(oceanPixels>10000&&terrainPixels>10000,"full GPS map renders the island terrain and ocean rather than a blank road sketch");
+   check(terrainPixels>10000&&oceanPixels>10000,"full GPS map renders the island terrain and ocean rather than a blank road sketch");
+   {g.openRouteMap();if(g.view!=3)g.openRouteMap();
+    V corner,zoomed;double fit,scale;g.mapBounds(corner,fit);
+    V cursor{250,200},under=corner+cursor*(1/fit);
+    g.mapPointerEvent(0x403,0,cursor,1);g.mapBounds(zoomed,scale);
+    check(scale>fit&&(zoomed+cursor*(1/scale)-under).len()<1,"wheel zooms the GPS map about the cursor");
+    bool routed=g.hasDestination;
+    g.mapPointerEvent(0x401,1,cursor,0);g.mapPointerEvent(0x400,0,cursor+V{40,0},0);g.mapPointerEvent(0x402,1,cursor+V{40,0},0);
+    V dragged;g.mapBounds(dragged,scale);
+    check(g.view==3&&g.hasDestination==routed&&abs((zoomed.x-dragged.x)*scale-40)<1,"dragging pans the GPS map without setting a waypoint");
+    g.routeMapKey('d');V keyed;g.mapBounds(keyed,scale);
+    g.routeMapKey('0');g.mapBounds(zoomed,scale);
+    check(keyed.x>dragged.x&&scale==fit&&(zoomed-corner).len()<1,"WASD pans and 0 restores the full island view");
+    draw(g);auto first=buf;draw(g);check(first==buf,"cached map redraws are identical");
+    g.routeMapKey('0');
+   }
    g.view=0;
    g.me().p=g.taxiDepots[2]+V{300,0};
    Game::StreetVehicle borrowed{ParkedCar,g.me().p,0};borrowed.cargo.push_back({Snub,2,5});
