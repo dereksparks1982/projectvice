@@ -103,6 +103,8 @@ void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();centerPreview();}
 void workingView(){camera={MX*.5,MY*.5};editZoom=terrainOnly?7:0;centerPreview();}
 unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
+bool placingStart=false,startSet=false;
+V playStart;
 bool editDragging=false,editDragRecorded=false;
 bool panHeld=false;
 unordered_set<int> erasedCells;
@@ -126,6 +128,7 @@ struct BucketFill{
 bool paintPrompt()const{return !pendingWater.empty()||fillJob.target;}
 static constexpr Rect acceptPaint{218,290,244,48},cancelPaint{498,290,244,48};
 static constexpr Rect confirmWipeButton{218,357,244,40},cancelWipeButton{498,357,244,40};
+static constexpr Rect startButton{755,460,96,20};
 void paintPromptClick(V p){
  if(acceptPaint.covers(p))editKey('y');
  else if(cancelPaint.covers(p))editKey('n');
@@ -242,6 +245,7 @@ void editCheckpoint(){
 }
 void startEdit(){
  phoneOpen=false;
+ placingStart=false;
  bendSet=false;blockCopy.clear();blockInk.clear();roadDraftNodes.clear();roadSelected=roadNode=-1;roadNodeDragging=false;fillJob={};bucket=forceWipe=false;
  panHeld=false;
  mouse.cancel();view=8;filter.clear();typing=false;editAnchorSet=false;editDragging=false;editDragRecorded=false;pendingWater.clear();importConfirm=false;cityConfirm=false;wipeConfirm=false;
@@ -741,7 +745,23 @@ bool saveDraft(bool leave){
  if(leave){beginRidePreview();view=0;camera=focus();note("WORLD SAVED");}
  return true;
 }
+bool setPlayStart(V q){
+ if(streetKey(q)<0){editStatus="START OUTSIDE MAP / CLICK LAND OR ROAD";return false;}
+ if(any_of(draft.begin(),draft.end(),[&](const Prop &a){return a.type==DoorFrame&&samePlace(a.p,q,3);})){
+  editStatus="PLACE START BESIDE THE DOOR";return false;
+ }
+ if(!walk(q)){editStatus="START BLOCKED / CLICK OPEN LAND OR ROAD";return false;}
+ if(afloat()){boat().v=0;trip().boat=-1;}
+ playStart=me().p=q;startSet=true;placingStart=false;mounted=-1;me().car=-1;
+ editStatus="START PLACED / CLICK PLAYTEST";
+ return true;
+}
 void playDraft(){
+ if(terrainOnly&&startSet&&!walk(playStart)){editStatus="START BLOCKED / SET A NEW START";return;}
+ if(terrainOnly&&startSet){
+  if(afloat()){boat().v=0;trip().boat=-1;}
+  me().p=playStart;me().car=-1;
+ }
  world.image=terrainImage;
  world.roads=roadPaths;
  world.objects=draft;applyTerrain(draft);beginRidePreview();editPlay=true;view=0;camera=focus();note("BUILDER PLAYTEST   /   F12 TO RETURN",5);
@@ -916,6 +936,17 @@ void paint(bool erase){
  if(paintPrompt()||importConfirm||cityConfirm||wipeConfirm)return;
  int x=int(mouse.at.x),y=int(mouse.at.y);
  if(x<0||x>=W||y<0||y>=H)return;
+ if(terrainOnly&&startButton.covers(mouse.at)){
+  if(!roadDraftNodes.empty()){editStatus="FINISH OR CANCEL THE ROAD FIRST";return;}
+  placingStart=!placingStart;editDragging=false;
+  editStatus=placingStart?"CLICK OPEN LAND OR ROAD / ESC CANCEL":"START PLACEMENT CANCELLED";
+  return;
+ }
+ if(placingStart){
+  if(editCanvas())setPlayStart(spot());
+  else editStatus="CLICK OPEN LAND OR ROAD / ESC CANCEL";
+  return;
+ }
  if(y<40){
   if(!roadDraftNodes.empty()){editStatus="FINISH OR CANCEL THE ROAD FIRST";return;}
   catalogue=x/tabWidth;filter.clear();typing=false;paletteTop=0;
@@ -970,7 +1001,7 @@ void paint(bool erase){
     else if(y>=426&&y<452&&x>=753&&x<951)setFinish(1+(x-753)/22);
    }else if(y>=421&&y<451&&x>=753&&x<950){
     if(directionalTool(a.type))editKey('o');
-    else if(a.type==SpeedLimit||floorCountTool(a.type)||radiusTool(a.type)||a.type==FuelPoint)editKey(x<852?'-':'=');
+    else if(a.type==SpeedLimit||floorCountTool(a.type)||radiusTool(a.type)||a.type==FuelPoint)editKey(x<852?editAdjustDown:editAdjustUp);
    }
   }
   return;
@@ -1107,6 +1138,18 @@ void editKey(int key){
   else if(key=='n'||key==27){importConfirm=false;editStatus="IMPORT CANCELLED";}
   return;
  }
+ bool zoomOut=key==','||(terrainOnly&&(key=='-'||key==1073741910));
+ bool zoomIn=key=='.'||(terrainOnly&&(key=='+'||key=='='||key==1073741911));
+ if(!typing&&(zoomOut||zoomIn)){
+  editZoom=clamp(editZoom+(zoomOut?1:-1),0,maxZoom());
+  editStatus=placingStart?"CLICK OPEN LAND OR ROAD / ESC CANCEL":"ZOOM 1/"+to_string(1<<editZoom);
+  return;
+ }
+ if(placingStart){
+  if(key==27){placingStart=false;editStatus="START PLACEMENT CANCELLED";}
+  else editStatus="CLICK OPEN LAND OR ROAD / ESC CANCEL";
+  return;
+ }
  if(!pendingWater.empty()){
   if(key=='y'){
    auto cells=move(pendingWater);pendingWater.clear();
@@ -1169,7 +1212,6 @@ void editKey(int key){
   }
   editStatus="BRUSH "+to_string(brushRadius*2+1)+" CELLS";return;
  }
- if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,maxZoom());editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
  if(terrainOnly&&key=='m'){overview();return;}
  if(key=='k'){camera=terrainOnly?terrainWorld(parrotCoveCenter):parrotCoveCenter;editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
@@ -1189,12 +1231,14 @@ void editKey(int key){
  if(key==13&&editMode==EditPolygon&&!editPolygon.empty()){
   auto cells=polygonCells();if(!cells.empty()){editCells(move(cells));editPolygon.clear();}return;
  }
- if(hasSelection()&&!layerShown(draft[selected].type)&&(key=='o'||key=='-'||key=='='||key=='x'||key=='d'||(key>=1073741903&&key<=1073741906))){
+ bool adjustDown=key==editAdjustDown||(!terrainOnly&&key=='-');
+ bool adjustUp=key==editAdjustUp||(!terrainOnly&&key=='=');
+ if(hasSelection()&&!layerShown(draft[selected].type)&&(key=='o'||adjustDown||adjustUp||key=='x'||key=='d'||(key>=1073741903&&key<=1073741906))){
   editStatus="LAYER LOCKED";return;
  }
- if((key=='o'||key=='-'||key=='=')&&studioTool(activeProp().type)){
+ if((key=='o'||adjustDown||adjustUp)&&studioTool(activeProp().type)){
   auto a=activeProp();
-  if(key!='o')setFinish(clamp(a.price+(key=='='?1:-1),1,9));
+  if(key!='o')setFinish(clamp(a.price+(adjustUp?1:-1),1,9));
   else{
    brushFacing=(a.owner+1)%4;
    if(hasSelection()){editCheckpoint();draft[selected].owner=brushFacing;editStatus="UNSAVED";}
@@ -1205,8 +1249,8 @@ void editKey(int key){
   if(selected>=0&&selected<int(draft.size())){editCheckpoint();draft[selected].owner=(draft[selected].owner+1)%4;operatorId=draft[selected].owner;applyTerrain(draft);editStatus="UNSAVED";}
   else operatorId=(operatorId+1)%4;
  }
- if(key=='-'||key=='='){
-  int delta=key=='-'?-1:1;
+ if(adjustDown||adjustUp){
+  int delta=adjustDown?-1:1;
   if(selected>=0&&selected<int(draft.size())){editCheckpoint();draft[selected].price=clamp(draft[selected].price+delta,1,9);price=draft[selected].price;applyTerrain(draft);editStatus="UNSAVED";}
   else price=clamp(price+delta,1,9);
  }
@@ -1275,6 +1319,10 @@ void editKey(int key){
  if(key=='g')invincible=!invincible;
  if(key=='i')masterKeys=!masterKeys;
  if(key=='t'){
+  if(terrainOnly){
+   if(!editCanvas()){editStatus="POINT TO THE MAP AND PRESS T";return;}
+   setPlayStart(spot());return;
+  }
   if(worldWiped&&!terrainOnly&&!held)enterBlank();
   V q=spot();
   bool doorway=any_of(draft.begin(),draft.end(),[&](const Prop &a){return a.type==DoorFrame&&samePlace(a.p,q,3);});

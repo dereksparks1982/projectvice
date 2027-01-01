@@ -2,7 +2,7 @@
 
 [Project Vice](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
 
-The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 7,410 by 16,416 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Scroll over the map to zoom toward the pointer; right-drag to pan. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
+The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 7,410 by 16,416 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Use **+ / -** or the wheel to zoom; right-drag to pan. Click **SET START**, then click open land or road to place the playtest character. A gold marker shows the start. Click **PLAYTEST** and use **F12** to return. You can also point at land and press **T**. The chosen start is reused during the current session, not saved in the map.
 
 ## The workspace
 
@@ -41,7 +41,8 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | Right-drag | Pan the map without editing, even with Eraser selected |
 | **[ / ]** or **Brush - / +** | Resize the brush from 1 to 1,025 cells across. Sizes increase in larger steps above 25 cells. Paint and Eraser outline the actual footprint on the map. The outline stays at the last map position while you use the size buttons, so you can see it grow or shrink before painting. |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
-| **, / .** | Zoom out / in |
+| **- / +** or **, / .** | Zoom out / in |
+| **SET START** | Click open land or road to set the playtest character's start; **Esc** cancels |
 | **K** | Centre the editor on Parrot Cove and show its outline |
 | **C** | Toggle the stylised Parrot Cove outline guide |
 | **F** | Load and centre your reference image at the camera |
@@ -88,7 +89,7 @@ The reference is a translucent editor guide only. It does not change the terrain
 
 1. In **Buildings**, choose Wood Floor, Tile Floor or Carpet, then use **Box** on clear land. Build on the map itself, not inside a solid preset building.
 2. Draw walls with **Line**. A Wall, Window or Fence blocks one full cell in playtest. Replace a segment with a Doorway or Gate to make a passage. Use **T** to move the player out of the construction area first.
-3. In **Interiors**, choose a thumbnail. Use **Rotate** or **O** for quarter turns and pick one of nine swatches or press **- / =**. At full zoom the pointer previews the finished item. A floor and a furnishing can share a cell. Furniture and outdoor decorations are visual props, not interactive appliances.
+3. In **Interiors**, choose a thumbnail. Use **Rotate** or **O** for quarter turns and pick one of nine swatches. At full zoom the pointer previews the finished item. A floor and a furnishing can share a cell. Furniture and outdoor decorations are visual props, not interactive appliances.
 4. Use **Select** on a placed item to change its properties. Arrow keys nudge furniture and decorations, **D** duplicates at the pointer, and **P** samples the item, rotation and finish. **Block Copy** can repeat an entire furnished room. **Save** and **Export** preserve finishes and orientation.
 
 **Automatic roofs.** Fill the interior with floor tiles and enclose all four sides with walls, windows and at least one exterior doorway. Leave clear land on both sides of each door. In playtest, stand one cell beside the doorway and press **F** to cross it. The roof lifts for that building only, including rooms joined by internal doors. Leave through an exterior doorway to restore the roof. Gates stay open and do not enclose roofs. The editor always shows the layout.
@@ -99,13 +100,13 @@ The reference is a translucent editor guide only. It does not change the terrain
 
 Pick a brush first, then a construction tool. Lines, curves and rings connect road and path cells edge to edge. Block copy takes all visible placements in the rectangle. The first corner is the paste anchor; paste into empty space to avoid overwriting work. Rotate and mirror also transform direction arrows. Each paste is independently undoable.
 
-**Streets.** Draw Road first. Add One Way, No Left, No Right, Speed Limit, Signal and Stop Sign to road cells. Separate parallel one-way roads can form opposing lanes. Use **O** to rotate an arrow or starting direction and **- / =** to adjust a selected speed limit (10 to 90 displayed units). Traffic obeys the limits, alternates east-west and north-south signal phases every four simulation seconds and pauses at stop signs. These controls guide simulated traffic, not the player.
+**Streets.** Draw Road first. Add One Way, No Left, No Right, Speed Limit, Signal and Stop Sign to road cells. Separate parallel one-way roads can form opposing lanes. Use **O** to rotate an arrow or starting direction and the inspector's **- / +** buttons to adjust a selected speed limit (10 to 90 displayed units). Traffic obeys the limits, alternates east-west and north-south signal phases every four simulation seconds and pauses at stop signs. These controls guide simulated traffic, not the player.
 
 **Traffic.** Place traffic cars and patrol cars on roads. Pedestrians and foot cops follow connected sidewalks and crosswalks; cyclists can follow bike lanes. Route a bus by painting Bus Route over a road, marking Bus Stops and placing a City Bus on the route. It waits two simulation seconds at each stop. Vehicles prefer straight ahead, then right, left and finally a U-turn. This is a route preview, not collision-aware traffic, passenger demand or police pursuit.
 
-**Zoning.** Paint residential, commercial, industrial, farm, mixed-use or park areas. Select a zone or building and use **- / =** for one to nine floors. **Y** outside Block Copy and confirmation prompts develops vacant roadside zone cells across the draft, including those separated from the road by one sidewalk cell. Farms develop one floor; parks remain open. **U** reverses development. Tab shows planned housing and job capacity based on building cells and floors, not simulated residents.
+**Zoning.** Paint residential, commercial, industrial, farm, mixed-use or park areas. Select a zone or building and use the inspector's **- / +** buttons for one to nine floors. **Y** outside Block Copy and confirmation prompts develops vacant roadside zone cells across the draft, including those separated from the road by one sidewalk cell. Farms develop one floor; parks remain open. **U** reverses development. Tab shows planned housing and job capacity based on building cells and floors, not simulated residents.
 
-**Utilities and overlays.** Connect Power Line, Water Pipe or Sewer Pipe from a cell next to the matching Power Plant, Water Tower or Sewer Works to the building cell itself. Lines can overlap without connecting to other utility types. **Tab** cycles zoning, power, water, sewer, fire, police, hospital, waste, last playtest traffic and normal view. Pink marks disconnected lines and buildings. Fire stations, police HQs, hospitals and waste depots show planning radii adjustable with **- / =**. These views measure connectivity or distance, not resource flow or dispatch. Traffic colours count departures by non-pedestrian map actors; restarting playtest clears the counts.
+**Utilities and overlays.** Connect Power Line, Water Pipe or Sewer Pipe from a cell next to the matching Power Plant, Water Tower or Sewer Works to the building cell itself. Lines can overlap without connecting to other utility types. **Tab** cycles zoning, power, water, sewer, fire, police, hospital, waste, last playtest traffic and normal view. Pink marks disconnected lines and buildings. Fire stations, police HQs, hospitals and waste depots show planning radii adjustable with the inspector's **- / +** buttons. These views measure connectivity or distance, not resource flow or dispatch. Traffic colours count departures by non-pedestrian map actors; restarting playtest clears the counts.
 
 **Street playtest.** Parking paints a bay. Place a Parked Car, Parked Moto or Parked Bike separately. Press **T** nearby, then **V**. Use **F** to enter or exit at low speed, **W/S** to accelerate or reverse, **A/D** to steer and **Shift** to brake or pedal faster. **Space** freezes or resumes map actors while you explore. **1 / 2 / 3** set normal, double or quadruple simulation speed. **Esc** pauses everything. **F12** returns to the editor. Driving never changes the saved vehicle locations.
 
@@ -113,7 +114,7 @@ Pick a brush first, then a construction tool. Lines, curves and rings connect ro
 
 Choose Select with **2**, then click an object. Arrow keys move ordinary props by one cell. **D** duplicates them at the pointer, or one cell to the right when the pointer is still on the source. **X** deletes the selection. Use Block Copy or repaint for terrain, roads, building tiles, vegetation masks and grid-based city tools.
 
-For working fuel pumps and other services, **O** cycles the operator and **− / =** decreases or increases the fuel delivered per dollar. Sampling with **P** copies the object's brush, operator and price into the placement settings. Existing service behaviour is live during a playtest.
+For working fuel pumps and other services, **O** cycles the operator and the inspector's **- / +** buttons decrease or increase the fuel delivered per dollar. Sampling with **P** copies the object's brush, operator and price into the placement settings. Existing service behaviour is live during a playtest.
 
 ## Layers
 

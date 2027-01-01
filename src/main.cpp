@@ -227,7 +227,7 @@ void pointerEvent(Game&g,const Event& ev){
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
-    g.editDragging=!g.bucket&&(!networkTool(g.brush)||g.editMode!=EditPaint)&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
+    g.editDragging=!g.placingStart&&!g.bucket&&(!networkTool(g.brush)||g.editMode!=EditPaint)&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
       (g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);

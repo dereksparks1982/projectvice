@@ -94,6 +94,7 @@ bool policeRider(int type){return type==CycleCop||type==MotorCop;}
 enum EditMode {EditPaint,EditSelect,EditLine,EditBox,EditPolygon,EditErase,EditCurve,EditRing,EditBlock,EditModes};
 constexpr const char* editModes[]={"PAINT","SELECT","LINE","BOX","POLYGON","ERASER","CURVE","RING","BLOCK COPY"};
 constexpr int toolTop=69,toolHeight=24;
+constexpr int editAdjustDown=-1,editAdjustUp=-2;
 constexpr const char* editLayers[]={"GROUND","NATURE","PROPS","SERVICES"};
 struct Prop {int type;V p;int owner=0,price=5;};
 struct StreetCell {

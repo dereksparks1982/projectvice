@@ -230,6 +230,40 @@ int tests(bool images){
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
  {
+  g.editZoom=0;g.camera={30000,30000};g.toggleWipe();g.pickBrush(LandPaint);g.mouse.at=center;
+  V p=g.spot();g.editCells({p,p+V{32,0},p+V{64,0}});
+  auto click=[&](V at){point(0x401,1,at);point(0x402,1,at);};
+  click({800,470});check(g.placingStart,"set start button begins placement");
+  g.editKey('-');g.editKey('=');
+  check(g.placingStart&&g.editZoom==0,"keyboard zoom remains available while choosing a start");
+  int painted=terrainImage.painted;click(center+V{0,96});
+  check(g.placingStart&&!g.startSet&&terrainImage.painted==painted,"water is rejected without painting while placing a start");
+  click(center+V{32,0});
+  check(g.startSet&&!g.placingStart&&samePlace(g.playStart,p+V{32,0},.01)&&!g.editDragging&&terrainImage.painted==painted,
+   "clicking land places the playtest start without painting");
+  point(0x400,0,{200,200});draw(g);
+  check(buf[270*W+512]==gold,"start marker is visible in the editor");
+  g.mouse.at=center+V{32,0};g.editKey('t');
+  check(g.startSet&&samePlace(g.playStart,p+V{32,0},.01),"T still sets the start under the pointer");
+  g.trip().boat=0;g.playDraft();
+  check(g.view==0&&!g.afloat()&&samePlace(g.me().p,g.playStart,.01)&&samePlace(g.camera,g.playStart,.01),"playtest starts on foot and focuses at the chosen point");
+  g.me().p=p;g.startEdit();g.playDraft();
+  check(g.view==0&&samePlace(g.me().p,p+V{32,0},.01),"chosen start is reused after returning from playtest");
+  g.startEdit();terrainImage.set(terrainKey(g.playStart),WaterInk);g.playDraft();
+  check(g.view==8&&g.editStatus=="START BLOCKED / SET A NEW START","a start made invalid by edits is reported instead of spawning in water");
+  click({800,470});g.editKey(27);
+  check(!g.placingStart&&g.startSet,"escape cancels placement without losing the previous start");
+  g.editZoom=7;g.editKey('-');g.editKey('=');g.editKey('+');
+  check(g.editZoom==6,"minus zooms out and plus or equals zooms in");
+  g.editKey(1073741910);g.editKey(1073741911);
+  check(g.editZoom==6,"keypad minus and plus control zoom");
+  for(int i=0;i<20;i++)g.editKey('-');
+  check(g.editZoom==g.maxZoom()&&MY*g.editorScale()<=418,"minus reaches the full-map zoom");
+  g.pickBrush(SpeedLimit);g.price=5;click({800,435});
+  check(g.price==4,"inspector minus still changes object properties");
+  g.discardDraft();g.init();g.startEdit();
+ }
+ {
   g.workingView();g.toggleWipe();g.brush=Sand;
   bool corners=true;
   for(V screen:{V{190,46},V{738,46},V{190,452},V{738,452}}){

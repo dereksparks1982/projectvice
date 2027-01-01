@@ -522,6 +522,13 @@ void builderPanel(Game &g){
    line(a,z,2,mint);
   }
  }
+ if(terrainOnly){
+  V p=((g.startSet?g.playStart:g.me().p)-g.camera)*g.editorScale()+center;
+  if(p.x>=194&&p.x<734&&p.y>=50&&p.y<448){
+   disk(p.x,p.y,7,ink);disk(p.x,p.y,5,gold);
+   txt("START",p.x,p.y-13,1,gold);
+  }
+ }
  studioCatalogue(g);
  b(744,40,216,418,deep);txt("TOOLS",760,56,2,mint,-1);
  for(int i=0;i<EditModes;i++){
@@ -540,7 +547,12 @@ void builderPanel(Game &g){
  studioInspector(g);
  b(0,458,W,82,ink);
  txt(g.editStatus,14,471,1,gold,-1);
- txt("RIGHT DRAG PAN   WHEEL ZOOM   T START   F12 RETURN",602,471,1,ice);
+ txt("RIGHT DRAG PAN   WHEEL ZOOM   F12 RETURN",580,471,1,ice);
+ if(terrainOnly){
+  bool hover=g.startButton.covers(g.mouse.at);
+  box(g.startButton.x,g.startButton.y,g.startButton.w,g.startButton.h,g.placingStart?gold:road,gold,1);
+  txt("SET START",803,470,1,g.placingStart||hover?white:cream);
+ }
  txt(to_string(int(q.x))+" / "+to_string(int(q.y)),946,471,1,cream,1);
  if(g.cityView){
   string overlay="ZONING";
