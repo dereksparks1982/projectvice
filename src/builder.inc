@@ -100,7 +100,11 @@ double editorScale()const{return 1./(1<<editZoom);}
 int maxZoom()const{return terrainOnly?11:5;}
 void centerPreview(){brushPreview={floor(camera.x/32)*32+16,floor(camera.y/32)*32+16};brushPreviewSet=true;}
 void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();centerPreview();}
-void workingView(){camera={MX*.5,MY*.5};editZoom=terrainOnly?7:0;centerPreview();}
+void workingView(){
+ camera={MX*.5,MY*.5};
+ if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty())camera.y+=21*64;
+ editZoom=terrainOnly?(countyBase==CountyBase::Reference&&!imageMap.pixels.empty()?6:7):0;centerPreview();
+}
 unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
 bool placingStart=false,startSet=false;
@@ -1245,7 +1249,11 @@ void editKey(int key){
   switchCountyBase(countyBase==CountyBase::Reference?CountyBase::Classic:CountyBase::Reference);
   return;
  }
- if(key=='k'){camera=terrainOnly?terrainWorld(parrotCoveCenter):parrotCoveCenter;editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
+ if(key=='k'){
+  camera=terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()
+   ?imageMapOrigin()+V{480*32.,710*32.}:terrainOnly?terrainWorld(parrotCoveCenter):parrotCoveCenter;
+  editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;
+ }
  if(key=='c'){outlineGuide=!outlineGuide;return;}
  if(key=='f'){loadReference(referencePath());return;}
  if(key=='n'){

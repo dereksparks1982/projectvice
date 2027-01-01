@@ -22,7 +22,7 @@ string pathName(){
 }
 string worldName(CountyBase base){
  fs::path p(pathName());
- return (p.parent_path()/(base==CountyBase::Reference?"terrain.reference.world":"terrain.classic.world")).string();
+ return (p.parent_path()/(base==CountyBase::Reference?"terrain.image.world":"terrain.classic.world")).string();
 }
 bool preservePreviousWorld(){
  fs::path directory=fs::path(pathName()).parent_path();
@@ -448,7 +448,9 @@ int main(int argc,char**argv){
  setup();
  if(cmd=="--version"){cout<<"Race and Chase 9 v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
- if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
+ auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-map.bmp";
+ if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map image: "<<imagePath<<endl;return 9;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");Game g;g.init();g.startEdit();g.workingView();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

@@ -58,6 +58,10 @@ inline int baseSurface(V p){
   if(color==SwampInk)return SurfaceMud;
  }
  if(worldWiped)return SurfaceGrass;
+ if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){
+  V q=(p-imageMapOrigin())*(1./32.);
+  return q.y>=275&&q.y<620&&q.x<610?SurfaceMud:SurfaceGrass;
+ }
  if((terrainOnly?terrainSource(p).y:p.y)>=shoreY){
   auto t=terrain(p);
   if(t.street)return t.street>24?SurfaceHard:SurfaceGravel;

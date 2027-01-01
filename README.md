@@ -2,7 +2,7 @@
 
 **Race and Chase 9** is an original, straight-down crime sandbox moving to a **1980s** setting in fictional Peninsula County, inspired by the Florida Keys. Existing world and story content has not yet been converted to the new era; older release notes describe earlier settings.
 
-The default test map follows the reference’s broad north-to-south peninsula: Cypress Creek west of Pen City, the Everglades inland, and Cayo Vista across the southern Keys. The world builder keeps the previous county available as an alternate; press **G** there to switch bases. Each base has its own saved editor layer.
+The default test map uses the supplied image itself: Cypress Creek west of Pen City, the Everglades inland, and Cayo Vista across the southern Keys. The image is a single flattened background, not separate building, road, tree or vehicle sprites. The world builder keeps the previous county available as an alternate; press **G** there to switch bases. Each base has its own saved editor layer.
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 
@@ -10,7 +10,7 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 
 The retro title screen leads to the builder: press **Enter** or click to start. The title plays **80's Synth Wave** by Alex McCulloch (Pro Sensory). The city plays **Funked Up**, Cypress Creek **Jazzy blues**, the Everglades **Plomo** and the islands **Reggae**; all are [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings, credited in `licenses/`. Music plays offline. **F8** toggles music without muting sound effects; **F9** cycles automatic, city, country, swamp and island music. Automatic music follows the selected map’s geography, including its 7.125-times scale; a wiped map defaults to city music. Custom towns do not automatically create music boundaries, so use F9 to choose a track for them.
 
-The builder opens with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
+The image-backed map opens centered on the supplied reference. Terrain can be painted over it, and new roads and objects can be added, but features already in the image cannot be selected or moved individually. Land and water are inferred from image colors; existing roads and buildings are not simulated as separate objects. The classic base retains the original terrain at 7.125 times the original distances. Both use a 237,120 by 525,312 world-unit canvas (7,410 by 16,416 editor cells). No vehicles, missions or population spawn.
 
 Use **+ / -** or the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for Cayo Vista. Click **SET START**, then click open land or road and choose **PLAYTEST**. **F12** returns to editing. **G** switches map bases; **S** saves the active base’s independent editor layer. Earlier release notes and campaign controls below describe older builds.
 
@@ -78,7 +78,7 @@ Fresh map and save format. **M → E** pins the Everglades boat ramp. **M → S*
 
 ## v0.0.6 • The Architect
 
-Keep `county.map` and `county-classic.map` next to the executable. They define the default reference-inspired and alternate county bases. In the builder, press **G** to switch between them; editor changes are stored separately as `terrain.reference.world` and `terrain.classic.world`. The first run copies a legacy `terrain.world` to the classic slot when no classic layer exists. **/** filters the catalogue, Enter finishes typing and **P** samples a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save.
+Keep `county.map`, `county-classic.map` and `assets/reference-map.bmp` alongside the executable. In the builder, press **G** to switch between the image map and the classic county; editor changes are stored separately as `terrain.image.world` and `terrain.classic.world`. An earlier `terrain.reference.world` is left untouched. The first run copies a legacy `terrain.world` to the classic slot when no classic layer exists. **/** filters the catalogue, Enter finishes typing and **P** samples a placed item. **O** cycles the fuel operator and **− / =** set fuel units per dollar. Repaint to apply. Place working fuel pumps or $10 first-aid points, then Enter to save.
 
 ## v0.0.5 • Spare Keys
 

@@ -1,5 +1,6 @@
 # Reference peninsula map
 
+- Use the supplied map image as the default editor background, with a separate saved layer for painting and placed objects. Existing image features are flattened, not individual sprites.
 - Made the editable reference-inspired peninsula the default, with Cypress Creek, Pen City, the Everglades, Cayo Vista, inland lakes, I-75 and I-95.
 - Preserved the previous county as an editor-selectable classic base; each base has an independent working layer.
 - Fitted the reference map to the full atlas overview and retained the classic county’s existing overview behavior.

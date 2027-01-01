@@ -1,4 +1,5 @@
 #pragma once
+#include "reference.hpp"
 constexpr int sourceWidth=16640,sourceHeight=36864;
 constexpr double terrainScale=7.125;
 constexpr int originalTerrainWidth=int(sourceWidth*terrainScale)/32;
@@ -78,6 +79,20 @@ bool worldWiped=false;
 bool builderWorld(){return terrainOnly||worldWiped;}
 enum class CountyBase{Reference,Classic};
 CountyBase countyBase=CountyBase::Reference;
+ReferenceImage imageMap;
+V imageMapOrigin(){
+ return {MX*.5-imageMap.width*16.,MY*.5-imageMap.height*16.};
+}
+bool imageMapPixel(V p,U &color){
+ V q=(p-imageMapOrigin())*(1./32.);
+ if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
+ color=imageMap.pixels[size_t(int(q.y))*imageMap.width+int(q.x)];
+ return true;
+}
+bool imageMapWater(U color){
+ int r=(color>>16)&255,g=(color>>8)&255,b=color&255;
+ return b>g&&b>r+15;
+}
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
@@ -193,6 +208,10 @@ void setup(){
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 // Sample the original coast without scaling the player, brush or custom edits.
 bool naturalLand(V p){
+ if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){
+  U color;
+  return imageMapPixel(p,color)&&!imageMapWater(color);
+ }
  V q=terrainSource(p);
  if(q.x<0||q.y<0||q.x>=sourceWidth||q.y>=sourceHeight)return false;
  if(channelWater(q))return false;

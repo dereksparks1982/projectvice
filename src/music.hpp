@@ -58,6 +58,13 @@ struct Music {
 
 Music::Track regionalMusic(V p){
  if(worldWiped)return Music::City;
+ if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){
+  V q=(p-imageMapOrigin())*(1./32.);
+  if(q.y>=640)return Music::Island;
+  if(q.x>=145&&q.x<300&&q.y>=160&&q.y<320)return Music::Country;
+  if(q.x<610&&q.y>=275&&q.y<620)return Music::Swamp;
+  return Music::City;
+ }
  if(terrainOnly)p=terrainSource(p);
  if(ruralTownAt(p))return Music::Country;
  if(p.y>=19750)return Music::Island;

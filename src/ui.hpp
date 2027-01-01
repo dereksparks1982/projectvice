@@ -146,7 +146,9 @@ void blankScene(Game &g){
  if(terrainOnly&&!worldWiped){
   for(int y=0;y<H;y+=cell)for(int x=0;x<W;x+=cell){
    V p=g.camera+V{x+cell*.5,y+cell*.5}-center;
-   if(visualLand(p))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,editorGround(p));
+   U color;
+   if(imageBackground(p,color))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,color);
+   else if(visualLand(p))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,editorGround(p));
   }
  }
  paintedTerrain();

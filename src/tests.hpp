@@ -343,6 +343,54 @@ int tests(bool images){
  #include "next_tests.inc"
  #include "street_tests.inc"
  #include "tale_tests.inc"
+ {
+  auto file=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-map.bmp";
+  bool loaded=readReferenceBmp(file.string(),imageMap);
+  terrainOnly=true;setup();world={};terrainImage={};roadPaths.clear();applyTerrain({});
+  V origin=imageMapOrigin();
+  V sea=origin+V{20*32.+16,400*32.+16};
+  V landPoint=origin+V{350*32.+16,450*32.+16};
+  U waterColor=0,landColor=0;
+  check(loaded&&imageMap.width==920&&imageMap.height==822&&
+   imageMapPixel(sea,waterColor)&&waterColor==0x015277&&
+   imageMapPixel(landPoint,landColor)&&landColor==0x39552b,
+   "reference map loads the supplied image without changing its pixels");
+  check(!land(sea)&&land(landPoint)&&
+   regionalMusic(origin+V{222*32.,213*32.})==Music::Country&&
+   regionalMusic(origin+V{463*32.,383*32.})==Music::Swamp&&
+   regionalMusic(origin+V{481*32.,711*32.})==Music::Island,
+   "image-backed map uses its water and distinct music regions");
+  g.init();g.startEdit();g.workingView();editorScene(g);
+  int sx=425,sy=268;
+  V sample=g.camera+(V{sx+.5,sy+.5}-center)*(1/g.editorScale());
+  U expected=0;
+  check(imageMapPixel(sample,expected)&&buf[sy*W+sx]==expected,
+   "editor draws the actual image as its map");
+  terrainImage.set(terrainKey(landPoint),WaterInk);
+  U color=0;
+  check(!imageBackground(landPoint,color)&&!land(landPoint),
+   "painting water overrides the image and changes terrain collision");
+  terrainImage.set(terrainKey(landPoint),SandInk);
+  check(!imageBackground(landPoint,color)&&land(landPoint)&&editorGround(landPoint)==inkColors[SandInk],
+   "painting land overrides the image with an editable terrain cell");
+  auto layer=fs::temp_directory_path()/("pv-image-layer-"+to_string(steady_clock::now().time_since_epoch().count()));
+  Canvas saved,reloaded;
+  saved.path=layer.string();
+  check(saved.write({})&&reloaded.read(layer.string(),false)&&
+   reloaded.image.get(terrainKey(landPoint))==SandInk&&
+   fs::path(worldName(CountyBase::Reference)).filename()=="terrain.image.world",
+   "image-map edits save separately from the earlier reference layer");
+  fs::remove(layer);
+  terrainImage.set(terrainKey(landPoint),NaturalInk);
+  g.view=0;g.camera=landPoint;blankScene(g);
+  int px=200,py=200;
+  V playPixel=g.camera+V{double(px+4),double(py+4)}-center;
+  check(imageMapPixel(playPixel,expected)&&buf[py*W+px]==expected,
+   "playtest renders the same image-backed map");
+  worldWiped=true;
+  check(!imageBackground(landPoint,color),"wiping the map hides the image");
+  imageMap={};terrainImage={};worldWiped=false;applyTerrain({});
+ }
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
  {

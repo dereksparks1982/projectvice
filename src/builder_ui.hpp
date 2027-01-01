@@ -112,6 +112,8 @@ U editorGround(V p){
  if(p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&paintedRoadEdits.count(terrainKey(p)))return road;
  if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
+ U mapColor;
+ if(terrainOnly&&countyBase==CountyBase::Reference&&imageMapPixel(p,mapColor))return mapColor;
  V q=terrainOnly?terrainSource(p):p;
  if(q.y<shoreY)return mainlandGround(q);
  auto tile=terrainOnly?sourceTile(q):terrain(p);
@@ -127,13 +129,22 @@ bool visualLand(V p){
  if(edited>=0)return edited!=0;
  return !worldWiped&&naturalLand(p);
 }
+bool imageBackground(V p,U &color){
+ return terrainOnly&&countyBase==CountyBase::Reference&&!worldWiped&&
+  p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&terrainOverride(p)<0&&
+  !paintedRoadEdits.count(terrainKey(p))&&imageMapPixel(p,color);
+}
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
   double scale=g.editorScale();
-  int stride=g.editZoom>=4&&g.editZoom<=5?1:3;
+  int stride=(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty())||
+   (g.editZoom>=4&&g.editZoom<=5)?1:3;
   for(int y=40;y<458;y+=stride)for(int x=184;x<744;x+=stride){
    V p=g.camera+(V{x+stride*.5,y+stride*.5}-center)*(1/scale);
-   if(visualLand(p)){
+   U color;
+   if(imageBackground(p,color)){
+    b(x,y,stride,stride,color);
+   }else if(visualLand(p)){
     b(x,y,stride,stride,editorGround(p));
    }
   }
