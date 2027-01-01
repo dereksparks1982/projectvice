@@ -63,11 +63,14 @@
  action(g,'4');check(g.file().stars==1,"Ray carries no badge");g.closed(0);
  stop(1,2);action(g,'3');check(!g.file().stars&&g.me().money==190,"corrupt accepts");
  stop(1,1);action(g,'3');check(g.file().stars==2&&g.me().money==240,"honest rejects");
- action(g,'x');run(2.1);check(g.file().busted>0&&g.me().money==240,"voluntary booking");
+ run(.1);action(g,'f');run(2.1);check(g.file().busted>0&&g.me().money==240,"voluntary booking");
  run(3);check(!g.file().stars&&samePlace(g.me().p,precinct,160)&&g.me().money==240&&g.owned(Pistol),"release with belongings");
  stop(2);action(g,'x');run(.2,{1,0});check(!g.file().yielded&&g.file().busted<=0,"resist before cuffs");
- stop(3);action(g,'x');check(!g.file().yielded&&g.file().stars==3,"no surrender at three");
- run(2);check(g.belt().armour<50,"lethal response");
+ stop(3);action(g,'f');check(g.file().yielded&&g.file().stars==3,"F accepts a surrender request at three stars");
+ run(.25);check(g.belt().armour==50,"three-star surrender does not trigger lethal fire");
+ stop(4);action(g,'x');check(!g.file().yielded&&g.file().stars==4,"voluntary surrender is limited to one through three stars");
+ run(.5);check(g.belt().armour==50,"SWAT attempts arrest instead of shooting an unarmed suspect");
+ g.equip(Pistol);run(2);check(g.belt().armour<50,"armed high-wanted suspects can provoke lethal response");
  stop(1);for(int j=0;j<5;j++){g.file().grace=0;g.hitUnit(0,3,0);}
  check(g.file().stars==6,"six-star ceiling");
  check(save(g,file)&&loadSave(copy,file)&&copy.file().stars==6&&copy.s.county.unit[0].who==0,"case persisted");

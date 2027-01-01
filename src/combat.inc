@@ -254,7 +254,7 @@ int vendor(){
 }
 bool scripted(){
  V q=me().p;
- return (s.mystery==0&&s.time>=s.ringAt&&(q-booth()).len()<107)
+ return (q-lanes).len()<103||(s.mystery==0&&s.time>=s.ringAt&&(q-booth()).len()<107)
   ||(s.mystery==1&&(q-V{1458,1134}).len()<82)
   ||(s.fare>=0&&s.guest<0&&(q-targets[s.fare]).len()<112&&me().car>=0)
   ||(s.tow==1&&(q-runner()).len()<230&&me().car>=0);

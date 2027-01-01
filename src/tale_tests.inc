@@ -17,10 +17,10 @@
   g.me().p=stations[TaleStation].till();g.other().p=g.me().p+V{30,0};g.camera=g.me().p;
   run(.2);action(g,'f');check(g.trip().rob==TaleStation,"first holdup");
   run(2);check(g.s.tale.step==TaleRun&&g.file().stars==3,"a passing cruiser starts the shootout");
+  g.gpsTick(3);check(g.route.size()>8,"road route to the Everglades");
   int before=0;for(auto &u:g.s.county.unit)if(u.who==0)before+=u.hp;
   run(3);int after=0;for(auto &u:g.s.county.unit)if(u.who==0)after+=u.hp;
   check(after<before,"Kit shoots back");
-  g.gpsTick(3);check(g.route.size()>8,"road route to the Everglades");
 
   begin();g.me().p=guardPost-V{40,0};action(g,'f');g.s.tale.step=TaleRun;
   g.me().p=g.s.cars[g.s.tale.car].p;action(g,'e');run(1.5);

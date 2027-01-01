@@ -88,6 +88,7 @@ bool loadSave(Game &g,string path){
 }
 #include "audio.hpp"
 #include "music.hpp"
+#include "radio.hpp"
 #include "title.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
 void sound(void*,uint8_t* data,int n){
@@ -100,6 +101,7 @@ void sound(void*,uint8_t* data,int n){
  int left=voices.left,right=voices.right,track=music.selected;
  for(int i=0;i<n/4;i++,k++){
  auto [musicLeft,musicRight]=music.sample(track);
+ auto [radioLeft,radioRight]=radio.sample();musicLeft+=radioLeft;musicRight+=radioRight;
  double sample=0;
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
@@ -119,6 +121,23 @@ void sound(void*,uint8_t* data,int n){
  }
 }
 void action(Game&g,int key){
+ if(terrainOnly&&!g.view&&(key==1073741906||key==1073741905)){
+  g.radioVolume=clamp(g.radioVolume+(key==1073741906?10:-10),0,100);radio.volume=g.radioVolume;
+  if(g.writeSettings())g.note("RADIO VOLUME / "+to_string(g.radioVolume)+"%");
+  return;
+ }
+ if(terrainOnly&&!g.view&&(key=='r'||key==1073741903||key==1073741904)){
+  if(key=='r'&&g.radioOn){g.radioOn=false;radio.enabled=false;if(g.writeSettings())g.note("RADIO OFF");return;}
+  int station=radio.find(g.radioStation);
+  if(key!= 'r')station=radio.stations.empty()?-1:
+   (station<0?(key==1073741903?0:int(radio.stations.size())-1):
+    (station+(key==1073741903?1:-1)+int(radio.stations.size()))%int(radio.stations.size()));
+  else if(g.radioStation.empty())station=radio.stations.empty()?-1:0;
+  if(station<0||!radio.start(size_t(station))){g.radioOn=false;g.note(radio.error.empty()?"NO STATIONS IN ~/Music/Radio Stations":radio.error,5);return;}
+  g.radioOn=true;g.radioStation=radio.stations[station].name;
+  if(g.writeSettings())g.note("RADIO / "+g.radioName(),4);
+  return;
+ }
  if(g.visit>0)return;
  if(g.view>=13){if(key==27||key==13||key=='p')g.view=0;return;}
  if(g.view==12){g.paperKey(key);return;}
@@ -158,6 +177,7 @@ void action(Game&g,int key){
   return;
  }
  if(g.view==2){
+  if(key=='0'){g.roadside();return;}
   if(key=='5'){g.dispatch();return;}
   if(key=='6'){g.recoverCar();return;}
   if(key=='7'||key=='8'){g.bank(key=='7');return;}
@@ -192,11 +212,14 @@ void action(Game&g,int key){
   g.note(g.s.tale.holdFire?"KIT   /   HOLDING FIRE":"KIT   /   WEAPONS FREE");
  }
  if(key=='e')g.enter();
- if(key=='g'&&!g.afloat())g.interact();
- if(key=='h')g.roadside();
+ if(key=='g')g.throwGrenade(g.mouseWorld());
+ if(key=='h')g.toggleLights();
  if(key=='b')g.repair();
  if(key=='t')g.raceAction();
- if(key=='f'&&!g.machineryAction())g.secondaryAction();
+ if(key=='f'){
+  if(g.canYield())g.giveUp();
+  else if(!g.machineryAction())g.secondaryAction();
+ }
  if(key=='q')g.wheel();
  if(key=='r')g.reload();
  if(key==' '&&g.me().car<0&&g.belt().evade<=-.55)g.belt().evade=.18;
@@ -209,6 +232,31 @@ void capture(Game&g,string name){
  draw(g);captureBuffer(name);
 }
 void pointerEvent(Game&g,const Event& ev){
+ if(terrainOnly&&g.view!=8&&g.cityLive){
+  if(!g.view&&ev.type==0x401&&(ev.scan&255)==1){
+   int y=0;memcpy(&y,ev.tail,4);
+   if(streetGpsBox().covers({double(ev.key),double(y)})){g.openRouteMap();g.mouse.held=false;return;}
+  }
+  if(g.view==7&&ev.type>=0x400&&ev.type<=0x402){
+   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+   if(ev.type==0x401&&(ev.scan&255)==1)g.storageClick(g.mouse.at);
+   return;
+  }
+  if(ev.type>=0x400&&ev.type<=0x402){
+   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+   if((ev.type==0x401||ev.type==0x402)&&(ev.scan&255)==2){
+    if(ev.type==0x401)g.clickWheel();
+    return;
+   }
+   if(g.view==6){
+    g.selectWheel();if(ev.type==0x401&&(ev.scan&255)==1)g.clickWheel();
+    return;
+   }
+  }
+  if(ev.type==0x403&&g.view==6){g.scrollWheel(ev.key);return;}
+  if(ev.type==0x403&&g.view==7){g.storageKey(ev.key>0?'w':'s');return;}
+  if(ev.type==0x403&&!g.view){if(g.mounted>=0)g.cycleVehicleWeapon();else g.cycle(ev.key>0?-1:1);return;}
+ }
  if(terrainOnly&&g.view==3&&ev.type==0x401&&(ev.scan&255)==1){
   int y=0;memcpy(&y,ev.tail,4);g.pickDestination({double(ev.key),double(y)});return;
  }
@@ -331,6 +379,11 @@ int run(bool smoke){
  if(!tex){cerr<<SDL_GetError()<<endl;SDL_Quit();return 4;}
  if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
  bool titleMusicReady=music.prepare();
+ fs::path radioRoot;
+ if(const char *home=getenv("HOME"))radioRoot=fs::path(home)/"Music"/"Radio Stations";
+ if(const char *custom=getenv("RC9_RADIO_DIR"))radioRoot=custom;
+ if(radioRoot.empty())cerr<<"HOME IS NOT SET / SET RC9_RADIO_DIR FOR CUSTOM RADIO\n";
+ else radio.scan(radioRoot);
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
@@ -388,6 +441,7 @@ int run(bool smoke){
     if(g.view==8&&ev.type==0x400&&steady_clock::now()-t>=milliseconds(8))break;
     continue;
    }
+   if(terrainOnly&&!title&&ev.type==0x301&&ev.key==9){g.holdWheel(false);continue;}
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==65){
     musicEnabled=!musicEnabled;
@@ -426,13 +480,26 @@ int run(bool smoke){
    cerr<<"SDL title or music toggle check failed"<<endl;result=7;
   }
   const uint8_t*k=SDL_GetKeyboardState(nullptr);
-  Controls c{(k[7]||k[79])-(k[4]||k[80]),(k[22]||k[81])-(k[26]||k[82]),(k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
+  bool radioArrows=terrainOnly&&g.view!=8;
+  Controls c{(k[7]||(!radioArrows&&k[79]))-(k[4]||(!radioArrows&&k[80])),
+   (k[22]||(!radioArrows&&k[81]))-(k[26]||(!radioArrows&&k[82])),
+   (k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
   if(smoke){lag=step;if(frames==40)action(g,'v');if(frames==90)action(g,1073741893);}
   {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
   int chosen=title?Music::Title:manualMusic?manualMusic:regionalMusic(g.view==8?g.camera:g.me().p);
-  music.selected=musicEnabled?chosen:Music::Off;
+  if(g.radioOn&&!title&&g.view!=8){
+   int station=radio.find(g.radioStation);
+   if(station<0){g.radioOn=false;g.note("SAVED RADIO STATION NOT FOUND / CHECK ~/Music/Radio Stations",5);}
+   else if((radio.station>=radio.stations.size()||radio.stations[radio.station].name!=g.radioStation||radio.kind==0)&&
+    !radio.start(size_t(station))){g.radioOn=false;g.note(radio.error,5);}
+  }
+  bool customRadio=!title&&g.view!=8&&g.radioOn&&musicEnabled;
+  radio.volume=g.radioVolume;
+  radio.enabled=customRadio;
+  if(customRadio&&!radio.service()){g.radioOn=false;radio.enabled=false;g.note(radio.error,5);customRadio=false;}
+  music.selected=musicEnabled&&!customRadio?chosen:Music::Off;
   if(!title&&musicEnabled&&!music.available(chosen)){
    if(missingMusic!=chosen){
     if(g.view==8)g.editStatus="MUSIC FILE MISSING";else g.note("MUSIC FILE MISSING");

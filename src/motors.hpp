@@ -32,7 +32,8 @@ enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Ch
  PlankFloor,TileFloor,CarpetFloor,WallPanel,WindowPanel,DoorFrame,FencePanel,GateFrame,
  SofaSeat,Armchair,DiningTable,DiningChair,SingleBed,WritingDesk,Bookshelf,KitchenSink,Fridge,StoveTop,ToiletSeat,Bathtub,
  Mailbox,TrashCan,Dumpster,Hydrant,PhoneBooth,NewsBox,BikeRack,Bollard,Planter,StreetSign,NeonSign,BeachShade,DirtPaint,RockPaint,SwampPaint,
- RoadDirt,RoadTwo,RoadFour,RoadSix,MarkYellow,MarkWhite,MarkClear,DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint,ToolsCount};
+ RoadDirt,RoadTwo,RoadFour,RoadSix,MarkYellow,MarkWhite,MarkClear,DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint,
+ FishHouse,BaitShop,BoatWorks,GeneralStore,Diner,Motel,WarehouseLot,Bank,SafeHouse,SwampBuggy,Airboat,GunStore,Gunsmith,ParkedPickup,ParkedVan,ToolsCount};
 constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD","CLEAR TREES","BUILDING","CYCLIST","BICYCLE COP","MOTORCYCLIST","MOTOR COP",
  "SIDEWALK","CROSSWALK","BIKE LANE","PARKING","ONE WAY","SPEED LIMIT","SIGNAL","STOP SIGN",
  "RESIDENTIAL","COMMERCIAL","INDUSTRIAL","FARM","MIXED USE","PARK",
@@ -43,8 +44,17 @@ constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH",
  "WOOD FLOOR","TILE FLOOR","CARPET","WALL","WINDOW","DOORWAY","FENCE","GATE",
  "SOFA","ARMCHAIR","TABLE","CHAIR","BED","DESK","BOOKSHELF","SINK","FRIDGE","STOVE","TOILET","BATHTUB",
  "MAILBOX","TRASH CAN","DUMPSTER","HYDRANT","PHONE BOOTH","NEWS BOX","BIKE RACK","BOLLARD","PLANTER","STREET SIGN","NEON SIGN","PARASOL","DIRT","ROCK","SWAMP",
- "DIRT ROAD","2 LANE","4 LANE","6 LANE","YELLOW LINE","WHITE LINE","ERASE LINES","DEEP SEA","SHALLOWS","BOG WATER","MUD","MARSH","FOREST","CONCRETE"};
+ "DIRT ROAD","2 LANE","4 LANE","6 LANE","YELLOW LINE","WHITE LINE","ERASE LINES","DEEP SEA","SHALLOWS","BOG WATER","MUD","MARSH","FOREST","CONCRETE",
+ "FISH HOUSE","BAIT & TACKLE","BOAT REPAIR","GENERAL STORE","DINER","MOTEL","WAREHOUSE","BANK","SAFE HOUSE","SWAMP BUGGY","AIRBOAT","GUN STORE","GUNSMITH","PARKED PICKUP","PARKED VAN"};
 static_assert(size(brushes)==ToolsCount);
+bool businessTool(int t){return (t>=FishHouse&&t<=SafeHouse)||t==GunStore||t==Gunsmith;}
+bool buildingTool(int t){return t==TownBuilding||businessTool(t);}
+unordered_map<int,int> buildingTypes;
+struct StoredWeapon{int weapon,rounds=0,reserve=0,finish=0,part=0;};
+string gunName(int weapon,int finish=0,int part=0){
+ static constexpr const char *finishes[]={"","BLUED ","NICKEL ","PARKERIZED "};
+ return string(finishes[finish])+(part==1?"MATCH ":part==2?"TUNED ":"")+gear[weapon].name;
+}
 bool studioTool(int t){return t>=PlankFloor&&t<=BeachShade;}
 bool floorTool(int t){return t>=PlankFloor&&t<=CarpetFloor;}
 bool networkTool(int t){return t>=RoadDirt&&t<=RoadSix;}
@@ -61,10 +71,10 @@ enum CityView {NormalView,ZoneView,PowerView,WaterView,SewerView,FireView,Police
 bool streetTool(int t){return (t>=Sidewalk&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
 bool roadControl(int t){return (t>=OneWay&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
 bool needsRoad(int t){return markingTool(t)||roadControl(t)||t==Crosswalk||t==TrafficCar||t==PatrolCar||t==CityBus;}
-bool parkedTool(int t){return t>=ParkedCar&&t<=ParkedCycle;}
-bool actorTool(int t){return (t>=Cyclist&&t<=MotorCop)||(t>=Walker&&t<=ParkedCycle)||t==CityBus;}
+bool parkedTool(int t){return (t>=ParkedCar&&t<=ParkedCycle)||t==SwampBuggy||t==Airboat||t==ParkedPickup||t==ParkedVan;}
+bool actorTool(int t){return (t>=Cyclist&&t<=MotorCop)||(t>=Walker&&t<=ParkedCycle)||t==CityBus||parkedTool(t);}
 bool directionalTool(int t){return markingTool(t)||t==OneWay||t==Parking||t==Crosswalk||t==BikeLane||actorTool(t);}
-bool floorCountTool(int t){return t==TownBuilding||(zoneTool(t)&&t!=FarmZone&&t!=ParkZone);}
+bool floorCountTool(int t){return buildingTool(t)||(zoneTool(t)&&t!=FarmZone&&t!=ParkZone);}
 bool radiusTool(int t){return (t>=FireStation&&t<=Hospital)||t==WasteDepot;}
 bool pathTool(int t){return t==RoadPaint||t==Sidewalk||t==BikeLane||t==Crosswalk||t==BusRoute||utilityTool(t);}
 constexpr U zoneColors[]={0x66bc79,0x609cdd,0xe7ad55,0xbdca68,0xba82cf,0x278862};
@@ -152,12 +162,14 @@ void fitMapArea(const vector<Prop> &list){
 }
 void applyTerrain(const vector<Prop> &list){
  fitMapArea(list);
- terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
+ terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();buildingTypes.clear();streetCells.clear();
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
  else if(a.type==RoadPaint){int key=terrainKey(a.p);roadEdits.insert(key);paintedRoadEdits.insert(key);}
  else if(markingTool(a.type))roadMarks[terrainKey(a.p)]=(a.owner<<2)|(a.type==MarkYellow?1:a.type==MarkWhite?2:0);
  else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
- else if(a.type==TownBuilding||facilityTool(a.type)||solidPanel(a.type))buildingEdits.insert(terrainKey(a.p));
+ else if(buildingTool(a.type)||facilityTool(a.type)||solidPanel(a.type)){
+  buildingEdits.insert(terrainKey(a.p));if(buildingTool(a.type))buildingTypes[terrainKey(a.p)]=a.type;
+ }
  else if(streetTool(a.type))applyStreet(a);
  rebuildNetworkRoads();
  worldWiped=wipedList(list);
@@ -217,7 +229,7 @@ struct Canvas {
   vector<Prop> list;
   for(int i=0;i<count;i++){
    Prop a{};
-   if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||(a.type>BeachShade&&!(roadFormat&&markingTool(a.type))&&!(a.type==WorldWipe&&signature=="PEN6"))||
+   if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||(a.type>BeachShade&&!(roadFormat&&(markingTool(a.type)||businessTool(a.type)||parkedTool(a.type)))&&!(a.type==WorldWipe&&signature=="PEN6"))||
    !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature!="PEN1"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>9))||
    ((signature=="PEN1"||signature=="PEN2")&&a.type>=LandPaint)||
    ((signature=="PEN1"||signature=="PEN2"||signature=="PEN3")&&a.type>=RoadPaint)||

@@ -12,13 +12,13 @@ struct RoadLine{vector<V> p;vector<double> at;int kind=1;
 };
 struct RoadNode{V p;int road;double s;vector<int> links;};
 struct RoadCross{V p;int a,b;double sa,sb;};
-struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;};
 // A look is all a witness can give: clothes, and the vehicle if there was one.
 struct Look{int coat=0,vehicle=-1;U paint=0;};
-struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;};
-struct Report{int witness;double due;Look look;V scene;};
+struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;int weapon=Fists;bool mobile=false;};
+struct Report{int witness;double due;Look look;V scene;bool mobile=true,crew=true;V caller{},phone{};vector<V> path{};size_t step=0;};
 struct Hunter{V p,goal;int hp=2;bool boss=false,chasing=false;double seen=-1e9,hit=0,angle=0,steps=0;};
-enum PersonKind{Passerby,CallGirl,Fisher};
+enum PersonKind{Passerby,CallGirl,Fisher,Wealthy};
 static constexpr double sightRange=280,reportDelay=25,huntDelay=45;
 
 static constexpr U camaroBlue=0x2f6396;
@@ -27,6 +27,8 @@ bool kitWith=false,cameraManual=false,arrowDown=false;
 struct Shot{V a,b;double until;};
 vector<Shot> shots;
 double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
+V autoDetour;
+double autoDetourUntil=0;
 int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
@@ -99,13 +101,22 @@ void beginCity(){
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
+ groundWeapons.clear();sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
+ arrestedUntil=0;queuedTraffic=false;casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
+ streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoDetourUntil=0;
  cityLive=terrainOnly&&!roadPaths.empty();
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
  buildStreets();
  placeYards();
+ placeMedicalCenters();
+ if(referenceCanvas()){
+  swampAt=dryGround(imageSpot(470,211),420);
+  coveAt=dryGround(imageSpot(215,232));impoundAt=dryGround(imageSpot(690,290));
+ }
  me().money=max(me().money,200);
  if(referenceCanvas())startInCamaro();
+ placeEscapeVehicles();
  V p=me().p;
  int n=nearestNode(p,900);
  if(n<0&&!startSet&&!nodes.empty()){
@@ -168,6 +179,7 @@ bool spawnPerson(int kind,V around,double nearest,double furthest){
  auto found=nodesNear(around,furthest);
  for(int tries=0;tries<12&&!found.empty();tries++){
   const RoadNode &node=nodes[found[size_t(cityRoll()*found.size())%found.size()]];
+   if(lines[node.road].kind==2||!pedestrianArea(node.p))continue;
   if((node.p-around).len()<nearest)continue;
   V heading;lines[node.road].point(node.s,&heading);
   V p=node.p+heading.left()*((cityRoll()<.5?1:-1)*(roadWidth(lines[node.road].kind)*.5+14));
@@ -175,6 +187,10 @@ bool spawnPerson(int kind,V around,double nearest,double furthest){
   Person person;person.id=nextPerson++;person.kind=kind;person.p=person.goal=p;
   // Most folks around Mangrove Cove fish for a living.
   if(kind==Passerby&&referenceCanvas()&&(p-imageSpot(170,220)).len()<80*imageScale&&cityRoll()<.8)person.kind=Fisher;
+  person.mobile=person.kind==Passerby&&mobileOwner(p);
+  if(person.mobile)person.kind=Wealthy;
+  if(person.kind==Fisher&&cityRoll()<.35)person.weapon=Knife;
+  else if(person.kind==Passerby&&cityRoll()<.08)person.weapon=Snub;
   people.push_back(person);return true;
  }
  return false;
@@ -188,6 +204,8 @@ void spawnTraffic(V around){
  constexpr U paints[]={0x4fb8aa,0x6496cc,0xbb81b5,0xeee2ca,0x90ba63,0xffba54};
  TrafficAuto car{node.road,cityRoll()<.5?1:-1,node.s,0,150+cityRoll()*80,0,node.p,paints[int(cityRoll()*6)%6]};
  V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);car.v=car.want*.6;
+ if(any_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return carsTouch(car.p,car.angle,v.p,v.angle);})||
+    any_of(cops.begin(),cops.end(),[&](const Cop &c){return !c.foot&&carsTouch(car.p,car.angle,c.p,c.angle);}))return;
  traffic.push_back(car);
 }
 V lanePoint(const TrafficAuto &car,V *heading)const{
@@ -206,7 +224,9 @@ double roomAhead(V p,V heading,const TrafficAuto *self){
   V d=q-p;double ahead=d.dot(heading),side=abs(d.dot(heading.left()));
   if(ahead>0&&ahead<260&&side<28)room=min(room,ahead-length);
  };
- for(auto &car:traffic)if(&car!=self)obstacle(car.p,72);
+ // Crossing traffic is handled by collision checks, not a same-lane following
+ // gap; otherwise perpendicular drivers can deadlock an intersection.
+ for(auto &car:traffic)if(&car!=self&&dir(car.angle).dot(heading)>.85)obstacle(car.p,72);
  for(auto &v:parking)if(self||mounted<0||&v!=&parking[mounted])obstacle(v.p,72);
  if(self)obstacle(me().p,mounted>=0?72:44);
  for(auto &c:roadCrosses){
@@ -233,12 +253,13 @@ static bool carsTouch(V a,double aa,V b,double ba){
 // True if moving a car from one spot to the next would press into another car.
 // Moving apart is always allowed, so overlapping cars can free themselves.
 bool carBlocks(V from,V to,double angle,const void *self){
- auto hit=[&](V p,double a){return (to-p).len()<(from-p).len()&&carsTouch(to,angle,p,a);};
+ auto hit=[&](V p,double a){return carsTouch(to,angle,p,a)&&
+  (!carsTouch(from,angle,p,a)||(to-p).len()<(from-p).len());};
  bool blocked=false;
  for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
  for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&hit(v.p,v.angle))blocked=true;
  for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
- if(chapter==Roadblock)for(double side:{-30.,30.})blocked|=hit(roadblockAt+V{0,side},PI/2);
+ if(medical.active&&&medical!=self&&hit(medical.p,medical.angle))blocked=true;
  return blocked;
 }
 void trafficTick(double dt){
@@ -251,13 +272,19 @@ void trafficTick(double dt){
    int road=side?c.b:c.a,other=side?c.a:c.b;
    double at=side?c.sb:c.sa;
    if(road!=car.road||(before-at)*(car.s-at)>0||before==car.s||!lines[other].kind||cityRoll()>.25)continue;
-   car.road=other;car.s=side?c.sa:c.sb;car.way=cityRoll()<.5?1:-1;before=car.s;
+   TrafficAuto turn=car;turn.road=other;turn.s=side?c.sa:c.sb;turn.way=cityRoll()<.5?1:-1;
+   V turnHeading,target=lanePoint(turn,&turnHeading);double angle=atan2(turnHeading.y,turnHeading.x);
+   if(any_of(traffic.begin(),traffic.end(),[&](const TrafficAuto &v){return &v!=&car&&carsTouch(target,angle,v.p,v.angle);})||
+    any_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return carsTouch(target,angle,v.p,v.angle);}))continue;
+   car.road=turn.road;car.s=turn.s;car.way=turn.way;before=car.s;
   }
   if(car.s<=0||car.s>=lines[car.road].length()){car.s=clamp(car.s,0.,lines[car.road].length());car.way=-car.way;}
   V target=lanePoint(car,&heading);
   V step=target-car.p;double reach=max(car.v*1.6,40.)*dt;
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
+  if(carBlocks(old.p,car.p,car.angle,&car)){car=old;car.v=0;continue;}
+  for(auto &person:people)if(person.hp>0&&car.v>65&&(person.p-car.p).len()<24)injurePerson(person);
   if(mounted>=0){
    auto &mine=parking[mounted];
    if((car.p-mine.p).len()<(old.p-mine.p).len()&&carsTouch(car.p,car.angle,mine.p,mine.angle)){car=old;car.v=0;}
@@ -288,7 +315,7 @@ vector<V> roadRoute(int from,int to)const{
  return route;
 }
 bool planRoute(V goal){
- gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;
+ gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;autoDetourUntil=0;autoStuck=0;
  // A spot out in the wilds still works: drive to the closest road to it.
  int from=nearestNode(me().p,900),to=nearestNode(goal,900);
  if(to<0)for(int i=0;i<int(nodes.size());i++)
@@ -308,6 +335,15 @@ V routeTarget(size_t i)const{
 }
 void autoDrive(double dt){
  auto &v=parking[mounted];
+ if(s.time<autoDetourUntil){
+  V delta=autoDetour-v.p;V heading=delta.unit();double step=min(delta.len(),40*dt),angle=atan2(heading.y,heading.x);
+  V next=v.p+heading*step;
+  if(step>.01&&openAt(next,14)&&!carBlocks(v.p,next,angle,&v)){
+   v.angle+=remainder(angle-v.angle,2*PI)*min(1.,dt*10);
+   v.p=me().p=next;me().a=v.angle;v.speed=40;v.travel+=step;return;
+  }
+  autoDetourUntil=0;
+ }
  while(gpsStep+1<gpsLine.size()&&((routeTarget(gpsStep)-v.p).len()<56||
    (routeTarget(gpsStep+1)-v.p).len()<(routeTarget(gpsStep)-v.p).len()))gpsStep++;
  V to=routeTarget(gpsStep)-v.p;
@@ -322,14 +358,22 @@ void autoDrive(double dt){
  }
  if(turn>.6)top=min(top,90.);
  if(gpsStep+3>=gpsLine.size())top=min(top,70.);
- autoSpeed=followSpeed(autoSpeed,top,roomAhead(v.p,heading,nullptr),dt);
+ double gap=roomAhead(v.p,heading,nullptr);
+ autoSpeed=followSpeed(autoSpeed,top,gap,dt);
  double step=min(to.len(),autoSpeed*dt);
  V q=v.p+heading*step;
  if(!openAt(q,8)){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
- // After a short standoff, squeeze past so the autopilot can never deadlock.
- if(autoStuck<1.5&&carBlocks(v.p,q,atan2(heading.y,heading.x),&v)){autoStuck+=dt;v.speed=autoSpeed=0;return;}
- if(autoStuck>=1.5){autoStuck+=dt;if(autoStuck>3)autoStuck=0;}
- else autoStuck=0;
+ if((autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v)){
+  autoStuck+=dt;v.speed=autoSpeed=0;
+  // Yield first, then make a slow, collision-checked manoeuvre around a jam.
+  if(autoStuck>1)for(V aside:{heading.left(),heading.left()*-1,heading*-1}){
+   V next=v.p+aside*40.*dt;double angle=atan2(aside.y,aside.x);
+   if(!openAt(next,14)||carBlocks(v.p,next,angle,&v))continue;
+   autoDetour=v.p+aside*96;autoDetourUntil=s.time+2.4;break;
+  }
+  return;
+ }
+ autoStuck=0;
  v.angle+=remainder(atan2(heading.y,heading.x)-v.angle,2*PI)*min(1.,dt*10);
  v.p=me().p=q;me().a=v.angle;v.speed=autoSpeed;v.travel+=step;
 }
@@ -352,23 +396,19 @@ void observe(){
   w.sawAt=s.time;w.sawFrom=p;w.saw=look;
   // Noticed leaving the scene.
   if(w.caseSeen!=caseId&&s.time-sceneTime<20&&(p-scene).len()<420){
-   w.caseSeen=caseId;reports.push_back({w.id,s.time+reportDelay,look,scene});
+   w.caseSeen=caseId;queueReport(w,look,sceneCrew);
   }
  }
- for(auto &car:traffic)if(s.time-sceneTime<20&&(p-scene).len()<420&&sightLine(car.p,p)&&
-   none_of(reports.begin(),reports.end(),[&](const Report &r){return r.witness<0&&r.scene.x==scene.x&&r.scene.y==scene.y;}))
-  reports.push_back({-1,s.time+reportDelay,look,scene});
 }
 void workerKilled(const Person &victim){
- scene=victim.p;sceneTime=s.time;caseId++;
+ scene=victim.p;sceneTime=s.time;caseId++;sceneCrew=victim.kind==CallGirl;
  for(auto &w:people){
   if(w.hp<=0||w.id==victim.id)continue;
   bool sawIt=sightLine(w.p,victim.p)||sightLine(w.p,me().p);
   bool sawComing=s.time-w.sawAt<25&&(w.sawFrom-victim.p).len()<420;
   if(!sawIt&&!sawComing)continue;
-  w.caseSeen=caseId;reports.push_back({w.id,s.time+reportDelay,sawIt?currentLook():w.saw,scene});
+  w.caseSeen=caseId;queueReport(w,sawIt?currentLook():w.saw,sceneCrew);
  }
- for(auto &car:traffic)if(sightLine(car.p,me().p)){reports.push_back({-1,s.time+reportDelay,currentLook(),scene});break;}
 }
 void crewLearns(const Report &r){
  if(find(knownCoats.begin(),knownCoats.end(),r.look.coat)==knownCoats.end())knownCoats.push_back(r.look.coat);
@@ -445,8 +485,11 @@ void cityTick(double dt){
  V p=me().p;
  if(s.time>=populateAt){
   populateAt=s.time+.25;
-  traffic.erase(remove_if(traffic.begin(),traffic.end(),[&](const TrafficAuto &c){return (c.p-p).len()>1700;}),traffic.end());
-  people.erase(remove_if(people.begin(),people.end(),[&](const Person &w){return (w.p-p).len()>1500;}),people.end());
+  traffic.erase(remove_if(traffic.begin(),traffic.end(),[&](const TrafficAuto &c){
+   return (!c.roadblockQueue||chapter>=HeadHome)&&(c.p-p).len()>1700;}),traffic.end());
+  people.erase(remove_if(people.begin(),people.end(),[&](const Person &w){
+   return w.hp>0&&(w.p-p).len()>1500&&none_of(reports.begin(),reports.end(),[&](const Report &r){return r.witness==w.id;});
+  }),people.end());
   for(int i=0;i<3&&traffic.size()<18;i++)spawnTraffic(p);
   int walkers=0,workers=0;
   for(auto &w:people)(w.kind==CallGirl?workers:walkers)++;
@@ -458,21 +501,22 @@ void cityTick(double dt){
  gunTick(dt);
  for(auto &w:people){
   if(w.hp<=0||w.kind==CallGirl)continue;
+  if(any_of(reports.begin(),reports.end(),[&](const Report &r){return r.witness==w.id;}))continue;
   if((w.goal-w.p).len()<8||cityRoll()<dt*.15){
    V q=w.p+dir(cityRoll()*2*PI)*120;
-   w.goal=openAt(q)&&!editedRoad(q)?q:w.p;
+   w.goal=openAt(q)&&!editedRoad(q)&&pedestrianArea(q)?q:w.p;
   }
   stepToward(w.p,w.goal,40,dt,w.angle,w.steps);
  }
  observe();
- for(size_t i=0;i<reports.size();)if(s.time>=reports[i].due){
-  Report r=reports[i];reports.erase(reports.begin()+i);
-  if(!feudOver)crewLearns(r);
- }else i++;
+ reportTick(dt);
+ civicTick(dt);
+ grenadeTick();
  huntTick(dt);
  health=min(100.,health+dt*(any_of(hunters.begin(),hunters.end(),[](const Hunter &h){return h.chasing;})?0:2));
  worldClock+=dt;
  towTick(dt);
+ medicalTick(dt);
  storyTick(dt);
  if(s.time>=autosaveAt){autosaveAt=s.time+autosaveEvery;autosave();}
 }
@@ -490,7 +534,7 @@ bool hireWorker(){
  note("SOME TIME PASSES / YOU FEEL BETTER / -$40",4);return true;
 }
 void attack(){
- if(!cityLive)return;
+ if(!cityLive||file().yielded)return;
  if(mounted>=0){note("F TO GET OUT FIRST");return;}
  V p=me().p;double best=52;Person *person=nullptr;Hunter *hunter=nullptr;
  for(auto &w:people)if(w.hp>0&&(w.p-p).len()<best&&sightLine(p,w.p)){best=(w.p-p).len();person=&w;}
@@ -503,30 +547,54 @@ void attack(){
 void hurtHunter(Hunter &hunter){
  if(--hunter.hp>0){note("HIT",1);return;}
  bool boss=hunter.boss;
+ addCasualty(hunter.p,hunter.angle,false,false);
+ groundWeapons.push_back({hunter.p,boss?SMG:Snub});
  hunters.erase(hunters.begin()+(&hunter-hunters.data()));
  if(boss)endFeud("THE BOSS IS DEAD / THE CREW SCATTERS");
  else if(++crewDown>=6&&!hunters.size())endFeud("NOBODY IS LEFT TO COME AFTER YOU");
  else note("ONE LESS / THEY WILL SEND MORE",3);
 }
 void killPerson(Person &person){
+ if(person.hp<=0)return;
  person.hp=0;
+ addCasualty(person.p,person.angle,false,false,person.id);
+ if(person.weapon!=Fists){groundWeapons.push_back({person.p,person.weapon});person.weapon=Fists;}
  int id=person.id;
  // A dead witness cannot pass anything on.
  reports.erase(remove_if(reports.begin(),reports.end(),[&](const Report &r){return r.witness==id;}),reports.end());
- if(person.kind==CallGirl){feudOver=false;workerKilled(person);}
+ if(person.kind==CallGirl)feudOver=false;
+ workerKilled(person);
  note("THEY ARE DEAD",2);
 }
 void hurtCop(Cop &c){
  if(c.hp<=0)return;
- if(--c.hp==0)note(c.foot?"COP DOWN":"CRUISER WRECKED",2);
+ streetStars=max(streetStars,4);
+ if(--c.hp==0){
+  V body=c.foot?c.p:c.p+dir(c.angle).left()*40;
+  groundWeapons.push_back({body,Pistol});addCasualty(body,c.angle,false,true);
+  note(c.foot?"COP DOWN":"CRUISER WRECKED",2);
+ }
 }
 // A bullet flies toward the chosen spot and stops at the first thing in its way.
 void shoot(V aim){
- if(!cityLive||!simulationSpeed||s.time<shotReady)return;
+ if(!cityLive||!simulationSpeed||s.time<shotReady||s.time<arrestedUntil||file().yielded)return;
+ if(belt().weapon==Fists||!(bag().carried&bit(belt().weapon))){note("NO WEAPON / F TO PICK ONE UP");return;}
+ if(belt().weapon==Grenade){throwGrenade(aim);return;}
+ if(copsSee())streetStars=max(streetStars,2);
+ if(gear[belt().weapon].group==Blades){if((aim-me().p).len()<70)attack();else note("OUT OF MELEE REACH");return;}
+ if(!gear[belt().weapon].mag){note("THIS IS NOT A FIREARM");return;}
  V p=me().p,d=aim-p;
  if(d.len()<20)return;
- shotReady=s.time+.25;tone=5;
- double reach=min(d.len()+24,600.);d=d.unit();
+ if(gear[belt().weapon].mag&&belt().rounds[belt().weapon]<=0){
+  int &reserve=belt().reserve[belt().weapon];
+  int load=min(reserve,gear[belt().weapon].mag);
+  if(!load){note("OUT OF AMMO");return;}reserve-=load;belt().rounds[belt().weapon]=load;
+ }
+ if(gear[belt().weapon].mag)belt().rounds[belt().weapon]--;
+ double tuning=gunPart[belt().weapon]==2?.85:gunPart[belt().weapon]==1?1.1:1.;
+ shotReady=s.time+gear[belt().weapon].delay*tuning;tone=5;
+ if(s.time-sceneTime>1){scene=p;sceneTime=s.time;sceneCrew=false;caseId++;}
+ double reach=min(d.len()+24,gear[belt().weapon].range*(gunPart[belt().weapon]==1?1.2:1.));d=d.unit();
  for(double t=16;;t+=6){
   V q=p+d*min(t,reach);
   if(t>=reach||editedBuilding(q)){shots.push_back({p,q,s.time+.08});return;}
@@ -550,7 +618,7 @@ void shoot(V aim){
 }
 // Kit fires back at whichever cop is closest while they are on your tail.
 void kitShoot(){
- if(!kitWith||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady)return;
+ if(!kitWith||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady||s.time<arrestedUntil||file().yielded)return;
  V from=mounted>=0?me().p:kitAt;
  Cop *target=nullptr;double best=480;
  for(auto &c:cops)if(c.hp>0&&(c.p-from).len()<best){best=(c.p-from).len();target=&c;}

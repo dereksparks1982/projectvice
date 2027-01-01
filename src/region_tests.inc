@@ -22,7 +22,7 @@
  check(g.s.coast.fuel[0]==used,"same tank across protagonists");
  g.s.coast.fuel[0]=0;g.car().v=0;V stalled=g.me().p;run(1,{0,-1});
  check(samePlace(stalled,g.me().p,.01),"no throttle on empty");
- g.me().money=0;action(g,'h');check(g.s.coast.fuel[0]>0&&g.me().money==0&&g.trip().pin.x,"stranded bailout");
+ g.me().money=0;action(g,'p');action(g,'0');check(g.s.coast.fuel[0]>0&&g.me().money==0&&g.trip().pin.x,"stranded bailout");
  g.init();auto &ped=g.s.fight.people[3];auto &local=g.s.coast.local[3];
  ped.p={1172,1056};local.gun=Pistol;g.witness(3,10,0);g.closed(0);
  run(1.35);check(g.belt().armour<50&&ped.mode==3,"armed pedestrian fires back");

@@ -70,13 +70,14 @@ void investigateCase(int id,double dt){
    if(samePlace(u.feet,u.car,36)){u.walking=false;u.route=0;}
    continue;
   }
-  double halt=!sees?12:!u.walking?85:d.stars>=3?115:h.car>=0?42:23;
+  bool lethal=lethalResponse(d.stars,s.fight.heroes[id].weapon,d.yielded);
+  double halt=!sees?12:!u.walking?85:lethal?115:h.car>=0?42:23;
   if((aim-u.pos()).len()>halt)towards(u,aim,u.walking?(d.stars==1?92:129):210+d.stars*20,dt);
   if(!sees||!u.walking)continue;
   double distance=(u.feet-h.p).len();
-  if(d.stars<3){
+  if(!lethal){
    if(!rolling&&s.coast.trip[id].boat<0&&distance<88){
-    if(d.stars==1)contact=i;
+    if(d.stars<=3)contact=i;
     if(distance<(h.car>=0?53:33)&&!rolling)restrain=true;
    }
   }else{

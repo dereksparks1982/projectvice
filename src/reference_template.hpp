@@ -245,6 +245,12 @@ bool prepareReferenceTemplate(){
 
  // Buildings sit in tidy rows along both sides of every town street and back road.
  unordered_set<int> pavement,built;
+ int deliveryVehicles[3]{};
+ V safe=point(215,232);safe={floor(safe.x/32)*32+16,floor(safe.y/32)*32+16};
+ for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+  V p=safe+V{x*32.,y*32.};
+  referenceTemplate.objects.push_back({SafeHouse,p,0,1});built.insert(terrainKey(p));
+ }
  for(const auto &road:referenceTemplate.roads){
   auto curve=roadCurve(road);
   double reach=roadWidth(road.kind)*.5+16;
@@ -258,24 +264,60 @@ bool prepareReferenceTemplate(){
    }
   }
  }
- auto lot=[&](V p){
+ auto lot=[&](V p,V inward){
   V q=(p-imageMapOrigin())*(1./imageScale);
   int x=int(q.x),y=int(q.y);
   if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||distance[y*w+x]<2||referenceLabel(x,y)||
       swampPocket(x,y)||(urbanDensity(x,y)<=30&&!village(q))||pier[y*w+x]||pavement.count(terrainKey(p)))return;
   // Leave the Mangrove Cove and Cayo Vista tow yards open.
   if((q-V{232,250}).len()<1.5||(q-V{481,711}).len()<1.5)return;
+  if((p-safe).len()<180)return;
   for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32)
    if(built.count(terrainKey(p+V{double(dx),double(dy)})))return;
   built.insert(terrainKey(p));
   int finish=1+terrainNoise(int(p.x)/32,int(p.y)/32)%9;
-  referenceTemplate.objects.push_back({TownBuilding,p,0,finish});
+  unsigned roll=terrainNoise(int(p.x)/64,int(p.y)/64);
+  int type=TownBuilding;
+  if(roll%12==0){
+   if(q.x<300)type=q.x<170?array<int,3>{FishHouse,BaitShop,BoatWorks}[(roll/12)%3]:array<int,4>{GeneralStore,Diner,BaitShop,Gunsmith}[(roll/12)%4];
+   else if(q.y>635)type=array<int,5>{Motel,Diner,BaitShop,BoatWorks,GunStore}[(roll/12)%5];
+   else type=q.x>730?WarehouseLot:array<int,5>{Bank,GeneralStore,Diner,Motel,GunStore}[(roll/12)%5];
+  }
+  referenceTemplate.objects.push_back({type,p,0,finish});
+  if(businessTool(type)){
+   V across={-inward.y,inward.x};
+   vector<V> footprint;
+   int width=type==WarehouseLot||type==Motel?4:2;
+   for(int row=0;row<2;row++)for(int col=0;col<width;col++){
+    V cell=p+inward*(row*32.)+across*(col*32.);
+    if((cell-p).len()<1)continue;
+    V map=(cell-imageMapOrigin())*(1./imageScale);
+    int cx=int(map.x),cy=int(map.y);
+    if(cx<0||cy<0||cx>=w||cy>=h||referenceWater[cy*w+cx]||pavement.count(terrainKey(cell))||built.count(terrainKey(cell))){
+     footprint.clear();row=2;break;
+    }
+    footprint.push_back(cell);
+   }
+   for(V cell:footprint){built.insert(terrainKey(cell));referenceTemplate.objects.push_back({type,cell,0,finish});}
+   int region=q.x<300?0:q.y>635?2:1;V vehicle=p-inward*32.;
+   if(deliveryVehicles[region]<2&&!built.count(terrainKey(vehicle))){
+    referenceTemplate.objects.push_back({region==0?ParkedPickup:ParkedVan,vehicle,abs(inward.x)>.5?1:0,5});
+    built.insert(terrainKey(vehicle));deliveryVehicles[region]++;
+   }
+  }
+  // Plenty of blue public telephones, but never in the carriageway.
+  if(roll%8==0){
+   V phone=p-inward*32.;
+   if(!built.count(terrainKey(phone))&&!pavement.count(terrainKey(phone))){
+    referenceTemplate.objects.push_back({PhoneBooth,phone,0,6});built.insert(terrainKey(phone));
+   }
+  }
  };
  for(size_t r=firstStreet;r<referenceTemplate.roads.size();r++){
   V a=referenceTemplate.roads[r].nodes.front(),b=referenceTemplate.roads[r].nodes.back();
   V along=(b-a)*(1./(b-a).len()),side={-along.y,along.x};
   for(double t=80;t<=(b-a).len()-80;t+=64){
-   lot(a+along*t+side*80);lot(a+along*t-side*80);
+   lot(a+along*t+side*80,side);lot(a+along*t-side*80,side*-1);
   }
  }
  for(int y=2;y<h-2;y+=2)for(int x=12;x<w-10;x+=2){

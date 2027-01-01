@@ -7,7 +7,7 @@ static constexpr double crushAfter=24*gameHourSeconds,wreckWait=20,abandonWait=1
 static constexpr int impoundFee=150,saveSlots=3;
 static constexpr const char *yardNames[3]={"COVE TOWING","PEN CITY TOWING","CAYO TOWING"};
 
-struct Towed{int yard,type;U color;bool mine;double due;};
+struct Towed{int yard,type;U color;bool mine;double due;vector<StoredWeapon> cargo{};};
 struct TowJob{bool active=false,hooked=false;V p,from;double angle=0;vector<V> path;size_t step=0;
  StreetVehicle car{ParkedCar,{},0};};
 
@@ -48,7 +48,7 @@ void removeVehicle(size_t i){
 }
 void impound(const StreetVehicle &v,int yard){
  // The police collect their own cruisers.
- if(!v.police)towed.push_back({yard,v.type,v.color,v.mine,worldClock+crushAfter});
+ if(!v.police)towed.push_back({yard,v.type,v.color,v.mine,worldClock+crushAfter,v.cargo});
  if(v.mine)note(string("YOUR CAR WAS TOWED TO ")+yardNames[yard],6);
 }
 void damageVehicle(StreetVehicle &v,int amount=1){
@@ -69,6 +69,7 @@ bool claimTowed(){
  me().money-=impoundFee;
  Towed record=towed[i];towed.erase(towed.begin()+i);
  StreetVehicle car{record.type,yards[record.yard]+V{0,48},PI};car.color=record.color;car.mine=true;
+ car.cargo=move(record.cargo);
  parking.push_back(car);
  if(chapter==Impound&&car.color==camaroBlue)chapter=StoryDone;
  note("YOUR CAR IS READY / F TO DRIVE",6);autosave();return true;
@@ -102,7 +103,7 @@ void towTick(double dt){
   auto &v=parking[i];
   // Only wrecks and cars left sitting in the road are collected, never the
   // Camaro while the chase is still on.
-  bool chased=v.color==camaroBlue&&chapter>=Chase&&chapter<HeadHome;
+  bool chased=(v.color==camaroBlue||(v.barricade&&v.hp>0))&&chapter>=Chase&&chapter<HeadHome;
   if(int(i)==mounted||v.cab||v.type==ParkedCycle||chased||(v.hp>0&&!editedRoad(v.p))){v.idle=0;continue;}
   v.idle+=dt;
   if(!tow.active&&(v.hp<=0?v.idle>wreckWait:v.idle>abandonWait&&(v.p-player).len()>500)){startTow(i);break;}
@@ -137,35 +138,60 @@ bool writeSave(int slot){
  {
   std::ofstream out(temporary);out.precision(17);
   const Hero &hero=me();
-  out<<"RC9SAVE 1 "<<int(countyBase)<<'\n'
+  out<<"RC9SAVE 6 "<<int(countyBase)<<'\n'
    <<worldClock<<' '<<hero.money<<' '<<bag().coat<<' '<<health<<' '<<chapter<<'\n'
    <<hero.p.x<<' '<<hero.p.y<<' '<<hero.a<<' '<<mounted<<' '<<kitWith<<'\n';
   out<<parking.size()<<'\n';
-  for(auto &v:parking)out<<v.type<<' '<<v.p.x<<' '<<v.p.y<<' '<<v.angle<<' '<<v.color<<' '
-    <<v.cab<<' '<<v.hp<<' '<<v.mine<<' '<<v.police<<'\n';
+  for(auto &v:parking){
+   out<<v.type<<' '<<v.p.x<<' '<<v.p.y<<' '<<v.angle<<' '<<v.color<<' '
+    <<v.cab<<' '<<v.hp<<' '<<v.mine<<' '<<v.police<<' '<<v.barricade<<'\n';writeStored(out,v.cargo);
+  }
   auto records=towed;
   if(tow.active&&tow.hooked&&!tow.car.police)
-   records.push_back({nearestYard(tow.p),tow.car.type,tow.car.color,tow.car.mine,worldClock+crushAfter});
+   records.push_back({nearestYard(tow.p),tow.car.type,tow.car.color,tow.car.mine,worldClock+crushAfter,tow.car.cargo});
   out<<records.size()<<'\n';
-  for(auto &t:records)out<<t.yard<<' '<<t.type<<' '<<t.color<<' '<<t.mine<<' '<<t.due<<'\n';
+  for(auto &t:records){out<<t.yard<<' '<<t.type<<' '<<t.color<<' '<<t.mine<<' '<<t.due<<'\n';writeStored(out,t.cargo);}
   out<<feud<<' '<<feudOver<<' '<<bossOut<<' '<<crewDown<<' '<<(huntAt-s.time)<<' '
    <<lastKnown.x<<' '<<lastKnown.y<<'\n';
   out<<knownCoats.size();for(int coat:knownCoats)out<<' '<<coat;
   out<<'\n'<<knownCars.size();for(auto &car:knownCars)out<<' '<<car.first<<' '<<car.second;
   out<<'\n'<<reports.size()<<'\n';
-  for(auto &r:reports)out<<(r.due-s.time)<<' '<<r.look.coat<<' '<<r.look.vehicle<<' '<<r.look.paint<<' '
-    <<r.scene.x<<' '<<r.scene.y<<'\n';
+  for(auto &r:reports){
+   out<<(r.due<0?-1:r.due-s.time)<<' '<<r.look.coat<<' '<<r.look.vehicle<<' '<<r.look.paint<<' '
+    <<r.scene.x<<' '<<r.scene.y<<' '<<r.mobile<<' '<<r.crew<<' '<<r.caller.x<<' '<<r.caller.y<<' '
+    <<r.phone.x<<' '<<r.phone.y<<' '<<r.step<<' '<<r.path.size();
+   for(V p:r.path)out<<' '<<p.x<<' '<<p.y;
+   out<<'\n';
+  }
+  out<<bag().owned<<' '<<bag().carried<<' '<<belt().weapon<<'\n';
+  for(int i=0;i<Arms;i++)out<<belt().rounds[i]<<' '<<belt().reserve[i]<<' '<<gunFinish[i]<<' '<<gunPart[i]<<'\n';
+  out<<groundWeapons.size()<<'\n';
+  for(auto &drop:groundWeapons)out<<drop.p.x<<' '<<drop.p.y<<' '<<drop.weapon<<' '<<drop.rounds<<' '<<drop.reserve<<' '<<drop.finish<<' '<<drop.part<<'\n';
+  out<<weaponLockers.size()<<'\n';
+  for(auto &[key,items]:weaponLockers){out<<key<<'\n';writeStored(out,items);}
+  out<<nextCasualty<<' '<<casualties.size()<<'\n';
+  for(auto &body:casualties)writeCasualty(out,body);
+  out<<medical.active<<'\n';
+  if(medical.active){
+   writeCasualty(out,medical.subject);
+   out<<medical.phase<<' '<<medical.p.x<<' '<<medical.p.y<<' '<<medical.medic.x<<' '<<medical.medic.y<<' '
+    <<medical.destination.x<<' '<<medical.destination.y<<' '
+    <<medical.angle<<' '<<medical.step<<' '<<medical.path.size()<<'\n';
+   for(V p:medical.path)out<<p.x<<' '<<p.y<<'\n';
+  }
+  out<<radioOn<<' '<<radioVolume<<' '<<quoted(radioStation)<<'\n';
+  out<<streetStars<<' '<<headlightsOn<<' '<<flashlightOn<<'\n';
   if(!out.flush())return false;
  }
  std::filesystem::rename(temporary,path,ec);return !ec;
 }
-void autosave(){if(autosaveOn)writeSave(0);}
+void autosave(){if(autosaveOn&&canSave()&&!writeSave(0))note("AUTOSAVE FAILED / CHECK THE SAVE FOLDER",5);}
 bool readSave(int slot){
  if(saveDir.empty())return false;
  std::ifstream in(savePath(slot));
  string tag;int version=0,base=0,money=0,coat=0,part=0,ride=-1,kit=0;
  double clock=0,life=0,angle=0;V at;
- if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||version!=1||base!=int(countyBase))return false;
+ if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>6)||base!=int(countyBase))return false;
  in>>clock>>money>>coat>>life>>part>>at.x>>at.y>>angle>>ride>>kit;
  size_t n=0;
  vector<StreetVehicle> cars;vector<Towed> records;vector<int> coats;
@@ -174,12 +200,15 @@ bool readSave(int slot){
  for(size_t i=0;i<n&&in;i++){
   StreetVehicle v{ParkedCar,{},0};
   in>>v.type>>v.p.x>>v.p.y>>v.angle>>v.color>>v.cab>>v.hp>>v.mine>>v.police;
+  if(version>=4)in>>v.barricade;
+  if(version>=3&&!readStored(in,v.cargo))return false;
   cars.push_back(v);
  }
  if(!(in>>n)||n>4096)return false;
  for(size_t i=0;i<n&&in;i++){
   Towed t{};in>>t.yard>>t.type>>t.color>>t.mine>>t.due;
   if(t.yard<0||t.yard>2)return false;
+  if(version>=3&&!readStored(in,t.cargo))return false;
   records.push_back(t);
  }
  bool hunted=false,over=false,boss=false;int down=0;double hunt=0;V known;
@@ -192,8 +221,71 @@ bool readSave(int slot){
  for(size_t i=0;i<n&&in;i++){
   Report r{-1,0,{},{}};
   in>>r.due>>r.look.coat>>r.look.vehicle>>r.look.paint>>r.scene.x>>r.scene.y;
+  if(version>=2){
+   size_t points=0;
+   if(!(in>>r.mobile>>r.crew>>r.caller.x>>r.caller.y>>r.phone.x>>r.phone.y>>r.step>>points)||points>200000||r.step>points)return false;
+   if(!isfinite(r.caller.x)||!isfinite(r.caller.y)||!isfinite(r.phone.x)||!isfinite(r.phone.y)||
+     (!r.mobile&&(!inMap(r.caller)||!inMap(r.phone))))return false;
+   for(size_t j=0;j<points;j++){
+    V p;if(!(in>>p.x>>p.y)||!isfinite(p.x)||!isfinite(p.y)||!inMap(p))return false;
+    r.path.push_back(p);
+   }
+  }
   pending.push_back(r);
  }
+ uint64_t owned=bit(Fists)|bit(Pistol),carried=owned;int weapon=Pistol;
+ Belt equipment;vector<GroundWeapon> drops;
+ int finishes[Arms]{},parts[Arms]{};unordered_map<int,vector<StoredWeapon>> lockers;
+ if(version>=2){
+  if(!(in>>owned>>carried>>weapon)||weapon<0||weapon>=Arms||!(carried&bit(Fists))||
+     (owned&~allArms)||(carried&~owned)||!(carried&bit(weapon)))return false;
+  for(int i=0;i<Arms;i++){
+   if(!(in>>equipment.rounds[i]>>equipment.reserve[i])||
+     equipment.rounds[i]<0||equipment.rounds[i]>gear[i].mag||equipment.reserve[i]<0)return false;
+   if(version>=3&&(!(in>>finishes[i]>>parts[i])||finishes[i]<0||finishes[i]>3||parts[i]<0||parts[i]>2))return false;
+  }
+  if(!(in>>n)||n>4096)return false;
+  for(size_t i=0;i<n;i++){
+   GroundWeapon drop{};
+   if(!(in>>drop.p.x>>drop.p.y>>drop.weapon>>drop.rounds>>drop.reserve)||!isfinite(drop.p.x)||!isfinite(drop.p.y)||!inMap(drop.p)||
+     drop.weapon<=Fists||drop.weapon>=Arms)return false;
+   if(drop.rounds<-1||drop.rounds>gear[drop.weapon].mag||drop.reserve<0)return false;
+   if(version>=3&&(!(in>>drop.finish>>drop.part)||drop.finish<0||drop.finish>3||drop.part<0||drop.part>2))return false;
+   drops.push_back(drop);
+  }
+  if(version>=3){
+   if(!(in>>n)||n>4096)return false;
+   for(size_t i=0;i<n;i++){
+    int key=0;vector<StoredWeapon> items;
+    if(!(in>>key)||key<0||!readStored(in,items)||!lockers.emplace(key,move(items)).second)return false;
+   }
+  }
+ }
+ vector<Casualty> bodies;MedicalJob unit;int nextBody=1;
+ if(version>=4){
+  if(!(in>>nextBody>>n)||nextBody<1||n>4096)return false;
+  unordered_set<int> ids;
+  for(size_t i=0;i<n;i++){
+   Casualty body{};
+   if(!readCasualty(in,body)||body.id>=nextBody||!ids.insert(body.id).second)return false;
+   bodies.push_back(body);
+  }
+  if(!(in>>unit.active))return false;
+  if(unit.active){
+   size_t points=0;
+   if(!readCasualty(in,unit.subject)||!(in>>unit.phase>>unit.p.x>>unit.p.y>>unit.medic.x>>unit.medic.y>>
+     unit.destination.x>>unit.destination.y>>
+     unit.angle>>unit.step>>points)||unit.phase<0||unit.phase>3||points>200000||unit.step>points||
+     !inMap(unit.p)||!inMap(unit.medic)||!isfinite(unit.angle)||(unit.phase==3&&!inMap(unit.destination)))return false;
+   for(size_t i=0;i<points;i++){
+    V p;if(!(in>>p.x>>p.y)||!isfinite(p.x)||!isfinite(p.y)||!inMap(p))return false;unit.path.push_back(p);
+   }
+  }
+ }
+ bool radioPlaying=false;int volume=70;string station;
+ if(version>=5&&(!(in>>radioPlaying>>volume>>quoted(station))||volume<0||volume>100||station.size()>512))return false;
+ int stars=0;bool headlights=true,flashlight=false;
+ if(version>=6&&(!(in>>stars>>headlights>>flashlight)||stars<0||stars>6))return false;
  if(!in||ride>=int(cars.size()))return false;
  beginRidePreview();
  if(!yards.size()&&!records.empty())return false;
@@ -202,21 +294,38 @@ bool readSave(int slot){
  me().p=camera=kitAt=at;me().a=angle;me().car=-1;
  feud=hunted;feudOver=over;bossOut=boss;crewDown=down;huntAt=s.time+hunt;lastKnown=known;
  knownCoats=move(coats);knownCars=move(rides);
- for(auto &r:pending)r.due+=s.time;
+ for(auto &r:pending)if(r.due>=0||version==1)r.due+=s.time;
  reports=move(pending);
+ bag().owned=owned;bag().carried=carried;belt()=equipment;belt().weapon=weapon;groundWeapons=move(drops);
+ copy(begin(finishes),end(finishes),gunFinish);copy(begin(parts),end(parts),gunPart);weaponLockers=move(lockers);
+ casualties=move(bodies);medical=move(unit);nextCasualty=nextBody;
+ radioOn=radioPlaying;radioVolume=volume;radioStation=move(station);
+ streetStars=stars;headlightsOn=headlights;flashlightOn=flashlight;streetSurrenderAsked=false;file().yielded=false;
  arrowFrom=-1e9;streetCameraTarget=streetCameraAngle=0;streetCameraPending=mounted>=0;
  autosaveAt=s.time+autosaveEvery;view=0;
  return true;
 }
 void readSettings(){
  std::ifstream in(saveDir+"/settings.rc9");bool on=true;
- if(in>>on)autosaveOn=on;
+ if(!(in>>on))return;
+ autosaveOn=on;in>>ws;if(in.eof())return;
+ int volume=70;string station;bool playing=false;
+ if(!(in>>volume>>quoted(station)>>playing)||volume<0||volume>100||station.size()>512){
+  cerr<<"INVALID RADIO SETTINGS / "<<saveDir<<"/settings.rc9\n";return;
+ }
+ radioVolume=volume;radioStation=move(station);radioOn=playing;
+}
+bool writeSettings(){
+ if(saveDir.empty())return true;
+ error_code ec;std::filesystem::create_directories(saveDir,ec);
+ std::ofstream out(saveDir+"/settings.rc9");
+ out<<autosaveOn<<' '<<radioVolume<<' '<<quoted(radioStation)<<' '<<radioOn<<'\n';
+ if(ec||!out.flush()){cerr<<"COULD NOT SAVE SETTINGS / "<<saveDir<<'\n';note("COULD NOT SAVE RADIO SETTINGS",5);return false;}
+ return true;
 }
 void toggleAutosave(){
  autosaveOn=!autosaveOn;
- if(saveDir.empty())return;
- error_code ec;std::filesystem::create_directories(saveDir,ec);
- std::ofstream(saveDir+"/settings.rc9")<<autosaveOn<<'\n';
+ writeSettings();
 }
 void continueGame(){
  if(!startSet&&autosaveOn&&readSave(0))note("WELCOME BACK / ESC FOR SAVE AND LOAD",5);
@@ -237,8 +346,11 @@ string slotName(int slot)const{
 }
 vector<string> menuRows()const{
  vector<string> rows;
- if(menuPage==0)return {"RESUME","SAVE GAME","LOAD GAME",string("AUTOSAVE / ")+(autosaveOn?"ON":"OFF"),
-  confirmNew?"PRESS AGAIN TO START OVER":"NEW GAME"};
+ if(menuPage==0){
+  rows={"RESUME","SAVE GAME","LOAD GAME",string("AUTOSAVE / ")+(autosaveOn?"ON":"OFF"),confirmNew?"PRESS AGAIN TO START OVER":"NEW GAME"};
+  if(referenceCanvas()&&(s.h[s.active].p-coveAt).len()<120)rows.push_back("SAFE HOUSE WEAPON LOCKER");
+  return rows;
+ }
  for(int slot=menuPage==1?1:0;slot<=saveSlots;slot++)rows.push_back(slotName(slot));
  rows.push_back("BACK");return rows;
 }
@@ -263,6 +375,7 @@ void chooseMenu(){
   else{closeMenu();note("YOU CANNOT SAVE IN THE MIDDLE OF A CHASE",4);}
  }else if(menuRow==2){menuPage=2;menuRow=0;}
  else if(menuRow==3)toggleAutosave();
+ else if(menuRow==5){openStorage(2);return;}
  else if(confirmNew){closeMenu();newGame();}
  else confirmNew=true;
 }

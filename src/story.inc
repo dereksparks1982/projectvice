@@ -1,12 +1,14 @@
 // Included inside Game. The opening: run for Mangrove Cove, ditch the Camaro at
 // the roadblock, lose the cops in the swamp, then get the car out of impound.
 enum Chapter{NoStory,Chase,Roadblock,Swamp,HeadHome,Impound,StoryDone};
-struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;};
+struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;bool swat=false;double fireAt=0;};
 
 int chapter=NoStory;
 vector<Cop> cops;
 V roadblockAt,swampAt,coveAt,impoundAt,copsLook;
 double pinned=0,hidden=0,closest=0,backupAt=0;
+double arrestedUntil=0;
+bool queuedTraffic=false;
 
 V imageSpot(double x,double y)const{return imageMapOrigin()+V{x*imageScale,y*imageScale};}
 V dryGround(V around,double offRoad=0){
@@ -19,6 +21,7 @@ V dryGround(V around,double offRoad=0){
 }
 void beginStory(){
  chapter=Chase;pinned=hidden=0;
+ streetStars=3;
  int best=-1;V middle=imageSpot(470,198);
  for(int i=0;i<int(nodes.size());i++)
   if(lines[nodes[i].road].kind==2&&(best<0||(nodes[i].p-middle).len()<(nodes[best].p-middle).len()))best=i;
@@ -28,20 +31,38 @@ void beginStory(){
  impoundAt=dryGround(imageSpot(690,290));
  cops.clear();
  for(int lane:{-1,1})cops.push_back({me().p+V{640,lane*24.},PI});
+ for(int side:{-64,0,64}){
+  StreetVehicle car{ParkedCar,roadblockAt+V{0,double(side)},PI/2};
+  car.police=car.barricade=true;car.color=0x24293d;parking.push_back(car);
+ }
  closest=(me().p-roadblockAt).len();backupAt=0;
  arrowFrom=s.time;arrowDown=false;
  streetCameraTarget=0;alignStreetCamera();streetCameraAngle=streetCameraTarget;
  note("KIT: COPS BEHIND US. GET TO MANGROVE COVE!",6);
 }
+void queueRoadblockTraffic(){
+ int n=nearestNode(roadblockAt,120);
+ if(n<0)return;
+ int road=nodes[n].road;
+ for(int side:{-1,1})for(int i=0;i<6;i++){
+  TrafficAuto car{};car.road=road;car.way=-side;car.s=clamp(nodes[n].s+side*(160+i*110.),0.,lines[road].length());
+  V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);
+  car.color=array<U,4>{0x718b55,0xdb9a3c,0x748f9c,0xc5ba8a}[i%4];car.roadblockQueue=true;
+  if(none_of(traffic.begin(),traffic.end(),[&](const TrafficAuto &other){return carsTouch(car.p,car.angle,other.p,other.angle);})&&
+    none_of(parking.begin(),parking.end(),[&](const StreetVehicle &other){return carsTouch(car.p,car.angle,other.p,other.angle);}))
+   traffic.push_back(car);
+ }
+ queuedTraffic=true;
+}
 V storyGoal(){
- return chapter==Swamp?swampAt:chapter==Impound?impoundAt:coveAt;
+ return chapter==Chase||chapter==Roadblock?roadblockAt:chapter==Swamp?swampAt:chapter==Impound?impoundAt:coveAt;
 }
 string storyObjective(){
  string task;
  if(chapter==Chase)task="OUTRUN THE COPS TO MANGROVE COVE";
  else if(chapter==Roadblock)task="ROADBLOCK / F TO DITCH THE CAMARO";
  else if(chapter==Swamp)task="HIDE IN THE SWAMP";
- else if(chapter==HeadHome)task="LIE LOW IN MANGROVE COVE";
+ else if(chapter==HeadHome)task="F / TAKE THE SWAMP BUGGY TO RAY'S SAFE HOUSE";
  else if(chapter==Impound){
   if((me().p-impoundAt).len()<80)return "E  BUY BACK THE CAMARO / $"+to_string(impoundFee);
   task="CAMARO IS IN PEN CITY IMPOUND";
@@ -58,8 +79,34 @@ bool copsSee(){
 void rewind(const char *why){
  beginRidePreview();camera=focus();rewindUntil=s.time+2.5;note(why,5);
 }
-void busted(){rewind("BUSTED / KIT: LET'S RUN THAT BACK");}
+void leaveCruisers(){
+ for(auto &c:cops)if(!c.foot&&c.hp>0){
+  StreetVehicle car{ParkedCar,c.p,c.angle};car.police=true;car.color=0x24293d;parking.push_back(car);
+  c.foot=true;c.hp=3;
+  V exit=c.p+dir(c.angle).left()*40;if(walk(exit))c.p=exit;
+ }
+}
+void busted(){
+ if(s.time<arrestedUntil)return;
+ if(mounted>=0){
+  auto &car=parking[mounted];car.speed=0;
+  V exit=car.p+dir(car.angle).left()*40;
+  if(walk(exit))me().p=exit;
+  mounted=-1;
+ }
+ leaveCruisers();autopilot=false;arrestedUntil=s.time+2.5;note("BUSTED",3);
+ if(!cops.empty())cops.front().p=me().p+V{28,0};
+}
 void storyTick(double dt){
+ if(arrestedUntil){
+  if(s.time<arrestedUntil)return;
+  if(chapter==NoStory||chapter>=HeadHome){
+   arrestedUntil=0;streetStars=0;streetSurrenderAsked=false;file().yielded=false;cops.clear();pinned=0;
+   me().p=camera=referenceCanvas()?impoundAt:dryGround(yards.empty()?me().p:yards.front()+V{96,0});
+   note("RELEASED / PROPERTY RETURNED",5);return;
+  }
+  rewind("ESCAPE THE COPS / KIT: LET'S TRY THAT AGAIN");return;
+ }
  if(chapter==NoStory||chapter>=HeadHome){
   if(chapter==HeadHome&&(me().p-coveAt).len()<90){
    // Too late to claim it if the yard already crushed it.
@@ -70,6 +117,7 @@ void storyTick(double dt){
   return;
  }
  V p=me().p;
+ if(chapter<=Roadblock&&!queuedTraffic&&(p-roadblockAt).len()<1800)queueRoadblockTraffic();
  if(chapter<=Roadblock){
   double away=(p-roadblockAt).len();closest=min(closest,away);
   if(away>closest+900){rewind("WRONG WAY / DEJA VU... TRY AGAIN");return;}
@@ -78,8 +126,6 @@ void storyTick(double dt){
   chapter=Roadblock;arrowFrom=s.time;arrowDown=true;
   note("KIT: ROADBLOCK AHEAD! BAIL OUT!",5);
  }
- // Old wrecks are cleared once left far behind.
- cops.erase(remove_if(cops.begin(),cops.end(),[&](const Cop &c){return c.hp<=0&&(c.p-p).len()>2000;}),cops.end());
  // Wrecked cruisers are replaced for as long as the car chase lasts.
  if(chapter==Chase&&none_of(cops.begin(),cops.end(),[](const Cop &c){return c.hp>0;})){
   if(!backupAt)backupAt=s.time+5;
@@ -91,15 +137,9 @@ void storyTick(double dt){
  }
  if(chapter<Swamp&&mounted<0){
   chapter=Swamp;copsLook=p;
-  for(auto &c:cops)if(c.hp>0){c.foot=true;c.hp=3;}
+  leaveCruisers();
   for(int side:{-40,40})cops.push_back({roadblockAt+V{0,double(side)},0,0,true,3});
   note("KIT: LEAVE IT! INTO THE SWAMP!",5);
- }
- if(chapter==Roadblock&&mounted>=0){
-  auto &v=parking[mounted];
-  if(v.p.x<roadblockAt.x+70){
-   v.p.x=me().p.x=roadblockAt.x+70;v.speed=autoSpeed=0;autopilot=false;
-  }
  }
  bool seen=copsSee(),caught=false;
  if(seen)copsLook=p;
@@ -125,9 +165,11 @@ void storyTick(double dt){
  hidden=!seen&&mounted<0&&(p-swampAt).len()<110?hidden+dt:0;
  if(hidden>0&&hidden<=dt)note("KIT: STAY DOWN. DON'T MOVE.",5);
  if(hidden<6)return;
- chapter=HeadHome;cops.clear();
+ chapter=HeadHome;cops.clear();streetStars=0;streetSurrenderAsked=false;
+ vector<StoredWeapon> cargo;
+ for(auto &car:parking)if(car.color==camaroBlue)cargo=car.cargo;
  parking.erase(remove_if(parking.begin(),parking.end(),[](const StreetVehicle &v){
   return v.color==camaroBlue;}),parking.end());
- if(yards.size()>1)towed.push_back({1,ParkedCar,camaroBlue,true,worldClock+crushAfter});
- note("THE COPS GAVE UP / THE CAMARO GOT TOWED",7);autosave();
+ if(yards.size()>1)towed.push_back({1,ParkedCar,camaroBlue,true,worldClock+crushAfter,move(cargo)});
+ note("KIT: SWAMP BUGGY HERE! TAKE IT TO RAY'S SAFE HOUSE.",7);autosave();
 }

@@ -24,11 +24,26 @@ void drawRider(int type,V p,double angle,double travel,bool occupied=true){
  if(cop){t.r(-1,-5,3,10,blue);t.r(-8,-3,3,6,gold);}
 }
 void parkedArt(int type,V p,double angle,double travel,bool mounted,U color=0xe9864d){
+ if(type==ParkedPickup||type==ParkedVan){
+  Stamp k(p,angle);k.r(-33,-17,66,34,ink);k.r(-30,-14,60,28,color);
+  for(int x:{-24,16})for(int y:{-18,12})k.r(x,y,12,6,ink);
+  k.r(13,-12,7,24,ice);k.r(26,-12,4,24,cream);
+  if(type==ParkedPickup){k.r(-28,-12,30,24,deep);k.r(-25,-10,25,20,0x827465);}
+  else{k.r(-25,-11,35,22,dim(color,190));k.r(-28,-12,3,24,cream);}
+  return;
+ }
+ if(type==SwampBuggy||type==Airboat){
+  Stamp k(p,angle);k.r(-30,-18,60,36,ink);k.r(-26,-14,52,28,type==Airboat?cream:0x82934b);
+  if(type==SwampBuggy)for(int x:{-24,16})for(int y:{-23,13})k.r(x,y,12,10,ink);
+  else{k.r(-30,-15,15,30,0x6a7882);k.r(-29,-2,13,4,ink);}
+  k.r(3,-11,13,22,ice);k.r(-7,-8,9,16,gold);return;
+ }
  if(type==ParkedCar)vehicle({p,angle,0,color,0},false,false);
  else drawRider(type==ParkedMotor?MotorRider:Cyclist,p,angle,travel,mounted);
 }
 constexpr const char *facilityLabels[]={"PWR","H2O","FIRE","PD","MED"};
 U planColor(int t){
+ if(businessTool(t))return t==SafeHouse?0x63856b:t==WarehouseLot?0x778591:t==Bank?0xb8a58a:0xad8870;
  if(utilityTool(t))return utilityColors[t-PowerLine];
  if(zoneTool(t))return zoneColors[t-Residential];
  if(facilityTool(t))return t==FireStation?red:t==PoliceStation?blue:ice;
@@ -47,6 +62,17 @@ void planArt(const Prop &a,double time,bool editing){
   return;
  }
  if(parkedTool(t)){parkedArt(t,a.p,angle,0,false);return;}
+ if(businessTool(t)){
+  U roof=planColor(t);
+  b(x-16,y-16,32,32,roof);
+  auto same=[&](V d){auto i=buildingTypes.find(terrainKey(a.p+d));return i!=buildingTypes.end()&&i->second==t;};
+  if(!same({-32,0}))b(x-16,y-16,2,32,ink);
+  if(!same({32,0}))b(x+14,y-16,2,32,ink);
+  if(!same({0,-32}))b(x-16,y-16,32,2,ink);
+  if(!same({0,32}))b(x-16,y+14,32,2,ink);
+  if(!same({0,-32})&&!same({-32,0}))txt(brushes[t],x+14,y,1,cream);
+  return;
+ }
  if(actorTool(t)){drawRider(t,a.p,angle,0);return;}
  if(zoneTool(t)){
   if(editing)box(x-16,y-16,32,32,dim(planColor(t),180),planColor(t),1);

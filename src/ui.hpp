@@ -1,4 +1,15 @@
 #pragma once
+void playerLights(Game &g){
+ bool car=g.inVehicle();
+ if(car?!g.headlightsOn:!g.flashlightOn)return;
+ V p=g.me().p;double angle=g.mounted>=0?g.parking[g.mounted].angle:g.me().a;
+ double reach=car?240:160;
+ for(double distance=24;distance<reach;distance+=24){
+  V at=p+dir(angle)*distance;
+  if(!(terrainOnly?g.sightLine(p,at):g.clear(p,at)))break;
+  glow(at,int(10+distance*.18),cream,int(64*(1-distance/reach)));
+ }
+}
 void vehicle(const Car&a,bool flash,bool night){
  if(!visible(a.p))return;
  Stamp t(a.p,a.a);U f=a.color;auto r=[&](int x,int y,int w,int h,U c){t.r(x,y,w,h,c);};
@@ -184,6 +195,9 @@ void blankScene(Game &g){
    vehicle({at+V{-44.+44*slot++,-4},-PI/2,0,t.color,t.color==Game::camaroBlue?ClassicCamaro:0},false,false);
  }
  for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
+ for(V at:g.medicalCenters)if(visible(at,100)){
+  box(at.x-48,at.y-40,96,80,cream,ink,2);txt("HOSPITAL",at.x,at.y-12,1,blue);txt("MORGUE",at.x,at.y+12,1,0x59416d);
+ }
  // Fishing boats tied up beside the Mangrove Cove piers.
  if(referenceCanvas())for(size_t i=0;i<fishingPiers.size();i++)for(int side:{-1,1}){
   V at=fishingPiers[i]+V{side*150.,side<0?420.:690.};
@@ -197,8 +211,10 @@ void blankScene(Game &g){
   if(v.cab){
    vehicle({v.p,v.angle,0,gold,0},false,false);
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
-  }else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
+  }else if(v.police)vehicle({v.p,v.angle,0,v.color,2},false,false);
+  else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
   else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted,v.color);
+  if(v.police&&v.hp>0){Stamp lights(v.p,v.angle);lights.r(-3,-9,6,9,int(g.s.time*3)%2?red:blue);lights.r(-3,0,6,9,int(g.s.time*3)%2?blue:red);}
   if(v.hp<=2&&visible(v.p)){
    Stamp hood(v.p,v.angle);int puff=int(g.s.time*3)%3;
    hood.r(10+puff,-7,12,12,0x6d6a72);
@@ -226,8 +242,10 @@ void blankScene(Game &g){
   }
   for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,0},false,false);
   for(auto &w:g.people){
-   if(w.hp<=0){b(int(w.p.x)-9,int(w.p.y)-5,18,11,0x8c2f3a);continue;}
-   person(w.p,w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:cream,w.angle,w.steps,w.id);
+   if(w.hp<=0)continue;
+   person(w.p,w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:w.kind==Game::Wealthy?mint:cream,w.angle,w.steps,w.id);
+   if(any_of(g.reports.begin(),g.reports.end(),[&](const Game::Report &r){return r.witness==w.id;}))
+    txt(w.mobile?"CELL CALL":"PAYPHONE",w.p.x,w.p.y-28,1,ice);
   }
   for(auto &h:g.hunters){
    person(h.p,h.boss?gold:0x5b3f8c,h.angle,h.steps,h.boss?2:1,true);
@@ -236,7 +254,6 @@ void blankScene(Game &g){
   for(auto &c:g.cops){
    if(c.foot){
     if(c.hp>0)person(c.p,blue,c.angle,c.steps,1,true);
-    else b(int(c.p.x)-9,int(c.p.y)-5,18,11,0x8c2f3a);
     continue;
    }
    vehicle({c.p,c.angle,0,c.hp>0?0x24293du:0x161318u,0},false,false);
@@ -244,9 +261,20 @@ void blankScene(Game &g){
    else if(visible(c.p)){Stamp bar(c.p,c.angle);bool flash=int(g.s.time*6)%2;
     bar.r(-5,-11,8,11,flash?red:blue);bar.r(-5,0,8,11,flash?blue:red);}
   }
-  if(g.chapter==Game::Roadblock)for(int side:{-30,30}){
-   V p=g.roadblockAt+V{0,double(side)};vehicle({p,PI/2,0,0x24293d,0},false,false);
-   if(visible(p)){Stamp bar(p,PI/2);bar.r(-5,-9,8,9,red);bar.r(-5,0,8,9,blue);}
+  for(auto &body:g.casualties)if(visible(body.p)){
+   Stamp t(body.p,body.angle);
+   if(!body.alive)t.r(-7,-5,14,10,0x792f3a);
+   t.r(-20,-6,42,12,ink);t.r(-18,-4,15,8,0x343448);
+   t.r(-2,-5,17,10,body.police?blue:cream);t.r(15,-4,7,8,0xd69c78);
+   t.r(-4,-10,5,6,body.police?blue:cream);t.r(7,5,5,7,body.police?blue:cream);
+  }
+  if(g.medical.active){
+   auto &unit=g.medical;
+   parkedArt(ParkedVan,unit.p,unit.angle,0,true,unit.subject.alive?cream:0x433b58);
+   if(unit.subject.alive&&visible(unit.p)){
+    Stamp lights(unit.p,unit.angle);lights.r(0,-10,6,10,int(g.s.time*3)%2?red:blue);
+   }
+   if(unit.phase==1||unit.phase==2)person(unit.medic,ice,unit.angle,g.s.time,1);
   }
   if(g.chapter>=Game::Swamp&&g.chapter<=Game::Impound&&visible(g.storyGoal())){
    V q=g.storyGoal();box(int(q.x)-18,int(q.y)-18,36,36,mint,ink,3);
@@ -303,6 +331,7 @@ void routeMap(Game &g){
  auto at=[&](V p){return (p-corner)*scale;};
  auto dot=[&](V p,int r,U c){V q=at(p);b(int(q.x)-r,int(q.y)-r,r*2+1,r*2+1,c);};
  for(auto &node:g.nodes)dot(node.p,g.lines[node.road].kind>1?2:1,g.lines[node.road].kind?0xb7b2c1:0x8d7355);
+ if(referenceCanvas()){V q=at(g.coveAt);box(q.x-6,q.y-6,13,13,mint);txt("SAFE",q.x,q.y+13,1,mint);}
  for(size_t i=g.gpsStep;g.hasDestination&&i<g.gpsLine.size();i++)dot(g.gpsLine[i],1,gold);
  if(g.hasDestination)dot(g.gpsGoal,6,gold);
  dot(g.me().p,5,pink);
@@ -379,21 +408,83 @@ void pauseMenu(Game &g){
  }
  txt("W/S  ENTER  ESC BACK   Q QUIT   F12 BUILDER",480,448,2,0xffd23f);
 }
+Rect streetGpsBox(){return {12,320,200,192};}
+void streetGps(Game &g){
+ Rect outer=streetGpsBox(),map{20,344,184,128};double scale=128./2400;
+ V middle{map.x+map.w*.5,map.y+map.h*.5};
+ auto point=[&](V p){return middle+(p-g.me().p)*scale;};
+ auto dot=[&](V p,int radius,U color){
+  for(int y=max(map.y,int(p.y)-radius);y<min(map.y+map.h,int(p.y)+radius+1);y++)
+   for(int x=max(map.x,int(p.x)-radius);x<min(map.x+map.w,int(p.x)+radius+1);x++)b(x,y,1,1,color);
+ };
+ auto path=[&](V a,V z,int radius,U color){
+  if(max(a.x,z.x)<map.x||min(a.x,z.x)>=map.x+map.w||max(a.y,z.y)<map.y||min(a.y,z.y)>=map.y+map.h)return;
+  int steps=max(1,int(ceil(max(abs(z.x-a.x),abs(z.y-a.y)))));
+  for(int i=0;i<=steps;i++)dot(a+(z-a)*(i/double(steps)),radius,color);
+ };
+ box(outer.x,outer.y,outer.w,outer.h,ink,mint,2);txt("GPS / NORTH UP",112,332,1,mint);
+ for(int y=map.y;y<map.y+map.h;y+=3)for(int x=map.x;x<map.x+map.w;x+=3){
+  V p=g.me().p+(V{x+1.5,y+1.5}-middle)*(1./scale);U color=0x3d6147;
+  imageBackground(p,color);b(x,y,min(3,map.x+map.w-x),min(3,map.y+map.h-y),dim(color,180));
+ }
+ for(int n:g.nodesNear(g.me().p,2700))for(int m:g.nodes[n].links)if(m>n&&g.nodes[m].road==g.nodes[n].road){
+  int kind=g.lines[g.nodes[n].road].kind;
+  path(point(g.nodes[n].p),point(g.nodes[m].p),max(1,int(roadWidth(kind)*scale*.5)),kind?U(0xb4b6ab):U(0x977758));
+ }
+ if(g.hasDestination)for(size_t i=max<size_t>(1,g.gpsStep);i<g.gpsLine.size();i++)
+  path(point(g.gpsLine[i-1]),point(g.gpsLine[i]),1,gold);
+ if(g.gpsActive()){
+  V goal=point(g.gpsTarget());
+  goal={clamp(goal.x,double(map.x+6),double(map.x+map.w-7)),clamp(goal.y,double(map.y+6),double(map.y+map.h-7))};
+  if(!g.hasDestination)path(middle,goal,0,gold);
+  dot(goal,4,gold);
+ }
+ for(auto &cop:g.cops)if(cop.hp>0)dot(point(cop.p),2,int(g.s.time*3)%2?red:blue);
+ for(auto &car:g.parking)if(car.police)dot(point(car.p),2,blue);
+ dot(point(g.coveAt),3,mint);
+ V nose=middle+dir(g.me().a)*7,side=dir(g.me().a).left()*4;
+ path(nose,middle+side,1,white);path(nose,middle-side,1,white);path(middle+side,middle-side,1,white);
+ txt(g.gpsTask(),112,484,1,gold);txt(g.gpsBearing(),112,502,1,cream);
+}
 void blankDraw(Game &g){
  if(terrainOnly&&g.view==3){routeMap(g);crosshair(g.mouse.at);return;}
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
-  rotateStreetScene(g);
+  for(auto &drop:g.groundWeapons){
+   int x=int(drop.p.x+center.x-g.camera.x),y=int(drop.p.y+center.y-g.camera.y);
+   U finish=array<U,4>{gold,blue,cream,mint}[drop.finish];
+   b(x-10,y-3,20,5,finish);b(x-1,y+2,5,7,ink);
+   if((drop.p-g.me().p).len()<110)txt(gunName(drop.weapon,drop.finish,drop.part),x,y-15,1,gold);
+  }
+  origin(center-g.camera);
+  for(auto &grenade:g.grenades){
+   V at=grenade.from+(grenade.target-grenade.from)*clamp((g.s.time-grenade.born)/.7,0.,1.);
+   disk(at.x,at.y,4,mint);
+  }
+  for(auto &blast:g.grenadeBlasts){double age=.6-(blast.until-g.s.time);
+   disk(blast.a.x,blast.a.y,int(10+age*100),gold);glow(blast.a,70,gold,int(100*(1-age/.6)));}
+  playerLights(g);origin();rotateStreetScene(g);
   if(g.cityLive)eightiesSky(g);
-  string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  CLICK SHOOT  F EXIT";
-  meter(hint+"  C CAMERA  F12 EDIT  SIM "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  string hint=g.mounted<0?"E USE / F PICKUP-RIDE / J DROP / R RADIO":"WASD DRIVE / CLICK SHOOT / F EXIT / R RADIO";
+  meter(hint+" / F12 EDIT",220,488,728,cream);
   if(g.cityLive&&!g.view){
-   string task=g.claimable()>=0?"E  CLAIM YOUR CAR / $"+to_string(Game::impoundFee):g.storyObjective();
+   string task=g.claimable()>=0?"E  CLAIM YOUR CAR / $"+to_string(Game::impoundFee):"";
+   int weapon=g.nearestWeapon();
+   if(weapon>=0){auto &drop=g.groundWeapons[weapon];task="F PICK UP / "+gunName(drop.weapon,drop.finish,drop.part);}
+   else if(referenceCanvas()&&(g.me().p-g.coveAt).len()<120)task="E RAY'S SAFE HOUSE / SAVE AND REST";
    if(!task.empty())meter(task,110,84,740,mint);
-   meter("M MAP  Q ATTACK  O CHANGE CLOTHES",8,50,430,ice);
+   if(g.streetStars){
+    box(754,148,194,36,ink,pink,1);
+    for(int star=0;star<6;star++)badgeStar({776.+28*star,166},star<g.streetStars?pink:road);
+    if(g.streetSurrenderAsked)meter(g.file().yielded?"HANDS UP / MOVE TO RESIST":"POLICE / STOP / F SURRENDER",220,180,728,ice);
+    else if(g.streetStars>=4)meter(Game::lethalResponse(g.streetStars,g.belt().weapon,g.file().yielded)?
+      "SWAT / ARMED":"SWAT / ARREST",754,196,194,ice);
+   }
+   meter("TAB / MIDDLE WEAPONS   J DROP   M MAP",8,50,430,ice);
    meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
+   if(g.radioOn)meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){
    box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
@@ -402,12 +493,46 @@ void blankDraw(Game &g){
   }
   if(g.deliveryTo>=0)meter("MESSAGE / E AT PHONE "+g.streetBearing(g.deliveryTo),110,18,740,gold);
   else if(g.ringing>=0)meter("RING RING / E TO ANSWER / "+g.streetBearing(g.ringing),110,18,740,ice);
-  if(g.ttl>0)meter(g.info,110,444,740,gold);
+  if(g.ttl>0)meter(g.info,220,444,728,gold);
+  if(g.cityLive)streetGps(g);
   if(g.cityLive&&!g.view){
    storyArrow(g);
    if(g.s.time<g.rewindUntil)meter("<<  DEJA VU  /  TRY AGAIN  <<",270,140,420,pink);
   }
   if(g.view==1)pauseMenu(g);
+  if(g.view==6){
+   shade(170);g.selectWheel();
+   disk(center.x,center.y,180,0x241c3c);disk(center.x,center.y,75,ink);
+   auto weapons=g.carriedWeapons();
+   for(size_t slot=0;slot<weapons.size();slot++){
+    int weapon=weapons[slot];
+    double angle=slot*2*PI/int(weapons.size())-PI/2;
+    V at=center+dir(angle)*125.;
+    box(at.x-60,at.y-19,120,38,ink,g.hover==weapon?gold:0x6c548b,2);
+    txt(gunName(weapon,g.gunFinish[weapon],g.gunPart[weapon]),at.x,at.y,1,g.hover==weapon?gold:cream);
+   }
+   if(g.hover>=0)txt(gunName(g.hover,g.gunFinish[g.hover],g.gunPart[g.hover]),center.x,center.y,1,gold);
+   txt("2 FIREARMS / 1 MELEE / FISTS",center.x,430,1,mint);
+   txt(g.wheelToggle?"POINT / SCROLL / CLICK TO EQUIP / ESC CANCEL":"POINT / SCROLL / RELEASE TAB TO EQUIP",center.x,465,2,cream);
+  }
+  if(g.view==7){
+   shade(170);box(140,64,680,400,ink,ice,3);
+   const char *title=g.storageMode==1?"VEHICLE CARGO":g.storageMode==2?"SAFE HOUSE LOCKER":g.storageMode==3?"GUN STORE / LOCKER":"GUNSMITH / LOCKER";
+   txt(title,480,90,2,ice);txt(g.money(g.me().money),760,115,1,gold,1);
+   auto rows=g.storageRows();int offset=g.storageOffset(),count=min(9,int(rows.size())-offset);
+   for(int i=0;i<count;i++){
+    Rect r=Game::storageButton(i);bool selected=offset+i==g.storageRow;
+    box(r.x,r.y,r.w,r.h,selected?pink:0x2d1656,selected?gold:ice,1);
+    txt(rows[offset+i],r.x+r.w/2,r.y+r.h/2,1,selected?ink:cream);
+   }
+   txt("CLICK / W S / ENTER / ESC BACK",480,442,1,cream);
+   if(g.ttl>0)meter(g.info,110,18,740,gold);
+  }
+  if(g.s.time<g.arrestedUntil){
+   U police=int(g.s.time*3)%2?0xe63454:0x285ee8;
+   for(auto &pixel:buf)pixel=mix(pixel,police,96);
+   txt("BUSTED",center.x,center.y-24,6,white);txt("ESCAPE THE COPS",center.x,center.y+32,2,cream);
+  }
   if(g.cityLive)crosshair(g.mouse.at);
   return;
  }
@@ -429,7 +554,7 @@ void draw(Game &g){
  regionalArt(g,night);
  countyArt(g,night);cityLayer(g,t);
  streets(g);
- for(int n=0;n<s.count;n++){vehicle(s.cars[n],false,night>.5);trimArt(g,n);damageArt(g,n);}
+ for(int n=0;n<s.count;n++){vehicle(s.cars[n],false,n==p.car?g.headlightsOn:night>.5);trimArt(g,n);damageArt(g,n);}
  if(s.tow){
   V q=g.towPos();vehicle({q-V{86,0},0,0,red},false,night>.5);vehicle({q,0,0,gold,3},int(t*5)%2,night>.5);}
  if(s.tow==1||s.tow==3){
@@ -450,8 +575,8 @@ void draw(Game &g){
  effects(g);
  if(night>.01){
   shade(int(night*86));for(int x:cols)for(int y:rows)if(junction(x,y)&&visible({x*1.,y*1.},185))for(int k:{-1,1})lamp(x+k*86,y-k*85,night);
-  if(p.car>=0)glow(p.p+dir(p.a)*72,71,cream,60*night);
  }
+ playerLights(g);
  if(g.film&&g.view!=8)filmGrade(night,t);
  for(int i=0;i<2;i++){auto &h=s.h[i];if(i==1&&g.partnerWithRay()&&s.tale.riding)continue;V a=h.p-V{0,h.car>=0?44.:27.};int x=a.x,y=a.y;
   if(s.active==i){for(int j=0;j<7;j++)b(x-7+j,y+j,15-2*j,2,colors[i]);}

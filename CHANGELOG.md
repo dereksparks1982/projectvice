@@ -1,3 +1,20 @@
+# Businesses, public phones, weapons and refuge
+
+- H toggles headlights/flashlight, G throws carried grenades, F accepts police surrender requests at 1–3 stars, and high-wanted/SWAT response can arrest unarmed suspects rather than automatically using lethal force.
+
+- Local custom radio from nested station folders in `~/Music/Radio Stations`: WAV/MP3/FLAC playback, station-folder-name-only display, Left/Right tuning, Up/Down volume, R on/off and persistent preferences.
+
+- Red/blue BUSTED arrest and flashback, solid roadblock with two-way civilian queues, and parked cruisers after officers dismount.
+- Bodies remain until morgue recovery; injured pedestrians get ambulances. Recovery state survives saving and loading.
+- Bottom-left north-up minimap with objective, bearing, distance, route and police markers; click it for the full GPS map.
+
+- Multi-cell businesses suited to each region, with gun stores and gunsmiths.
+- Town pedestrians instead of interstate crowds; rare wealthy mobile callers and public-phone routes for other witnesses.
+- Named weapon drops, F pickup, J drop, limited carried loadouts and clickable Tab/middle-mouse weapon wheels.
+- Persistent vehicle cargo, safe-house and shop lockers, and paid custom gun finishes and parts without edition or chapter locks.
+- Camaro cargo survives impound; saves retain ammunition, custom weapons, lockers and in-progress phone calls.
+- Ray's safe house, an opening swamp buggy and a boardable southern airboat.
+
 # Tidy towns and the Mangrove Cove fishing village
 
 - Buildings line both sides of town streets and dirt back roads.

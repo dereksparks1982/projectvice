@@ -120,6 +120,53 @@ int tests(bool images){
   titleScreen(0,true,{20,20},false);
   check(buf!=titlePixels,"title screen visibly reports unavailable title music");
  }
+ {
+  fs::path root=fs::temp_directory_path()/("rc9-radio-test-"+to_string(steady_clock::now().time_since_epoch().count()));
+  auto makeTrack=[&](fs::path path,int channels,int rate,int16_t value){
+   fs::create_directories(path.parent_path());
+   drwav writer{};drwav_data_format format{drwav_container_riff,DR_WAVE_FORMAT_PCM,
+    unsigned(channels),unsigned(rate),16};
+   if(!drwav_init_file_write(&writer,path.string().c_str(),&format,nullptr))return false;
+   vector<int16_t> samples(size_t(rate/10)*channels,value);
+   bool ok=drwav_write_pcm_frames(&writer,rate/10,samples.data())==unsigned(rate/10);
+   drwav_uninit(&writer);return ok;
+  };
+  check(makeTrack(root/"GTA Vice City"/"Emotion 98.3"/"02-song.wav",1,22050,2000)&&
+   makeTrack(root/"GTA Vice City"/"Emotion 98.3"/"01-song.WAV",1,22050,6000)&&
+   makeTrack(root/"GTA V"/"Flash FM"/"track.wav",2,44100,-6000),"radio fixtures are generated locally");
+  ofstream(root/"GTA Vice City"/"Emotion 98.3"/"notes.txt")<<"Not audio";
+  check(radio.scan(root)&&radio.stations.size()==2&&radio.stations[0].name=="GTA V/Flash FM",
+   "nested collection folders become separate alphabetically sorted stations");
+  int emotion=radio.find("GTA Vice City/Emotion 98.3");
+  check(emotion>=0&&radio.stations[emotion].files[0].filename()=="01-song.WAV",
+   "radio sorts tracks and recognizes uppercase extensions without treating text as audio");
+  check(emotion>=0&&radio.start(size_t(emotion))&&radio.next.load()->samples.size()==8820&&
+   radio.next.load()->samples[0]==radio.next.load()->samples[1],
+   "radio converts mono 22050 Hz into bounded stereo 44100 Hz PCM");
+  bool audible=false,looped=false,refilled=true;
+  for(int i=0;i<15000;i++){auto sample=radio.sample();audible|=sample.first>0;
+   if(i%100==0){looped|=radio.track==1;refilled&=radio.service();}}
+  check(audible&&looped&&refilled,"radio plays and advances through its looping playlist");
+  terrainOnly=true;g.init();g.view=0;g.radioStation="GTA Vice City/Emotion 98.3";
+  check(g.radioName()=="Emotion 98.3","radio display uses only the station folder, not collection or track names");
+  action(g,1073741903);
+  check(g.radioOn&&g.radioStation=="GTA V/Flash FM"&&g.radioName()=="Flash FM","right arrow tunes the next station and wraps");
+  action(g,1073741904);
+  check(g.radioOn&&g.radioStation=="GTA Vice City/Emotion 98.3","left arrow tunes the previous station and wraps");
+  action(g,1073741906);check(g.radioVolume==80,"up arrow increases radio volume");
+  for(int i=0;i<12;i++)action(g,1073741905);
+  check(g.radioVolume==0,"down arrow lowers volume without going below zero");
+  check(radio.sample()==pair<int,int>{0,0},"zero radio volume silences both channels");
+  action(g,'r');check(!g.radioOn&&!radio.enabled,"R turns off radio independently");
+  g.saveDir=(root/"settings").string();g.radioVolume=40;g.radioOn=true;
+  g.writeSettings();g.radioVolume=0;g.radioStation.clear();g.radioOn=false;g.readSettings();
+  check(g.radioVolume==40&&g.radioOn&&g.radioName()=="Emotion 98.3","radio preferences retain station folder, volume and on/off");
+  ofstream(root/"Broken"/"bad.mp3")<<"invalid mp3";
+  check(radio.scan(root)&&!radio.start(size_t(radio.find("Broken")))&&!radio.error.empty(),
+   "a station with corrupt audio is rejected with an explicit error");
+  radio.enabled=false;radio.close();radio.next.store(nullptr);radio.playing.reset();radio.gain=0;radio.stations.clear();
+  g.saveDir.clear();fs::remove_all(root);terrainOnly=false;g.init();
+ }
  fill(buf.begin(),buf.end(),0x808080);
  filmGrade(0,0);U day=buf[0];
  fill(buf.begin(),buf.end(),0x808080);
@@ -245,7 +292,7 @@ int tests(bool images){
  check(openAt({3150,960})&&openAt({5230,960}),"both bridges");
  check(g.nearest()==0,"start by own car");
  run(1.5);check(g.s.tow==1,"encounter begins");action(g,'e');check(g.me().car==0,"enter");
- action(g,'g');check(g.s.tow==2&&g.s.rider==0,"take passenger");
+ action(g,'f');check(g.s.tow==2&&g.s.rider==0,"take passenger");
  run(5,{0,-1});cout<<"First drive: "<<g.me().p.x<<" / "<<g.me().p.y<<endl;
  check(g.s.tow==4&&g.me().money==320,"follow tow truck for reward");
  action(g,'e');check(g.me().car==0,"no exit while driving");
@@ -257,20 +304,20 @@ int tests(bool images){
  g.init();run(28);check(g.other().money>=487&&g.other().p.x<6360,"Kit completes a shift while Ray is active");check(g.s.tow==3,"unattended resolution");
  action(g,'p');run(1);check(g.view==2&&g.s.time<28.1,"phone pauses");
  action(g,'1');check(g.me().job==0,"delivery issued");g.me().p=targets[0];run(.2);check(g.me().money==380&&g.me().job<0,"delivery pays once");
- g.me().p=targets[g.s.fare];action(g,'g');check(g.s.guest<0,"fare needs car");
- g.me().car=0;g.car().p=g.me().p;action(g,'g');check(g.s.guest==0,"pick up fare");
+ g.me().p=targets[g.s.fare];action(g,'f');check(g.s.guest<0,"fare needs car");
+ g.me().car=0;g.car().p=g.me().p;action(g,'f');check(g.s.guest==0,"pick up fare");
  if(g.destination()>=0){g.car().p=targets[g.destination()];run(.2);}
  check(g.s.guest==-1&&g.me().money==475,"fare pays");
  g.init();g.me().p=lanes;
- for(int i=1;i<=3;i++){action(g,'g');check(g.view==4,"bowling starts");run(.6);action(g,' ');check(g.me().outings==i,"one outing");action(g,' ');check(!g.view,"return from lane");}
+ for(int i=1;i<=3;i++){action(g,'f');check(g.view==4,"bowling starts");run(.6);action(g,' ');check(g.me().outings==i,"one outing");action(g,' ');check(!g.view,"return from lane");}
  action(g,'p');action(g,'2');check(g.me().p.x>6000,"friend favor");
  g.init();g.me().p=g.s.cars[2].p;action(g,'e');check(g.file().pending.witness>=0||g.file().stars>0,"witnessed theft reported");
  run(1);check(g.file().busted<=0,"theft never leads to immediate booking");
- g.init();g.me().p=g.booth();run(7);action(g,'g');check(g.s.mystery==1,"payphone");g.me().p={1458,1134};action(g,'g');check(g.s.mystery==2&&g.me().money==420,"hidden envelope");
+ g.init();g.me().p=g.booth();run(7);action(g,'f');check(g.s.mystery==1,"payphone");g.me().p={1458,1134};action(g,'f');check(g.s.mystery==2&&g.me().money==420,"hidden envelope");
  g.init();action(g,9);run(28);
  check(g.other().money>240,"Ray completes a shift while Kit is active");
  g.init();action(g,'e');run(1,{1,-1});check(g.car().a!=0,"steer");
- g.init();run(2);action(g,'e');action(g,'g');action(g,9);
+ g.init();run(2);action(g,'e');action(g,'f');action(g,9);
  auto tmp=fs::temp_directory_path()/("pv-"+to_string(steady_clock::now().time_since_epoch().count()));
  auto file=(tmp/"test.pv").string();check(save(g,file),"save game");
  Game copy;copy.init();check(loadSave(copy,file)&&copy.s.active==1&&copy.s.rider==0&&copy.s.tow==2,"reload with actor roles intact");
@@ -417,6 +464,16 @@ int tests(bool images){
   for(size_t i=6;i<fresh.roads.size();i++)
    for(V p:roadCurve(fresh.roads[i]))drowned+=!referenceLand(p);
   check(village>50&&fishingPiers.size()==3,"Mangrove Cove's fishing village reaches the cove");
+  int phones=0,wideBusinesses=0;
+  unordered_set<int> commercialCells;
+  for(auto &a:fresh.objects){
+   phones+=a.type==PhoneBooth;
+   if(businessTool(a.type))commercialCells.insert(terrainKey(a.p));
+  }
+  for(auto &a:fresh.objects)if(businessTool(a.type)&&a.type!=SafeHouse)
+   wideBusinesses+=commercialCells.count(terrainKey(a.p+V{32,0}))&&
+    commercialCells.count(terrainKey(a.p+V{0,32}))&&commercialCells.count(terrainKey(a.p+V{32,32}));
+  check(phones>100&&wideBusinesses>20,"towns contain public phones and businesses spanning multiple rows");
   check(drowned==0,"no town street runs into the water");
   world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
   editorScene(g);
@@ -472,6 +529,8 @@ int tests(bool images){
    "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
   check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2,
    "the opening is a police chase toward Mangrove Cove");
+  check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.barricade&&car.police;})==3,
+   "the roadblock uses real collision vehicles across every highway lane");
   V start=g.me().p;double road=0;
   check(roadAngleAt(start,g.me().a,road)&&abs(remainder(g.streetCameraAngle-road,PI))<1e-6&&g.arrowFrom==g.s.time,
    "the chase opens with a level road and a direction arrow");
@@ -499,34 +558,112 @@ int tests(bool images){
   }
   g.me().p=g.parking[g.mounted].p=start+V{1200,0};g.storyTick(1/60.);
   check(g.chapter==Game::Chase&&(g.me().p-start).len()<1&&g.rewindUntil>g.s.time,"the wrong way rewinds to the start");
+  for(int i=0;i<60*10&&g.arrestedUntil==0;i++){g.s.time+=1/60.;g.storyTick(1/60.);}
+  check(g.arrestedUntil>g.s.time&&g.mounted<0,"staying in the stopped Camaro results in officers pulling the player out and arresting them");
+  g.s.time=g.arrestedUntil+.1;g.storyTick(1/60.);
+  check(g.chapter==Game::Chase&&g.mounted>=0&&(g.me().p-start).len()<1&&g.info.find("ESCAPE THE COPS")!=string::npos,
+   "the BUSTED sequence flashes back to the Camaro with a renewed escape objective");
+  g.parking[g.mounted].cargo.push_back({Snub,3,7,2,1});
   g.me().p=g.parking[g.mounted].p=g.roadblockAt+V{700,0};g.storyTick(1/60.);
   check(g.chapter==Game::Roadblock&&g.arrowDown,"a roadblock stops the run part way");
+  int west=0,east=0;
+  for(auto &car:g.traffic)if(car.roadblockQueue)(car.way<0?west:east)++;
+  check(west>=3&&east>=3,"the roadblock creates civilian queues on both approaches");
+  for(int i=0;i<60*4;i++)g.trafficTick(1/60.);
+  check(all_of(g.traffic.begin(),g.traffic.end(),[&](const auto &car){
+   return !car.roadblockQueue||(car.way<0?car.p.x>g.roadblockAt.x+50:car.p.x<g.roadblockAt.x-50);
+  }),"queued cars stop behind the roadblock instead of ghosting through");
   g.mounted=-1;g.storyTick(1/60.);
   check(g.chapter==Game::Swamp&&g.walk(g.swampAt),"ditching the Camaro starts the swamp escape");
+  check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.police&&!car.barricade;})>=2,
+   "pursuing cruisers remain parked when their officers chase on foot");
+  g.camera=g.me().p;draw(g);
+  int gpsText=0;
+  for(int y=479;y<510;y++)for(int x=20;x<204;x++)gpsText+=buf[y*W+x]==gold;
+  check(buf[320*W+12]==mint&&gpsText>30&&g.gpsTask()=="HIDE IN THE SWAMP"&&
+   (g.gpsTarget()-g.swampAt).len()<1,"the minimap contains the current objective and GPS target");
+  Event gpsClick{};gpsClick.type=0x401;gpsClick.scan=1;gpsClick.key=40;int gpsY=360;memcpy(gpsClick.tail,&gpsY,4);
+  pointerEvent(g,gpsClick);
+  check(g.view==3&&!g.mouse.held,"clicking the minimap opens the full GPS map instead of shooting");
+  g.view=0;
   g.cops.clear();g.me().p=g.swampAt;g.storyTick(3);g.storyTick(4);
   check(g.chapter==Game::HeadHome&&none_of(g.parking.begin(),g.parking.end(),
    [](const auto &v){return v.color==Game::camaroBlue;}),"hiding loses the cops and the Camaro is towed");
+  check(g.towed.size()==1&&g.towed[0].cargo.size()==1&&g.towed[0].cargo[0].finish==2,
+   "the Camaro's stored custom weapon survives the opening impound");
+  g.me().money=1000;g.belt().weapon=Pistol;
+  check(g.commissionGun(0)&&g.commissionGun(4)&&g.gunFinish[Pistol]==1&&g.gunPart[Pistol]==2,
+   "gunsmith work uses ordinary cash without an edition or chapter gate");
+  auto buggy=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.type==SwampBuggy;});
+  auto airboat=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.type==Airboat;});
+  check(buggy!=g.parking.end()&&(buggy->p-g.swampAt).len()<300&&openAt(buggy->p),
+   "the swamp escape supplies an accessible buggy");
+  check(airboat!=g.parking.end()&&!referenceLand(airboat->p)&&g.walk(airboat->p+dir(airboat->angle)*32),
+   "a southern airboat can be boarded from dry shore");
+  if(airboat!=g.parking.end()){
+   g.me().p=airboat->p+dir(airboat->angle)*32;g.mountStreetVehicle();
+   check(g.mounted>=0&&g.parking[g.mounted].type==Airboat,"the player can board the airboat from shore");
+   if(g.mounted>=0){
+    V before=g.me().p;g.parking[g.mounted].angle+=PI;g.streetDrive({0,-1},1);
+    check((g.me().p-before).len()>50,"the airboat drives over water");
+    g.parking[g.mounted].speed=0;g.mounted=-1;
+   }
+  }
   g.me().p=g.coveAt;g.storyTick(1/60.);
   check(g.chapter==Game::Impound,"Mangrove Cove is the hideout");
+  g.health=40;
+  check(g.safeHouse()&&g.view==1&&g.health==100,"Ray's safe house provides rest and a save menu");
+  g.menuRow=5;g.chooseMenu();
+  check(g.view==7&&g.storageMode==2&&g.storeWeapon(Pistol),"the safe house offers a physical weapon locker");
+  check(!g.carrying(Pistol)&&g.weaponLockers[0].size()==1&&g.weaponLockers[0][0].finish==1,
+   "storing a gun frees a carried slot and preserves gunsmith work");
+  g.view=0;
   g.me().p=g.impoundAt;g.me().money=200;
   check(g.claimTowed()&&g.me().money==50&&g.parking.back().color==Game::camaroBlue&&g.chapter==Game::StoryDone,
    "the Camaro can be bought back from impound");
+  check(g.parking.back().cargo.size()==1&&g.parking.back().cargo[0].part==1&&g.weaponLockers[0].size()==1,
+   "reclaiming the Camaro returns its cargo without removing safe-house weapons");
   // Wrecks are collected, saved games come back, and unclaimed cars are crushed.
   g.chapter=Game::NoStory;g.cops.clear();g.traffic.clear();
   g.me().p=g.coveAt;g.parking.back().hp=0;
   for(int i=0;i<60*120&&g.towed.empty();i++)g.towTick(1/60.);
   check(g.towed.size()==1&&g.towed[0].mine&&!g.tow.active,"a wrecked car is towed to a yard");
-  g.saveDir=(fs::temp_directory_path()/"rc9-save-test").string();
+  g.saveDir=(fs::temp_directory_path()/("rc9-save-test-"+to_string(steady_clock::now().time_since_epoch().count()))).string();
   g.worldClock=3600;g.me().money=77;
+  g.groundWeapons.push_back({g.me().p,Knife});
+  g.bag().owned|=bit(Snub);g.bag().carried|=bit(Snub);g.belt().weapon=Snub;g.belt().rounds[Snub]=2;
+  Game::Report walking{-1,-1,{},g.me().p};walking.mobile=false;walking.caller=g.me().p;
+  walking.phone=g.me().p+V{32,0};walking.path={walking.phone};g.reports.push_back(walking);
+  g.addCasualty(g.me().p+V{64,0},0,false,true);
+  g.radioOn=true;g.radioVolume=30;g.radioStation="GTA Vice City/Emotion 98.3";
   check(g.writeSave(1),"the game can be saved to a slot");
   g.me().money=0;g.towed.clear();g.worldClock=0;
   check(g.readSave(1)&&g.me().money==77&&g.towed.size()==1&&g.worldClock==3600,"loading restores the saved game");
+  check(g.groundWeapons.size()==1&&g.groundWeapons[0].weapon==Knife&&g.belt().weapon==Snub&&g.belt().rounds[Snub]==2&&
+   g.reports.size()==1&&g.reports[0].due<0&&g.reports[0].path.size()==1,
+   "saves preserve dropped weapons, ammunition and witnesses walking to a phone");
+  check(g.weaponLockers[0].size()==1&&g.weaponLockers[0][0].finish==1&&g.weaponLockers[0][0].part==2&&
+   g.towed[0].cargo.size()==1&&g.towed[0].cargo[0].finish==2,"saves retain customized locker and impounded vehicle weapons");
+  check(g.casualties.size()==1&&g.casualties[0].police,"uncollected bodies survive saving and loading");
+  check(g.radioOn&&g.radioVolume==30&&g.radioName()=="Emotion 98.3","saved games retain radio preferences");
+  g.casualties.clear();
+  g.reports.clear();g.groundWeapons.clear();
   g.chapter=Game::Chase;
   check(!g.writeSave(2),"saving is blocked during a chase");
   g.chapter=Game::NoStory;g.worldClock=g.towed[0].due;g.towTick(1/60.);
   check(g.towed.empty(),"an unclaimed car is crushed after a day");
   g.worldClock=0;const double opening=g.gameHour();g.worldClock=12*6*3600/6.;
   check(g.darkness()==0&&opening==16&&abs(g.gameHour()-16)<.01,"a full day and night lasts twelve real hours");
+  {
+   ofstream legacy(g.savePath(2));
+   legacy<<"RC9SAVE 1 "<<int(countyBase)<<"\n0 88 0 100 0\n"<<g.me().p.x<<' '<<g.me().p.y
+    <<" 0 -1 1\n0\n0\n0 0 0 0 -1 0 0\n0\n0\n0\n";
+  }
+  check(g.readSave(2)&&g.me().money==88,"previous-version saves remain readable after weapon-storage changes");
+  {
+   ofstream broken(g.savePath(3));broken<<"RC9SAVE 3 "<<int(countyBase)<<"\n0 10";
+  }
+  check(!g.readSave(3)&&g.me().money==88,"a truncated new save leaves the current game unchanged");
   fs::remove_all(g.saveDir);g.saveDir.clear();g.worldClock=0;
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
   for(V town:{V{222,213},V{725,302},V{463,383},V{481,711}})
@@ -1064,10 +1201,113 @@ int tests(bool images){
   auto witness=[&](V at){
    Game::Person person{};
    person.id=2;person.kind=Game::CallGirl;person.p=person.goal=at;
+   person.mobile=true;
    g.people.push_back(person);
   };
+  scene();g.bag().carried&=~bit(Baton);g.people[0].weapon=Knife;action(g,'q');
+  check(g.groundWeapons.size()==1&&g.groundWeapons[0].weapon==Knife,"armed people drop their weapon when killed");
+  g.killPerson(g.people[0]);
+  check(g.groundWeapons.size()==1,"a corpse cannot duplicate weapon drops");
+  action(g,'f');
+  check(g.groundWeapons.empty()&&g.belt().weapon==Knife&&g.carrying(Knife),"F chooses a nearby weapon instead of a vehicle");
+  g.belt().weapon=Pistol;g.belt().rounds[Pistol]=2;g.belt().reserve[Pistol]=7;
+  action(g,'j');
+  check(!g.carrying(Pistol)&&g.belt().weapon==Fists&&g.groundWeapons.back().rounds==2,"J drops the equipped weapon and its ammunition");
+  action(g,'f');
+  check(g.carrying(Pistol)&&g.belt().rounds[Pistol]==2&&g.belt().reserve[Pistol]==7,"picking up a dropped gun does not create free ammunition");
+
+  g.bag().owned|=bit(Snub);g.bag().carried|=bit(Snub);
+  auto held=g.carriedWeapons();
+  int pistolSlot=int(find(held.begin(),held.end(),Pistol)-held.begin());
+  g.mouse.at=center+dir(pistolSlot*2*PI/int(held.size())-PI/2)*125.;
+  action(g,9);g.selectWheel();g.holdWheel(false);
+  check(!g.view&&!g.wheelTab&&gear[g.belt().weapon].group==Pistols,"holding and releasing Tab equips the pointed weapon");
+  Event middle{};middle.type=0x401;middle.scan=2;middle.key=int(g.mouse.at.x);
+  int wheelY=int(g.mouse.at.y);memcpy(middle.tail,&wheelY,4);pointerEvent(g,middle);
+  middle.type=0x402;pointerEvent(g,middle);
+  check(g.view==6&&g.wheelToggle,"a middle click keeps the weapon wheel open after release");
+  Event scroll{};scroll.type=0x403;scroll.key=1;pointerEvent(g,scroll);
+  int selected=g.hover;
+  middle.type=0x401;middle.scan=1;pointerEvent(g,middle);
+  check(!g.view&&!g.wheelToggle&&g.belt().weapon==selected,"scrolling then left-clicking equips without firing");
+  g.clickWheel();int equipped=g.belt().weapon;action(g,27);
+  check(!g.view&&!g.wheelToggle&&g.belt().weapon==equipped,"Esc cancels a toggled weapon wheel");
+  g.groundWeapons.push_back({p,SMG});
+  uint64_t full=g.bag().carried;
+  check(g.pickWeapon()&&g.bag().carried==full&&g.groundWeapons.size()==1,"a full loadout refuses a third firearm without discarding equipment");
+  g.parking.push_back({ParkedCar,p+V{48,0},0});g.storageVehicle=int(g.parking.size())-1;g.openStorage(1);
+  check(g.storeWeapon(Knife)&&!g.carrying(Knife)&&g.parking.back().cargo.size()==1,
+   "vehicle cargo stores a weapon and frees a loadout slot");
+  check(g.takeStoredWeapon(0)&&g.carrying(Knife)&&g.parking.back().cargo.empty(),"vehicle cargo returns the stored weapon");
+  g.belt().weapon=Pistol;g.me().money=0;
+  check(!g.commissionGun(0)&&g.gunFinish[Pistol]==0,"gunsmith work fails explicitly when cash is insufficient");
+  g.me().money=1000;
+  check(g.commissionGun(0)&&g.commissionGun(3)&&g.me().money==675,"gunsmith finishes and parts charge their displayed prices");
+  check(g.storeWeapon(Pistol)&&g.parking.back().cargo[0].finish==1&&g.parking.back().cargo[0].part==1,
+   "vehicle cargo preserves special gun variants");
+  check(g.takeStoredWeapon(0)&&g.gunFinish[Pistol]==1&&g.gunPart[Pistol]==1,
+   "retrieving a special gun restores its finish and performance part");
+  g.openStorage(3,g.streetKey(p));int beforePurchase=g.me().money;
+  auto carried=g.carriedWeapons();int nonFists=int(carried.size())-1;g.storageRow=nonFists+2;g.chooseStorage();
+  check(g.me().money==beforePurchase,"a gun-store purchase respects the carried firearm limit");
+  g.view=0;
+
+  scene();g.people.clear();draw(g);auto unlit=buf;action(g,'h');draw(g);
+  int beamPixels=0;
+  for(int y=260;y<280;y++)for(int x=510;x<620;x++)beamPixels+=buf[y*W+x]!=unlit[y*W+x];
+  check(beamPixels>100,"the in-game flashlight illuminates the world rather than only changing its HUD");
+  check(g.flashlightOn&&g.headlightsOn,"H toggles the flashlight on foot without changing headlights");
+  origin(center-p);fill(buf.begin(),buf.end(),ink);auto dark=buf;playerLights(g);
+  check(buf!=dark,"the flashlight renders an actual light beam");origin();
+  g.parking.push_back({ParkedCar,p,0});g.mounted=int(g.parking.size())-1;action(g,'h');
+  check(!g.headlightsOn&&g.flashlightOn,"H toggles headlights when driving instead of the flashlight");
+  scene();g.people.clear();g.bag().carried|=bit(Grenade);g.belt().rounds[Grenade]=2;g.belt().reserve[Grenade]=0;
+  g.mouse.at=center+V{200,0};g.belt().weapon=Pistol;action(g,'g');
+  check(g.grenades.size()==1&&g.belt().rounds[Grenade]==1&&g.belt().weapon==Pistol,
+   "G throws one carried grenade without replacing the equipped firearm");
+  if(!g.grenades.empty()){
+   V target=g.grenades[0].target;Game::Person victim{};victim.id=999;victim.kind=Game::Passerby;
+   victim.p=victim.goal=target;g.people.push_back(victim);
+   g.s.time+=2;g.grenadeTick();check(g.people[0].hp>0,"grenade damage waits for its fuse");
+   g.s.time+=.6;g.grenadeTick();
+   check(g.grenades.empty()&&g.people[0].hp==0&&g.casualties.size()==1,"grenade explosions damage nearby people and retain their bodies");
+  }
+  scene();g.people.clear();g.cops={{p+V{80,0},0,0,true,3}};g.streetStars=3;g.civicTick(1/60.);
+  g.groundWeapons.push_back({p,SMG});action(g,'f');
+  check(g.streetSurrenderAsked&&g.file().yielded&&g.groundWeapons.size()==1,
+   "F prioritizes an active three-star surrender request over weapon pickup");
+  run(3);
+  check(g.arrestedUntil>g.s.time&&g.health==100,"surrendering leads to arrest without police killing the player");
+  scene();g.people.clear();g.cops={{p+V{80,0},0,0,true,3}};g.streetStars=4;g.belt().weapon=Fists;g.civicTick(.25);
+  action(g,'f');
+  check(!g.streetSurrenderAsked&&!g.file().yielded&&g.cops[0].swat&&g.health==100,
+   "four-star SWAT can pursue arrest without offering voluntary surrender or automatically shooting");
+
+  scene();witness(p+V{0,120});g.people[1].mobile=false;g.booths.clear();
+  action(g,'q');run(35);
+  check(!g.feud&&g.reports.empty(),"a witness without a mobile or payphone cannot report a crime");
+  scene();witness(p+V{0,120});g.people[1].mobile=false;
+  g.booths.insert(g.streetKey(p+V{192,64}));action(g,'q');run(1);
+  check(!g.feud&&!g.reports.empty()&&!g.reports[0].mobile&&g.reports[0].due<0&&
+   (g.reports[0].caller-(p+V{0,120})).len()>0,"a witness physically walks to a public phone before reporting");
+  run(40);
+  check(g.feud,"a completed public-phone call passes on the observed description");
+  scene();witness(p+V{0,120});g.people[1].mobile=false;
+  g.booths.insert(g.streetKey(p+V{192,64}));action(g,'q');
+  g.killPerson(g.people[1]);run(40);
+  check(!g.feud,"a witness killed on the way to the phone cannot complete the call");
   scene();action(g,'q');run(90);
-  check(g.people[0].hp==0&&!g.feud&&g.hunters.empty(),"an unseen killing leaves the crew with nothing");
+  check(none_of(g.people.begin(),g.people.end(),[](const Game::Person &person){return person.id==1&&person.hp>0;})&&
+   !g.feud&&g.hunters.empty(),"an unseen killing leaves the crew with nothing");
+  scene();action(g,'q');run(20);
+  check(g.casualties.size()==1&&(g.casualties[0].p-(p+V{30,0})).len()<1&&!g.medical.active,
+   "a body remains where it fell until a recovery crew arrives");
+  run(50);
+  check(g.casualties.empty(),"a morgue crew physically collects the body before removing it");
+  run(60);
+  check(!g.medical.active,"the recovery van completes delivery instead of returning to the crime scene");
+  scene();g.injurePerson(g.people[0]);run(20);
+  check(g.casualties.size()==1&&g.casualties[0].alive,"injured civilians wait for an ambulance rather than becoming blood puddles");
   scene();witness(p+V{0,120});action(g,'q');run(20);
   check(!g.feud,"word does not travel at once");
   run(15);

@@ -20,6 +20,15 @@ Project Vice will run as a native desktop application on a custom 2D engine. The
 | Law and response | Reports, suspects, vehicle descriptions, search areas and emergency dispatch | An incident outside anyone's view cannot give a patrol perfect knowledge |
 | Encounters | Conditions, actor reservations, choices, facts, outcome records and callbacks | One incident resolves exactly once through intervention, absence or save/load |
 | Sound | Locally mixed positional sound, engines, traffic, speech, radio and captions | A siren moves past the player and a visual cue conveys the same event |
+
+Custom radio scans `~/Music/Radio Stations` recursively (or `RC9_RADIO_DIR`).
+Each directory containing WAV, MP3 or FLAC tracks is a station, even beneath
+collection folders. Its relative path is the persistent identity, while only
+the folder's basename is displayed. Alphabetical playlists loop; decoding and
+sample-rate conversion happen on the main thread in two-second chunks. The
+audio callback consumes PCM, with no file access. Radio volume is independent
+of effects, and custom radio replaces the built-in regional track while on.
+Playtest arrows tune/change volume, leaving WASD for driving.
 | Persistence | Versioned local saves, stable identities, recovery from incomplete writes, migration tests | Load during a tow, keep the same cars and characters, then finish normally |
 
 ## Block graphics and authoring
@@ -50,6 +59,14 @@ Study the design questions below. This plan supersedes the earlier idea of combi
 | [InkJS](https://github.com/y-lohse/inkjs) | How can a writer express choices and persistent knowledge? Implement the necessary behavior in the native engine. |
 
 ## Risks and validation
+
+### Native NPC AI options
+
+The current street simulation uses explicit roaming, routing-to-phone, dialing and reporting states. Its pedestrian routes exclude interstate nodes. Incident descriptions belong to the witness, and a dead caller cannot finish a report. This keeps the small SDL/C++ build dependency-free and the behavior deterministic enough to test.
+
+[BrainTree](https://github.com/arvidsson/BrainTree) is the lighter future integration candidate: an MIT-licensed, single-header C++ behavior-tree library with sequences, selectors, stateful composites and decorators. It would fit reusable priorities such as flee, report, work and wander without another build system. [BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) is also MIT-licensed and supports reactive/asynchronous actions, runtime XML trees and transition logging, but adds substantially more machinery. Neither library is imported in this change; source and license must be pinned and reviewed before vendoring.
+
+The fishing-village business mix is informed by working Florida villages such as [Cortez](https://www.florida-backroads-travel.com/cortez-florida.html): fish houses, marine repair and modest homes, rather than a dense resort downtown. Mobile ownership rates are gameplay choices, not claims about historical census data.
 
 Build the engine alongside the first street. Profile one dense intersection and a long island drive before choosing final traffic counts or map dimensions. Track frame time, simulation time, memory, loading stalls and save size. Test encounters with fixed seeds and unexpected inputs. Run manual checks for driving feel, readability, sound-off play and whether players can find their own fun.
 

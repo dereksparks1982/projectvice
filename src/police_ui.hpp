@@ -52,8 +52,8 @@ void policeHud(Game &g){
   b(754,81,188,54,ink);
   for(int i=0;i<6;i++)badgeStar({776.+28*i,96},i<d.stars?d.visible?pink:gold:road);
   string phase=d.delay>0?"DISPATCH "+to_string(int(ceil(d.delay)))+"S":
-   d.visible?(d.stars>=3?"LETHAL FORCE":"X SURRENDER"):d.unseen<3?"RESPONDING":"SEARCH";
-  if(d.visible&&d.stars<3&&!g.canYield())phase="PULL OVER";
+   d.visible?(d.stars>3?Game::lethalResponse(d.stars,g.belt().weapon,d.yielded)?"SWAT / ARMED":"SWAT / ARREST":"F SURRENDER"):d.unseen<3?"RESPONDING":"SEARCH";
+  if(d.visible&&d.stars<=3&&!g.canYield())phase="PULL OVER";
   if(d.yielded)phase="HANDS UP";
   txt(phase,848,119,2,d.visible?cream:gold);
   if(d.cuffs>0)b(754,134,int(188*d.cuffs/(d.yielded?1.85:d.stars==1?10.:3.4)),5,pink);

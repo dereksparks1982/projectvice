@@ -32,7 +32,7 @@ void report(int id,int level,V scene,int witness=-1,int described=-2){
  identify(id,described==-2?h.car:described);
  d.pending={};d.last=scene;d.unseen=0;d.stars=clamp(max(level,d.stars),1,6);
  h.heat=d.stars;
- if(d.stars>=3){d.yielded=false;d.cuffs=0;d.contact=-1;}
+ if(d.stars>3){d.yielded=false;d.cuffs=0;d.contact=-1;}
 }
 void crime(int id,int severity,double radius){
  auto &h=s.h[id];auto &d=s.county.file[id];
@@ -106,11 +106,13 @@ void arrest(int id){
  if(id==s.active){mouse.cancel();power=0;ttl=0;view=0;}
 }
 bool canYield(){
+ if(terrainOnly)return streetSurrenderAsked&&streetStars>=1&&streetStars<=3&&!afloat()&&
+  (mounted<0||abs(parking[mounted].speed)<9);
  auto &d=file();
- return d.stars>=1&&d.stars<=2&&!afloat()&&d.visible&&(me().car<0||abs(car().v)<9);
+ return d.stars>=1&&d.stars<=3&&!afloat()&&d.visible&&d.contact>=0&&(me().car<0||abs(car().v)<9);
 }
 void giveUp(){
- if(!canYield()){note(file().stars>=3?"NO QUARTER":"STOP IN VIEW OF A PATROL");return;}
+ if(!canYield()){note(file().stars>3?"SURRENDER UNAVAILABLE ABOVE THREE STARS":"WAIT FOR POLICE / STOP IN VIEW");return;}
  mouse.cancel();power=0;
  if(me().car>=0)car().v=0;
  file().yielded=true;cancelHold();note("HANDS UP   /   MOVE TO RESIST");
