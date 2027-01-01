@@ -1,0 +1,7 @@
+assets/sounds/pistol-9mm.wav comes from "9mm pistol shot" by michorvath:
+https://freesound.org/people/michorvath/sounds/427592/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Original WAV retrieved from
+https://github.com/Soupstraw/Pistolman/tree/d8f922e00db8e600ffbe5e7bad52312d655f9d16/Sounds
+as 427592__michorvath__9mm-pistol-shot.wav. Leading silence was trimmed.

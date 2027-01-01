@@ -91,6 +91,21 @@ bool loadSave(Game &g,string path){
 #include "radio.hpp"
 #include "title.hpp"
 #include "vehicle_audio.hpp"
+struct PistolAudio {
+ vector<int16_t> pcm;
+ array<size_t,8> cursors{};
+ size_t next=0;
+ bool prepare(const fs::path &dir){return vehicleAudio.load(pcm,dir/"pistol-9mm.wav");}
+ void trigger(){cursors[next]=1;next=(next+1)%cursors.size();}
+ int sample(){
+  int mixed=0;
+  for(auto &cursor:cursors)if(cursor){
+   mixed+=pcm[cursor-1];
+   if(++cursor>pcm.size())cursor=0;
+  }
+  return mixed;
+ }
+} pistolAudio;
 atomic<int> fx{};atomic<bool> silent{};
 void tuneEntryRadio(Game &g){
  int entry=g.radioEntry;g.radioEntry=0;
@@ -104,7 +119,10 @@ void tuneEntryRadio(Game &g){
 }
 void sound(void*,uint8_t* data,int n){
  static int tick=0,kind=0;static unsigned rand=387;
- if(int t=fx.exchange(0)){tick=0;kind=t;}
+ if(int t=fx.exchange(0)){
+  if(t==PistolTone&&!pistolAudio.pcm.empty())pistolAudio.trigger();
+  else{tick=0;kind=t==PistolTone?5:t;}
+ }
  auto* dest=(int16_t*)data;bool mute=silent;
  static int voice=-1;static size_t cursor=0;
  int line=voices.request.exchange(-1);
@@ -113,7 +131,7 @@ void sound(void*,uint8_t* data,int n){
  for(int i=0;i<n/4;i++){
  auto [musicLeft,musicRight]=music.sample(track);
  auto [radioLeft,radioRight]=radio.sample();musicLeft+=radioLeft;musicRight+=radioRight;
- double sample=vehicleAudio.sample();
+ double sample=vehicleAudio.sample()+pistolAudio.sample()*.35;
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
  if(kind&&tick<9500){
@@ -398,6 +416,7 @@ int run(bool smoke){
  if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
  bool titleMusicReady=music.prepare();
  vehicleAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds");
+ pistolAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds");
  fs::path radioRoot;
  if(const char *home=getenv("HOME"))radioRoot=fs::path(home)/"Music"/"Radio Stations";
  if(const char *custom=getenv("RC9_RADIO_DIR"))radioRoot=custom;

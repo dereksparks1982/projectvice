@@ -678,7 +678,7 @@ void shoot(V aim){
  if(kitDriving){
   // Ray's shots go wide every time.
   V p=me().p,d=aim-p;if(d.len()<20)return;
-  shotReady=s.time+.35;tone=5;
+  shotReady=s.time+.35;tone=PistolTone;
   shots.push_back({p,aim+d.unit().left()*(++rayShots%2?60.:-60.),s.time+.08});return;
  }
  if(kitWith&&chapter>=Chase&&chapter<=Swamp){note("KIT HAS THE ONLY GUN",2);return;}
@@ -696,7 +696,7 @@ void shoot(V aim){
  }
  if(gear[belt().weapon].mag)belt().rounds[belt().weapon]--;
  double tuning=gunPart[belt().weapon]==2?.85:gunPart[belt().weapon]==1?1.1:1.;
- shotReady=s.time+gear[belt().weapon].delay*tuning;tone=5;
+ shotReady=s.time+gear[belt().weapon].delay*tuning;tone=usesPistolSound(belt().weapon)?PistolTone:5;
  if(s.time-sceneTime>1){scene=p;sceneTime=s.time;sceneCrew=false;caseId++;}
  double reach=min(d.len()+24,gear[belt().weapon].range*(gunPart[belt().weapon]==1?1.2:1.));d=d.unit();
  for(double t=16;;t+=6){
@@ -735,7 +735,7 @@ void kitShoot(){
  for(auto &c:cops)if(c.hp>0&&(c.p-from).len()<best){best=(c.p-from).len();target=&c;}
  if(!target)return;
  for(double t=16;t<best;t+=16)if(editedBuilding(from+(target->p-from)*(t/best)))return;
- kitReady=s.time+.7;tone=5;
+ kitReady=s.time+.7;tone=PistolTone;
  bool hit=++kitShots%2==0;
  V miss=hit?V{}:(target->p-from).unit().left()*(kitShots%4==1?34.:-34.);
  shots.push_back({from,target->p+miss,s.time+.08});

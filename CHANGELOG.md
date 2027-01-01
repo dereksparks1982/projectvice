@@ -1,5 +1,6 @@
 # Businesses, public phones, weapons and refuge
 
+- The standard and heavy pistols and opening-chase handgun use the selected 9mm recording.
 - Opening-chase police cars accelerate and steer smoothly instead of snapping toward Ray.
 - Changed the police siren to the selected Whelen wail and yelp recordings.
 - Added varied civilian cars, pickups and vans from the Seveneves.ai vehicle pack to traffic and chop-shop jobs, while preserving older saved cars.

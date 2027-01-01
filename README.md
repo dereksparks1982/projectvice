@@ -6,6 +6,8 @@
 
 Nearby cars have engine sounds that rise with speed; active police cars sound sirens that fade with distance. Sound effects are independent of the radio. The CC0 engine loop was generated from the `engine_v8_idle` preset of [Pimoroni FX Sounds](https://github.com/pimoroni/fx-sounds), revision `166b1438458f8cd82ed0cda30f19e72d8d015a27`; see `licenses/fx-sounds-cc0.txt`. The siren is a CC0 recording of a real Whelen wail and yelp; see `licenses/police-siren-cc0.txt`.
 
+The pistol sound uses a CC0 9mm recording by michorvath; see `licenses/pistol-9mm-cc0.txt`.
+
 Wrecked cars, and cars left in the road, are towed to a yard in Mangrove Cove, Pen City or Cayo Vista; dying tows yours too. Press **E** at the yard to claim one for $150 before it is crushed, 24 game hours later. Day (6 AM to 6 PM) and night each last six real hours. **Esc** opens the pause menu: three save slots, load, new game and an autosave switch. The game autosaves every minute and at story checkpoints, and cannot be saved during the chase.
 
 Traffic is not guaranteed to brake when you run into the street: some drivers yield, others keep going. A car can injure Ray; a fast impact can knock him out or kill him, with low health increasing the danger. Outside the prologue, he recovers at the nearest hospital for up to $100 after a knockout or $500 after death, never going into debt. Cars can also knock Kit down while she follows on foot; she gets up and resumes following after two seconds.

@@ -7,6 +7,8 @@ enum WID {Fists,Bat,Crowbar,Hammer,Cue,Club,Machete,Knife,Saw,
  Pump,Double,Sawn,AutoShot,Hunting,Lever,Assault,Battle,Sniper,Scoped,
  LightMG,HeavyMG,Rocket,Launcher,Flame,Mini,Grenade,Bottle,Smoke,Gas,Remote,Timer,
  Extinguisher,Flare,Camera,Binocs,Baton,Arms};
+constexpr int PistolTone=8;
+constexpr bool usesPistolSound(int weapon){return weapon==Pistol||weapon==BigPistol;}
 const char *groupName[]={"FISTS","MELEE","PISTOLS","SMGS","SHOTGUNS","RIFLES","HEAVY","THROWN","CHARGES","TOOLS"};
 const char *altName[]={"KICK / HOLD BLOCK","HEAVY SWING","STAB","GUN BASH","STEADY AIM","BOTH BARRELS","SCOPE","SHORT TOSS","DETONATE","ZOOM"};
 struct Spec {

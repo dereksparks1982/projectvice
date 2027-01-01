@@ -218,7 +218,7 @@ void strike(bool alt){
  }
  a.kickback=min(.9,a.kickback+.2);
  fxAt(p,p+u*10,.25,-3);
- tone=(i==Quiet||i==Extinguisher)?6:w.group==Shotguns?7:5;
+ tone=(i==Quiet||i==Extinguisher)?6:w.group==Shotguns?7:usesPistolSound(i)?PistolTone:5;
 }
 void press(bool right,bool down){
  if(view||belt().dead>0||file().yielded||file().busted>0)return;

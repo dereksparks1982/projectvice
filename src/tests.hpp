@@ -116,6 +116,21 @@ int tests(bool images){
   check(all_of(audio.begin(),audio.end(),[](int16_t sample){return sample==0;}),"music can be switched off independently");
   check(vehicleAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds"),
    "vehicle engine and siren loops load");
+  check(pistolAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds"),
+   "selected pistol recording loads");
+  if(!pistolAudio.pcm.empty()){
+   pistolAudio.trigger();int single=0,frames=0;
+   while(!single&&frames++<2048)single=pistolAudio.sample();
+   pistolAudio.cursors.fill(0);pistolAudio.trigger();pistolAudio.trigger();
+   int overlap=0;for(int i=0;i<frames;i++)overlap=pistolAudio.sample();
+   check(single!=0&&overlap==single*2,"successive pistol shots can overlap");
+   pistolAudio.cursors.fill(0);
+   fx=PistolTone;fill(audio.begin(),audio.end(),0);
+   sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),
+    "pistol recording plays through the audio callback");
+   pistolAudio.cursors.fill(0);fx=0;
+  }
   vehicleAudio.engineSpeed=100;vehicleAudio.engineLevel=1000;
   fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"engine sounds remain audible with music off");
@@ -424,7 +439,8 @@ int tests(bool images){
  action(g,9);check(g.belt().weapon==Assault&&g.belt().rounds[Assault]==29,"return to original inventory");
  check(save(g,file)&&loadSave(copy,file)&&copy.belt().rounds[Assault]==29&&copy.s.fight.body[0].hp==g.s.fight.body[0].hp,"combat persistence");
  fs::remove(file);fs::remove(tmp);
- g.init();g.equip(Pistol);point(0x401,1,east());run(.6);
+ g.init();g.equip(Pistol);point(0x401,1,east());
+ check(g.tone==PistolTone,"firing a pistol requests the selected recording");run(.6);
  check(g.belt().shots==1,"semi automatic needs another press");
  point(0x401,3,east());check(g.belt().heavy&&g.belt().shots==1,"pistol bash");
  sandbox();g.equip(Double);point(0x401,3,east());check(g.belt().rounds[Double]==0,"both barrels");
@@ -653,12 +669,18 @@ int tests(bool images){
    // Ray's shots all miss while Kit drives, then she takes the gun.
    g.cops.push_back({start+dir(heading)*-200.,heading});
    check(g.kitDriving,"the chase opens with Kit driving");
-   for(int i=0;i<6;i++){g.s.time+=.4;g.shoot(g.cops[0].p);}
+   for(int i=0;i<6;i++){
+    g.s.time+=.4;g.shoot(g.cops[0].p);
+    if(!i)check(g.tone==PistolTone,"the opening handgun uses the selected recording");
+   }
    g.storyTick(1/60.);
    check(g.cops[0].hp==8&&!g.kitDriving,"Ray keeps missing until Kit hands him the wheel");
    g.s.time+=1;g.shots.clear();g.shoot(g.cops[0].p);
    check(g.shots.empty(),"Ray drives without a gun");
-   for(int i=0;i<2;i++){g.s.time+=1;g.kitShoot();}
+   for(int i=0;i<2;i++){
+    g.s.time+=1;g.kitShoot();
+    if(!i)check(g.tone==PistolTone,"Kit's handgun uses the selected recording");
+   }
    check(g.cops[0].hp==7,"Kit shoots back at chasing cops");
    {
     V kept=g.parking[car].p;
