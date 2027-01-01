@@ -179,6 +179,7 @@ void investigate(){
  trip().pin={};tone=3;
 }
 void raceAction(){
+ if(cityLive){streetRaceAction();return;}
  if(trip().race){trip().race=0;note("RUN CANCELLED");return;}
  if(me().car<0){note("BRING A CAR TO CYPRESS COUNTY");return;}
  trip().raceType=ruralTownAt(me().p)?1:0;

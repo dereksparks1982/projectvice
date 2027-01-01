@@ -1,5 +1,8 @@
 # Businesses, public phones, weapons and refuge
 
+- Three playable race tracks, marked on the GPS map: a dirt figure-8 near Mangrove Cove, a paved oval near Pen City and a drag strip at a closed military base past Cayo Vista. Press **T** at a start line with a car to pay the entry fee and race; T again forfeits.
+- Ground beneath map names now has buildings, every road connects to the network, and jammed drivers eventually squeeze through.
+- The default music now plays only occasionally; the radio still replaces it.
 - H toggles headlights/flashlight, G throws carried grenades, F accepts police surrender requests at 1–3 stars, and high-wanted/SWAT response can arrest unarmed suspects rather than automatically using lethal force.
 
 - Local custom radio from nested station folders in `~/Music/Radio Stations`: WAV/MP3/FLAC playback, station-folder-name-only display, Left/Right tuning, Up/Down volume, R on/off and persistent preferences.

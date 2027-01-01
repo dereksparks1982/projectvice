@@ -56,6 +56,16 @@ struct Music {
  }
 } music;
 
+// Area music plays on arrival, then leaves long quiet stretches.
+struct AmbientMusic{
+ static constexpr double length=75,every=330;
+ int track=0;
+ double since=0;
+ bool plays(int next,double now){
+  if(next!=track||now<since||now>=since+every){track=next;since=now;}
+  return now<since+length;
+ }
+};
 Music::Track regionalMusic(V p){
  if(worldWiped)return Music::City;
  if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){

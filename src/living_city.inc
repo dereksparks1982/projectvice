@@ -1,6 +1,6 @@
 // Included inside Game. Street life for the playtest: traffic, autopilot,
 // witnesses and the crew that answers for an attacked worker.
-struct RoadLine{vector<V> p;vector<double> at;int kind=1;
+struct RoadLine{vector<V> p;vector<double> at;int kind=1;bool track=false;
  double length()const{return at.empty()?0:at.back();}
  V point(double s,V *heading=nullptr)const{
   size_t i=std::lower_bound(at.begin(),at.end(),s)-at.begin();
@@ -12,7 +12,7 @@ struct RoadLine{vector<V> p;vector<double> at;int kind=1;
 };
 struct RoadNode{V p;int road;double s;vector<int> links;};
 struct RoadCross{V p;int a,b;double sa,sb;};
-struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;double stuck=0,squeeze=0;};
 // A look is all a witness can give: clothes, and the vehicle if there was one.
 struct Look{int coat=0,vehicle=-1;U paint=0;};
 struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;int weapon=Fists;bool mobile=false;};
@@ -26,9 +26,7 @@ static constexpr U camaroBlue=0x2f6396;
 bool kitWith=false,cameraManual=false,arrowDown=false;
 struct Shot{V a,b;double until;};
 vector<Shot> shots;
-double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
-V autoDetour;
-double autoDetourUntil=0;
+double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0,autoSqueezeUntil=0;
 int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
@@ -77,6 +75,14 @@ void buildStreets(){
   }
   if(line.p.size()<2||line.length()<64)continue;
   int id=int(lines.size()),count=int(ceil(line.length()/48));
+  // Race tracks and their access lanes get no traffic or signals.
+  line.track=referenceCanvas()&&(all_of(line.p.begin(),line.p.end(),[](V p){
+   V q=(p-imageMapOrigin())*(1./imageScale);
+   for(int t=0;t<trackCount;t++)if(trackGap(q,trackCourse(t))<3)return true;
+   return false;
+  })||any_of(raceTracks,raceTracks+trackCount,[&](const RaceTrack &t){
+   return (line.p.front()-imageMapOrigin()-trackCourse(int(&t-raceTracks))[0]*imageScale).len()<16;
+  }));
   lines.push_back(move(line));
   for(int i=0;i<=count;i++){
    double at=lines[id].length()*i/count;
@@ -90,6 +96,7 @@ void buildStreets(){
  for(int n=0;n<int(nodes.size());n++)
   for(int m:nodesNear(nodes[n].p,40))if(m>n&&nodes[m].road!=nodes[n].road){
    nodes[n].links.push_back(m);nodes[m].links.push_back(n);
+   if(lines[nodes[n].road].track||lines[nodes[m].road].track)continue;
    if(any_of(roadCrosses.begin(),roadCrosses.end(),[&](const RoadCross &c){
      return (c.p-nodes[n].p).len()<120;}))continue;
    roadCrosses.push_back({nodes[n].p,nodes[n].road,nodes[m].road,nodes[n].s,nodes[m].s});
@@ -101,9 +108,9 @@ void beginCity(){
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
- groundWeapons.clear();sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
+ groundWeapons.clear();race={};sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=false;casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
- streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoDetourUntil=0;
+ streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoSqueezeUntil=0;
  cityLive=terrainOnly&&!roadPaths.empty();
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
@@ -199,7 +206,7 @@ void spawnTraffic(V around){
  auto found=nodesNear(around,1400);
  if(found.empty())return;
  const RoadNode &node=nodes[found[size_t(cityRoll()*found.size())%found.size()]];
- if(!lines[node.road].kind||(node.p-around).len()<(traffic.size()<8?220:620))return;
+ if(!lines[node.road].kind||lines[node.road].track||(node.p-around).len()<(traffic.size()<8?220:620))return;
  for(auto &car:traffic)if((car.p-node.p).len()<150)return;
  constexpr U paints[]={0x4fb8aa,0x6496cc,0xbb81b5,0xeee2ca,0x90ba63,0xffba54};
  TrafficAuto car{node.road,cityRoll()<.5?1:-1,node.s,0,150+cityRoll()*80,0,node.p,paints[int(cityRoll()*6)%6]};
@@ -252,21 +259,28 @@ static bool carsTouch(V a,double aa,V b,double ba){
 }
 // True if moving a car from one spot to the next would press into another car.
 // Moving apart is always allowed, so overlapping cars can free themselves.
-bool carBlocks(V from,V to,double angle,const void *self){
+bool carBlocks(V from,V to,double angle,const void *self,bool pastTraffic=false){
  auto hit=[&](V p,double a){return carsTouch(to,angle,p,a)&&
   (!carsTouch(from,angle,p,a)||(to-p).len()<(from-p).len());};
  bool blocked=false;
- for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
+ for(auto &car:traffic)if(!pastTraffic&&&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
  for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&hit(v.p,v.angle))blocked=true;
  for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
+ for(auto &r:race.rivals)if(hit(r.p,r.angle))blocked=true;
  if(medical.active&&&medical!=self&&hit(medical.p,medical.angle))blocked=true;
  return blocked;
 }
 void trafficTick(double dt){
  for(auto &car:traffic){
+  // A driver jammed for longer than any red light squeezes past other traffic.
+  car.squeeze=max(0.,car.squeeze-dt);
+  car.stuck=car.v<5&&!car.roadblockQueue?car.stuck+dt:0;
+  if(car.stuck>15){car.squeeze=3;car.stuck=0;}
+  if(car.squeeze>0)car.v=max(car.v,60.);
   TrafficAuto old=car;
   V heading;lanePoint(car,&heading);
   car.v=followSpeed(car.v,car.want,roomAhead(car.p,heading,&car),dt);
+  if(car.squeeze>0)car.v=max(car.v,60.);
   double before=car.s;car.s+=car.way*car.v*dt;
   for(auto &c:roadCrosses)for(int side=0;side<2;side++){
    int road=side?c.b:c.a,other=side?c.a:c.b;
@@ -283,7 +297,7 @@ void trafficTick(double dt){
   V step=target-car.p;double reach=max(car.v*1.6,40.)*dt;
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
-  if(carBlocks(old.p,car.p,car.angle,&car)){car=old;car.v=0;continue;}
+  if(carBlocks(old.p,car.p,car.angle,car.squeeze>0?nullptr:&car,car.squeeze>0)){car=old;car.v=0;continue;}
   for(auto &person:people)if(person.hp>0&&car.v>65&&(person.p-car.p).len()<24)injurePerson(person);
   if(mounted>=0){
    auto &mine=parking[mounted];
@@ -315,7 +329,7 @@ vector<V> roadRoute(int from,int to)const{
  return route;
 }
 bool planRoute(V goal){
- gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;autoDetourUntil=0;autoStuck=0;
+ gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;autoSqueezeUntil=0;autoStuck=0;
  // A spot out in the wilds still works: drive to the closest road to it.
  int from=nearestNode(me().p,900),to=nearestNode(goal,900);
  if(to<0)for(int i=0;i<int(nodes.size());i++)
@@ -335,15 +349,6 @@ V routeTarget(size_t i)const{
 }
 void autoDrive(double dt){
  auto &v=parking[mounted];
- if(s.time<autoDetourUntil){
-  V delta=autoDetour-v.p;V heading=delta.unit();double step=min(delta.len(),40*dt),angle=atan2(heading.y,heading.x);
-  V next=v.p+heading*step;
-  if(step>.01&&openAt(next,14)&&!carBlocks(v.p,next,angle,&v)){
-   v.angle+=remainder(angle-v.angle,2*PI)*min(1.,dt*10);
-   v.p=me().p=next;me().a=v.angle;v.speed=40;v.travel+=step;return;
-  }
-  autoDetourUntil=0;
- }
  while(gpsStep+1<gpsLine.size()&&((routeTarget(gpsStep)-v.p).len()<56||
    (routeTarget(gpsStep+1)-v.p).len()<(routeTarget(gpsStep)-v.p).len()))gpsStep++;
  V to=routeTarget(gpsStep)-v.p;
@@ -360,20 +365,22 @@ void autoDrive(double dt){
  if(gpsStep+3>=gpsLine.size())top=min(top,70.);
  double gap=roomAhead(v.p,heading,nullptr);
  autoSpeed=followSpeed(autoSpeed,top,gap,dt);
+ // After a long jam, squeeze past civilian traffic for a few seconds.
+ if(autoStuck>12){autoSqueezeUntil=s.time+4;autoStuck=0;}
+ bool squeeze=s.time<autoSqueezeUntil;
+ if(squeeze)autoSpeed=max(autoSpeed,60.);
  double step=min(to.len(),autoSpeed*dt);
  V q=v.p+heading*step;
- if(!openAt(q,8)){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
- if((autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v)){
-  autoStuck+=dt;v.speed=autoSpeed=0;
-  // Yield first, then make a slow, collision-checked manoeuvre around a jam.
-  if(autoStuck>1)for(V aside:{heading.left(),heading.left()*-1,heading*-1}){
-   V next=v.p+aside*40.*dt;double angle=atan2(aside.y,aside.x);
-   if(!openAt(next,14)||carBlocks(v.p,next,angle,&v))continue;
-   autoDetour=v.p+aside*96;autoDetourUntil=s.time+2.4;break;
-  }
-  return;
+ // Cut off by a wall: aim for the middle of the road again before giving up.
+ if(!openAt(q,8)){heading=(gpsLine[gpsStep]-v.p).unit();q=v.p+heading*step;}
+ bool walled=!openAt(q,8);
+ if(walled&&autoStuck>10){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
+ if(walled||(autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v,squeeze)){
+  // Wait in the queue rather than swerve off the road.
+  autoStuck+=dt;v.speed=autoSpeed=0;return;
  }
- autoStuck=0;
+ // Creeping in a queue still counts towards the jam.
+ autoStuck=gap<48&&autoSpeed<20?autoStuck+dt:0;
  v.angle+=remainder(atan2(heading.y,heading.x)-v.angle,2*PI)*min(1.,dt*10);
  v.p=me().p=q;me().a=v.angle;v.speed=autoSpeed;v.travel+=step;
 }
@@ -496,6 +503,7 @@ void cityTick(double dt){
   if(walkers<10)spawnPerson(Passerby,p,walkers<5?160:560,900);
   if(workers<2&&s.time-sceneTime>60)spawnPerson(CallGirl,p,560,1200);
  }
+ raceTick(dt);
  trafficTick(dt);
  kitTick(dt);
  gunTick(dt);

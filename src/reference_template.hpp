@@ -1,4 +1,5 @@
 #pragma once
+#include "tracks.hpp"
 
 struct ReferenceTemplate {
  vector<Prop> objects;
@@ -6,16 +7,109 @@ struct ReferenceTemplate {
 } referenceTemplate;
 vector<V> fishingPiers;
 
-bool referenceLabel(int x,int y){
- auto within=[&](int l,int t,int r,int b){return x>=l&&x<=r&&y>=t&&y<=b;};
- return within(187,188,255,236)||within(670,285,780,318)||within(400,370,516,398)||
-  within(450,692,540,726)||within(436,186,464,213)||within(643,86,671,113)||
-  within(644,340,671,367);
+// The reference picture's name and shield text, which hides the ground under it.
+constexpr int referenceLabels[][4]={{187,188,255,236},{670,285,780,318},{400,370,516,398},
+ {450,692,540,726},{436,186,464,213},{643,86,671,113},{644,340,671,367}};
+
+// Rebuild the hidden ground by mirroring what lies just above and below each label.
+ReferenceImage referenceLayout(){
+ ReferenceImage layout=imageMap;
+ const int w=layout.width;
+ for(auto [l,t,r,bottom]:referenceLabels)for(int y=t;y<=bottom;y++)for(int x=l;x<=r;x++){
+  int from=y<(t+bottom)/2?2*t-1-y:2*bottom+1-y;
+  layout.pixels[size_t(y)*w+x]=imageMap.pixels[size_t(from)*w+x];
+ }
+ // Level the race sites and build up the last island for the old base.
+ for(int t=0;t<trackCount;t++){
+  auto course=trackCourse(t);double reach=t==dragTrack?8:3.5;
+  vector<V> lane={course[0],trackGate(t)};
+  for(int y=0;y<layout.height;y++)for(int x=0;x<w;x++)
+   if(trackGap({x+.5,y+.5},course)<reach||trackGap({x+.5,y+.5},lane)<3)layout.pixels[size_t(y)*w+x]=0x000040;
+ }
+ return layout;
+}
+
+bool onTrack(V q,double reach){
+ for(int t=0;t<trackCount;t++)if(trackGap(q,trackCourse(t))<reach)return true;
+ return false;
+}
+
+// Join every stranded group of roads to the network with a dry dirt link, or drop
+// its streets when none can be built. Returns the new end of the street range.
+size_t connectRoads(size_t firstStreet,const ReferenceImage &layout){
+ auto &roads=referenceTemplate.roads;
+ const size_t count=roads.size();
+ vector<vector<V>> samples(count);
+ unordered_map<int,vector<pair<V,int>>> grid;
+ auto key=[](int x,int y){return y*4096+x;};
+ for(size_t r=0;r<count;r++){
+  auto curve=roadCurve(roads[r]);
+  for(size_t i=1;i<curve.size();i++){
+   V d=curve[i]-curve[i-1];int steps=max(1,int(ceil(d.len()/32)));
+   for(int j=0;j<=steps;j++){
+    V p=curve[i-1]+d*(j/double(steps));samples[r].push_back(p);
+    grid[key(int(floor(p.x/128)),int(floor(p.y/128)))].push_back({p,int(r)});
+   }
+  }
+ }
+ vector<int> parent(count);
+ for(size_t r=0;r<count;r++)parent[r]=int(r);
+ auto root=[&](int r){while(parent[r]!=r)r=parent[r]=parent[parent[r]];return r;};
+ for(size_t r=0;r<count;r++)for(V p:samples[r]){
+  int cx=int(floor(p.x/128)),cy=int(floor(p.y/128));
+  for(int y=cy-3;y<=cy+3;y++)for(int x=cx-3;x<=cx+3;x++){
+   auto cell=grid.find(key(x,y));if(cell==grid.end())continue;
+   for(auto &[q,other]:cell->second)
+    if(root(other)!=root(int(r))&&(q-p).len()<(roadWidth(roads[r].kind)+roadWidth(roads[other].kind))*.5+8)
+     parent[root(other)]=root(int(r));
+  }
+ }
+ auto dry=[&](V a,V b){
+  int steps=max(1,int(ceil((b-a).len()/32)));
+  for(int i=0;i<=steps;i++){
+   V q=(a+(b-a)*(i/double(steps))-imageMapOrigin())*(1./imageScale);
+   int x=int(q.x),y=int(q.y);
+   if(x<0||y<0||x>=layout.width||y>=layout.height||
+      (layout.pixels[size_t(y)*layout.width+x]&0xff0000))return false;
+  }
+  return true;
+ };
+ vector<bool> dropped(count);
+ for(size_t r=0;r<count;r++){
+  int group=root(int(r));
+  if(group==root(0)||dropped[r])continue;
+  double best=40*imageScale;V from,to;bool found=false;
+  for(size_t m=0;m<count;m++)if(root(int(m))==group)
+   for(size_t i=0;i<samples[m].size();i+=4){
+    V p=samples[m][i];
+    int cx=int(floor(p.x/128)),cy=int(floor(p.y/128));
+    for(int ring=0;(ring-1)*128<best;ring++)
+     for(int y=cy-ring;y<=cy+ring;y++)for(int x=cx-ring;x<=cx+ring;x+=(abs(y-cy)==ring?1:max(1,ring*2))){
+      auto cell=grid.find(key(x,y));if(cell==grid.end())continue;
+      for(auto &[q,other]:cell->second)
+       if((q-p).len()<best&&root(other)==root(0)&&dry(p,q)){best=(q-p).len();from=p;to=q;found=true;}
+     }
+   }
+  if(found){
+   RoadPath link;link.kind=0;link.nodes={from,to};roads.push_back(link);
+   parent[group]=root(0);
+  }else for(size_t m=0;m<count;m++)if(root(int(m))==group)dropped[m]=true;
+ }
+ vector<RoadPath> kept;
+ size_t streets=0;
+ for(size_t r=0;r<roads.size();r++){
+  if(r<count&&dropped[r]&&r>=firstStreet)continue;
+  kept.push_back(roads[r]);
+  if(r<count)streets=kept.size();
+ }
+ roads=move(kept);
+ return streets;
 }
 
 bool prepareReferenceTemplate(){
  if(imageMap.width!=920||imageMap.height!=822||imageMap.pixels.size()!=size_t(920*822))return false;
  referenceTemplate={};imageGround=imageMap;
+ const ReferenceImage layout=referenceLayout();
  int w=imageMap.width,h=imageMap.height;
  vector<unsigned char> mask(size_t(w)*h),visited(size_t(w)*h);
  auto point=[](double x,double y){return imageMapOrigin()+V{x*imageScale,y*imageScale};};
@@ -34,13 +128,28 @@ bool prepareReferenceTemplate(){
  path(1,{{224,305},{312,303},{430,303},{535,303},{617,347}});
  path(1,{{348,0},{347,112},{322,195}});
  path(1,{{557,0},{557,158},{619,158}});
+ // Race tracks, each with a short access road from its start line.
+ const size_t publicRoads=referenceTemplate.roads.size();
+ for(int t=0;t<trackCount;t++){
+  RoadPath road;road.kind=raceTracks[t].road;
+  for(V p:trackCourse(t))road.nodes.push_back(point(p.x,p.y));
+  referenceTemplate.roads.push_back(move(road));
+  V gate=trackCourse(t)[0],best=trackGate(t);
+  // Meet the public road where it really runs, curves and all.
+  double near=1e18;V joint;
+  for(size_t r=0;r<publicRoads;r++)for(V p:roadCurve(referenceTemplate.roads[r])){
+   V q=(p-imageMapOrigin())*(1./imageScale);
+   if((q-best).len()<near){near=(q-best).len();joint=q;}
+  }
+  path(t?1:0,{gate,near<20?joint:best});
+ }
  size_t firstStreet=referenceTemplate.roads.size();
  // Town streets stop at the shore instead of running into the sea.
  auto street=[&](int kind,V a,V b){
   auto wet=[&](V p){
    for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
     int x=int(p.x)+dx,y=int(p.y)+dy;
-    if(x>=0&&y>=0&&x<w&&y<h&&!referenceLabel(x,y)&&(imageMap.pixels[size_t(y)*w+x]&0xff0000))return true;
+    if(x>=0&&y>=0&&x<w&&y<h&&(layout.pixels[size_t(y)*w+x]&0xff0000))return true;
    }
    return false;
   };
@@ -79,6 +188,7 @@ bool prepareReferenceTemplate(){
  }
  for(int y=176;y+16<=286;y+=16)street(0,{160.,y+8.},{286.,y+8.});
  for(int y=697;y+16<=729;y+=16)street(0,{385.,y+8.},{550.,y+8.});
+ const size_t streetsEnd=connectRoads(firstStreet,layout);
 
  for(const auto &road:referenceTemplate.roads){
   auto curve=roadCurve(road);
@@ -90,15 +200,15 @@ bool prepareReferenceTemplate(){
     V p=a+d*(j/double(steps));
     for(int y=max(0,int(floor(p.y-radius)));y<=min(h-1,int(ceil(p.y+radius)));y++)
      for(int x=max(0,int(floor(p.x-radius)));x<=min(w-1,int(ceil(p.x+radius)));x++)
-      if(!referenceLabel(x,y)&&hypot(x+.5-p.x,y+.5-p.y)<=radius)mask[size_t(y)*w+x]=1;
+      if(hypot(x+.5-p.x,y+.5-p.y)<=radius)mask[size_t(y)*w+x]=1;
    }
   }
  }
 
  auto roof=[&](int x,int y){
   size_t i=size_t(y)*w+x;
-  if(mask[i]||referenceLabel(x,y))return false;
-  return (imageMap.pixels[i]&0x00ff00)!=0;
+  if(mask[i])return false;
+  return (layout.pixels[i]&0x00ff00)!=0;
  };
  auto town=[&](int left,int top,int right,int bottom){
   vector<int> component;
@@ -144,8 +254,8 @@ bool prepareReferenceTemplate(){
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
   int i=y*w+x;
   if(mask[i]&&nearest[i]<0)return false;
-  U cell=imageMap.pixels[mask[i]?nearest[i]:i];
-  referenceWater[i]=x<12||x>=w-10||(!referenceLabel(x,y)&&(cell&0xff0000)!=0);
+  U cell=layout.pixels[mask[i]?nearest[i]:i];
+  referenceWater[i]=x<12||x>=w-10||(cell&0xff0000)!=0;
  }
  vector<unsigned char> ocean(mask.size()),distance(mask.size(),255);
  queue.clear();
@@ -164,9 +274,10 @@ bool prepareReferenceTemplate(){
   int start=y*w+x;
   if(!referenceWater[start]||ocean[start]||checked[start])continue;
   pond.clear();pond.push_back(start);checked[start]=1;
-  bool glades=false;
+  bool glades=false,crossed=false;
   for(size_t i=0;i<pond.size();i++){
    int q=pond[i],qx=q%w,qy=q/w;
+   crossed|=mask[q]!=0;
    glades|=qx>230&&qx<610&&qy>275&&qy<610;
    for(auto [dx,dy]:array<pair<int,int>,4>{{{1,0},{-1,0},{0,1},{0,-1}}}){
     int nx=qx+dx,ny=qy+dy;if(nx<0||nx>=w||ny<0||ny>=h)continue;
@@ -174,7 +285,8 @@ bool prepareReferenceTemplate(){
     if(referenceWater[n]&&!ocean[n]&&!checked[n]){checked[n]=1;pond.push_back(n);}
    }
   }
-  if(pond.size()<size_t(glades?5:24))for(int q:pond)referenceWater[q]=0;
+  // Small ponds that a road would run through are filled in.
+  if(pond.size()<size_t(crossed?80:glades?5:24))for(int q:pond)referenceWater[q]=0;
  }
  queue.clear();
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
@@ -199,7 +311,7 @@ bool prepareReferenceTemplate(){
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
   int i=(y+1)*(w+1)+x+1;
   density[i]=density[i-1]+density[i-(w+1)]-density[i-(w+2)]+
-   (((imageMap.pixels[size_t(y)*w+x]&0x00ff00)!=0&&!referenceLabel(x,y))?1:0);
+   ((layout.pixels[size_t(y)*w+x]&0x00ff00)!=0?1:0);
  }
  auto urbanDensity=[&](int x,int y){
   int l=max(0,x-8),r=min(w,x+8),t=max(0,y-8),b=min(h,y+8);
@@ -227,6 +339,13 @@ bool prepareReferenceTemplate(){
    if((x%32==0||y%25==0)&&(field&1))color=0x557c3a;
   }else color=grass[noise%5];
   imageGround.pixels[i]=color;
+ }
+
+ // The figure-8 is a dirt track.
+ {
+  auto course=trackCourse(0);
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(trackGap({x+.5,y+.5},course)<1.1)
+   imageGround.pixels[y*w+x]=terrainNoise(x,y)&1?0x9a6a45:0x8b5e3c;
  }
 
  // Fishing piers run from the village's south shore out into the cove.
@@ -267,7 +386,7 @@ bool prepareReferenceTemplate(){
  auto lot=[&](V p,V inward){
   V q=(p-imageMapOrigin())*(1./imageScale);
   int x=int(q.x),y=int(q.y);
-  if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||distance[y*w+x]<2||referenceLabel(x,y)||
+  if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||distance[y*w+x]<2||onTrack(q,5)||
       swampPocket(x,y)||(urbanDensity(x,y)<=30&&!village(q))||pier[y*w+x]||pavement.count(terrainKey(p)))return;
   // Leave the Mangrove Cove and Cayo Vista tow yards open.
   if((q-V{232,250}).len()<1.5||(q-V{481,711}).len()<1.5)return;
@@ -313,16 +432,33 @@ bool prepareReferenceTemplate(){
    }
   }
  };
- for(size_t r=firstStreet;r<referenceTemplate.roads.size();r++){
+ for(size_t r=firstStreet;r<streetsEnd;r++){
   V a=referenceTemplate.roads[r].nodes.front(),b=referenceTemplate.roads[r].nodes.back();
   V along=(b-a)*(1./(b-a).len()),side={-along.y,along.x};
   for(double t=80;t<=(b-a).len()-80;t+=64){
    lot(a+along*t+side*80,side);lot(a+along*t-side*80,side*-1);
   }
  }
+ // The closed military base: hangars and broken fencing beside the drag strip.
+ {
+  auto strip=trackCourse(dragTrack);
+  V a=point(strip.front().x,strip.front().y),b=point(strip.back().x,strip.back().y);
+  V along=(b-a)*(1./(b-a).len()),south={along.y,-along.x};
+  auto place=[&](int type,V p){
+   p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
+   V q=(p-imageMapOrigin())*(1./imageScale);
+   int x=int(q.x),y=int(q.y);
+   if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||pavement.count(terrainKey(p))||built.count(terrainKey(p)))return;
+   referenceTemplate.objects.push_back({type,p,0,5});built.insert(terrainKey(p));
+  };
+  for(double t:{.2,.5,.8})for(int row=0;row<3;row++)for(int col=0;col<5;col++)
+   place(WarehouseLot,a+(b-a)*t+along*(col*32.)+south*(192+row*32.));
+  for(double t=0;t<(b-a).len();t+=32)if(terrainNoise(int(t),7)%4)place(FencePanel,a+along*t+south*384);
+  for(double t:{.35,.65})place(ParkedVan,a+(b-a)*t+south*192);
+ }
  for(int y=2;y<h-2;y+=2)for(int x=12;x<w-10;x+=2){
-  int i=y*w+x;U cell=imageMap.pixels[i];
-  if(referenceWater[i]||mask[i]||pier[i]||referenceLabel(x,y)||(cell&0x80)==0)continue;
+  int i=y*w+x;U cell=layout.pixels[i];
+  if(referenceWater[i]||mask[i]||pier[i]||(cell&0x80)==0||onTrack({x+.5,y+.5},4))continue;
   unsigned n=terrainNoise(x*7,y*7);
   bool glades=x>230&&x<610&&y>275&&y<610,city=x>600&&y<560;
   if(n%(glades?5:city?20:9))continue;

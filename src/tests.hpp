@@ -475,6 +475,17 @@ int tests(bool images){
     commercialCells.count(terrainKey(a.p+V{0,32}))&&commercialCells.count(terrainKey(a.p+V{32,32}));
   check(phones>100&&wideBusinesses>20,"towns contain public phones and businesses spanning multiple rows");
   check(drowned==0,"no town street runs into the water");
+  {
+   int labels=0;
+   for(auto &a:fresh.objects)if(a.type==TownBuilding){
+    V p=(a.p-imageMapOrigin())*(1./imageScale);
+    for(auto [l,t,r,b]:referenceLabels)labels+=p.x>=l&&p.x<=r&&p.y>=t&&p.y<=b;
+   }
+   check(labels>20,"ground under the map's names is built on");
+   bool tracks=true;
+   for(int t=0;t<trackCount;t++)tracks&=g.trackReady(t);
+   check(tracks,"the figure-8, oval and drag strip are all laid");
+  }
   world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
   editorScene(g);
   V labelPoint=imageMapOrigin()+V{725,302}*imageScale;
@@ -668,6 +679,20 @@ int tests(bool images){
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
   for(V town:{V{222,213},V{725,302},V{463,383},V{481,711}})
    check(g.planRoute(imageMapOrigin()+town*imageScale),"autopilot routes from the start to each region");
+  // Enter the drags, cross the line first and collect the prize.
+  {
+   V start=g.trackStart(dragTrack);
+   g.parking[g.mounted].p=g.me().p=start;g.me().money=500;g.streetStars=0;
+   g.streetRaceAction();
+   bool entered=g.race.track==dragTrack&&g.me().money==500-raceTracks[dragTrack].fee;
+   g.s.time=g.race.go+1;
+   V finish=g.race.grid+(g.race.line[1]-g.race.line[0]).unit()*(dragDistance+10);
+   g.parking[g.mounted].p=g.me().p=finish;
+   g.raceTick(1/60.);
+   check(entered&&g.race.track<0&&g.me().money==500-raceTracks[dragTrack].fee+raceTracks[dragTrack].prize,
+    "a drag race charges entry and pays the winner");
+  }
+  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
   // Drive the whole way to the city through live traffic.
   g.planRoute(imageMapOrigin()+V{725,302}*imageScale);
   for(int i=0;i<60*600&&g.autopilot;i++)g.blankUpdate({},1/60.);

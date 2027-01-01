@@ -8,6 +8,7 @@
 #include "earth.hpp"
 #include "driving.hpp"
 #include "reference.hpp"
+#include "tracks.hpp"
 #include "city_presets.hpp"
 #include "tale.hpp"
 struct Car {
@@ -109,6 +110,7 @@ struct Game {
  #include "search.inc"
  #include "tale.inc"
  #include "gps.inc"
+ #include "race.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
   if(terrainOnly){

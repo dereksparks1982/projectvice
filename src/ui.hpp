@@ -221,6 +221,14 @@ void blankScene(Game &g){
    if(v.hp<=0){hood.r(20+puff*3,-2,11,11,0x928f96);hood.r(28+puff*4,-9,9,9,0xb4b0ba);}
   }
  }
+ if(g.race.track>=0){
+  if(g.race.track!=dragTrack){
+   V ahead;g.coursePoint((g.race.gate%g.lapGates+1)*g.race.along.back()/g.lapGates,&ahead);
+   Stamp gate(g.raceGate(),atan2(ahead.y,ahead.x));
+   for(int i=-6;i<6;i++)gate.r(-5,i*16,10,8,i%2?ink:gold);
+  }
+  for(auto &r:g.race.rivals)vehicle({r.p,r.angle,0,r.color,0},false,false);
+ }
  if(terrainOnly&&g.tow.active){
   auto &t=g.tow;
   if(t.hooked){
@@ -335,6 +343,10 @@ void routeMap(Game &g){
  for(size_t i=g.gpsStep;g.hasDestination&&i<g.gpsLine.size();i++)dot(g.gpsLine[i],1,gold);
  if(g.hasDestination)dot(g.gpsGoal,6,gold);
  dot(g.me().p,5,pink);
+ for(int t=0;t<trackCount;t++)if(g.trackReady(t)){
+  V q=at(g.trackStart(t));box(int(q.x)-6,int(q.y)-6,13,13,gold,ink,2);
+  txt(t==dragTrack?"DRAGS":t?"OVAL":"FIGURE 8",q.x,q.y+14,1,gold);
+ }
  for(auto &yard:g.yards){V q=at(yard);box(int(q.x)-7,int(q.y)-7,15,15,0xff7b1c,ink,2);txt("TOW",q.x,q.y+15,1,0xff7b1c);}
  meter("CLICK WHERE TO GO / M OR ESC CLOSES",220,8,520,cream);
 }
@@ -484,6 +496,7 @@ void blankDraw(Game &g){
    meter("TAB / MIDDLE WEAPONS   J DROP   M MAP",8,50,430,ice);
    meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
+   if(string racing=g.raceStatus();!racing.empty())meter(racing,220,412,728,ice);
    if(g.radioOn)meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){

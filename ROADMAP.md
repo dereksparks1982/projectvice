@@ -2804,6 +2804,36 @@ The first marker-free ambient opportunity is live: a Manta carrier moves with or
 
 The F12 workspace combines terrain, road and decoration tools with undo, locked layers and reversible playtesting. Painted roads support driving and police routing but do not yet create civilian traffic links. Building authoring and traffic links remain editor priorities.
 
+## Player-requested features (roadmap)
+
+### Driving and mud
+- Driving feels like a motor turning wheels: weight, momentum, slides and wheelspin, never glued to the road.
+- Pavement, gravel, dirt and mud each drive differently.
+- Lean into mud like *MudRunner*: sinking, bogging down, rutting and churning.
+- A mud-runner track in the swamps and a series of mud racing events against AI, alongside the other race tracks.
+
+### Opening sequence (required to unlock the open world)
+- Kit drives while Ray shoots; Ray's shots keep missing, so Kit tells him to take the wheel. Kit keeps the only gun and shoots at police; the player only drives.
+- A midway roadblock throws a spike strip that flattens some of the tyres.
+- The chase stays on the road: no off-road driving during it.
+- The guidance arrow then points to a swamp buggy, driven off the highways through the swamp to Mangrove Cove.
+- Chapter one has no deadline: stay as long as you like, with more stores, features and incentives.
+
+### Mangrove Cove ally and side missions
+- Ray's brother from another mother hides the pair and gives work. Proposal: junkyard owner and fence who scraps hot vehicles (including the swamp buggy) and cooks on the side. A crooked sheriff can be a separate contact. **Open decision.**
+- Classic side missions from Mangrove Cove: taxi, vigilante and fire-fighting.
+
+### Racing
+- Dirt figure-8 near Mangrove Cove, paved oval near Pen City and drag strip at the closed military base past Cayo Vista.
+- Later: race betting, more events and rivals.
+
+### Friendships
+- A friend stays a friend unless either side betrays the other (see `docs/ENCOUNTERS.md`).
+
+### Stock market and phone
+- One stock market. Visit the exchange to buy or sell, or call the exchange if rich enough to have a phone.
+- A phone may be a story gift, paid for by someone else, self-paid, or stolen and cut off weeks or months later, so sometimes there is none. **Open:** payment and timing.
+
 ## Next build sequence
 
 | Working title | Scope | Demonstration |

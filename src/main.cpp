@@ -499,7 +499,9 @@ int run(bool smoke){
   radio.volume=g.radioVolume;
   radio.enabled=customRadio;
   if(customRadio&&!radio.service()){g.radioOn=false;radio.enabled=false;g.note(radio.error,5);customRadio=false;}
-  music.selected=musicEnabled&&!customRadio?chosen:Music::Off;
+  static AmbientMusic ambient;
+  bool heard=title||manualMusic||g.view==8||ambient.plays(chosen,g.s.time);
+  music.selected=musicEnabled&&!customRadio&&heard?chosen:Music::Off;
   if(!title&&musicEnabled&&!music.available(chosen)){
    if(missingMusic!=chosen){
     if(g.view==8)g.editStatus="MUSIC FILE MISSING";else g.note("MUSIC FILE MISSING");

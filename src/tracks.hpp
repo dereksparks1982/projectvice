@@ -1,0 +1,36 @@
+#pragma once
+
+// Track layouts in reference-map pixels, shared by the map generator and races.
+struct RaceTrack{const char *name;int road,laps,rivals,fee,prize;};
+constexpr int trackCount=3,dragTrack=2;
+constexpr RaceTrack raceTracks[trackCount]={
+ {"MANGROVE FIGURE-8",0,2,3,50,250},
+ {"PEN CITY OVAL",2,2,3,75,400},
+ {"OLD BASE DRAGS",2,1,1,40,150}};
+// World units from the drag start line to the timing lights.
+constexpr double dragDistance=4800;
+
+// The first point is the start line; lap courses end where they began.
+inline vector<V> trackCourse(int t){
+ if(t==dragTrack)return {{100,767},{36,797}};
+ vector<V> course;
+ for(int i=0;i<=48;i++){
+  double a=(i+36)*2*PI/48;
+  course.push_back(t?V{575+18*cos(a),242+11*sin(a)}:V{277.5+16*sin(a),318+9*sin(2*a)});
+ }
+ return course;
+}
+// Where each start line's access lane meets the public road.
+inline V trackGate(int t){
+ constexpr double at[trackCount][2]={{261.5,303},{575,213},{100,752}};
+ return {at[t][0],at[t][1]};
+}
+inline double trackGap(V p,const vector<V> &course){
+ double best=1e18;
+ for(size_t i=1;i<course.size();i++){
+  V a=course[i-1],d=course[i]-a;
+  double u=clamp((p-a).dot(d)/max(1e-9,d.dot(d)),0.,1.);
+  best=min(best,(p-a-d*u).len());
+ }
+ return best;
+}
