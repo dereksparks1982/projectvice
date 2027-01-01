@@ -35,11 +35,14 @@ void vehicle(const Car&a,bool flash,bool night){
  if(a.type==3){r(-39,-15,43,30,ink);r(-35,-9,36,18,road);r(-34,-10,34,3,gold);r(-34,7,34,3,gold);r(-56,-4,52,9,deep);r(-49,-2,47,4,0xb7b2c1);r(1,-16,10,32,0xee7432);r(2,-14,8,8,flash?white:gold);r(2,5,8,8,flash?gold:white);}
  if(night)for(int i:{-1,1})glow(a.p+dir(a.a)*57+dir(a.a).left()*(i*12),33,cream,42);
 }
-void person(V p,U col,double a,double step,int skin=0){
+void person(V p,U col,double a,double step,int skin=0,bool armed=false){
  if(!visible(p))return;
  Stamp t(p,a);int k=round(4*sin(step));U c=skin%2?0xbd6648:0xe7a576;
  b(p.x-6,p.y-6,19,22,0x3d364d);
- for(int i:{-1,1}){t.r(i*k-5,i*7-3,11,6,ink);t.r(i*k-2,i*7-2,7,4,white);t.r(-i*k-6,i*10-2,12,5,c);}
+ for(int i:{-1,1}){
+  t.r(i*k-5,i*7-3,11,6,ink);t.r(i*k-2,i*7-2,7,4,white);
+  if(!armed)t.r(-i*k-6,i*10-2,12,5,c);
+ }
  t.r(-9,-10,17,20,ink);t.r(-7,-8,14,16,col);t.r(0,-5,8,10,c);t.r(-5,-6,10,12,skin==2?0x714630:ink);t.r(-3,-4,6,7,skin==2?0xbc7337:0x513449);
 }
 string clockstr(double t){
@@ -148,15 +151,41 @@ void blankScene(Game &g){
  }
  paintedTerrain();
  earthArt(s.earth,g.camera);
- for(auto &a:g.view==8?g.draft:world.objects)
-  if(a.type!=WorldWipe&&(g.view!=8||g.layerShown(a.type)))decor(a.type,a.p,s.time);
+ auto &objects=g.view==8?g.draft:world.objects;
+ if(g.view==8&&g.layerShown(Residential))for(auto &a:objects)if(zoneTool(a.type))planArt(a,s.time,true);
+ for(auto &a:objects)
+  if(a.type!=WorldWipe&&!zoneTool(a.type)&&(g.view!=8||g.layerShown(a.type))&&
+     (!terrainOnly||g.view==8||!actorTool(a.type)))planArt(a,s.time,g.view==8);
  if(terrainOnly&&g.view==8){origin();return;}
+ for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
+ for(size_t i=0;i<g.parking.size();i++){
+  auto &v=g.parking[i];
+  if(v.cab){
+   vehicle({v.p,v.angle,0,gold,0},false,false);
+   Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
+  }else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted);
+ }
+ if(terrainOnly){
+  int inside=g.roofAt(g.me().p);
+  V corner=g.camera-center;
+  for(int y=int(floor(corner.y/32))*32;y<corner.y+H;y+=32)
+   for(int x=int(floor(corner.x/32))*32;x<corner.x+W;x+=32){
+    V p{x+16.,y+16.};int id=g.roofAt(p);
+    if(!id||id==inside)continue;
+    b(x,y,32,32,0x995642);
+    for(int i=0;i<32;i+=8){b(x,y+i,32,2,0x643e3d);b(x,y+i+2,32,1,0xc57956);}
+    if(g.roofAt(p-V{32,0})!=id)b(x,y,3,32,ink);
+    if(g.roofAt(p+V{32,0})!=id)b(x+29,y,3,32,ink);
+    if(g.roofAt(p-V{0,32})!=id)b(x,y,32,3,ink);
+    if(g.roofAt(p+V{0,32})!=id)b(x,y+29,32,3,ink);
+   }
+ }
  if(g.afloat()){Stamp k(g.boat().p,g.boat().a);k.r(-40,-16,82,32,ink);k.r(-36,-13,72,26,cream);}
  for(int i=0;i<s.count;i++)if(g.occupied(i)||s.cars[i].owner>=0){vehicle(s.cars[i],false,false);trimArt(g,i);}
  for(int i:{1-s.active,s.active}){
   if(terrainOnly&&i!=s.active)continue;
   auto &h=s.h[i];
-  if(s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type)))
+  if(g.mounted<0&&s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type)))
    person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
   V a=h.p-V{0,h.car>=0?44.:27.};
   if(s.active==i)for(int j=0;j<7;j++)b(a.x-7+j,a.y+j,15-2*j,2,colors[i]);
@@ -168,7 +197,16 @@ void blankDraw(Game &g){
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
-  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":"F12 BUILDER   WASD WALK   ESC PAUSE",145,488,665,cream);
+  string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  F EXIT";
+  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  F12 EDIT  SPACE SIM  1-3 "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  if(!g.view&&g.phoneOpen){
+   box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
+   txt("1 CALL A CAB   2 INFORMANT   3 COURIER JOB",480,251,2,cream);
+   txt("E OR ESC TO HANG UP",480,313,2,gold);
+  }
+  if(g.deliveryTo>=0)meter("MESSAGE / E AT PHONE "+g.streetBearing(g.deliveryTo),110,18,740,gold);
+  else if(g.ringing>=0)meter("RING RING / E TO ANSWER / "+g.streetBearing(g.ringing),110,18,740,ice);
+  if(g.ttl>0)meter(g.info,110,444,740,gold);
   return;
  }
  b(0,0,W,40,ink);txt("BLANK WORLD   /   "+names[g.s.active],18,20,2,mint,-1);
@@ -201,8 +239,10 @@ void draw(Game &g){
  for(int i:{1-s.active,s.active}){
   auto &h=s.h[i];
   if((i==s.active&&g.flight.kind)||(i==1&&g.partnerWithRay()&&s.tale.riding))continue;
+  auto &loadout=s.fight.heroes[i];
+  bool armed=loadout.weapon!=Fists&&loadout.dead<=0&&(i==s.active||h.car<0);
   if((h.car<0&&s.coast.trip[i].boat<0)||(h.car>=0&&bike(s.cars[h.car].type)))
-   person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
+   person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i,armed);
   carried(g,i);
  }
  effects(g);

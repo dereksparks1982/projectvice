@@ -6,17 +6,25 @@ The game opens in the builder on terrain and water only. The original geography 
 
 ## The workspace
 
-The left catalogue contains terrain, surfaces, plants, props and services. The centre shows the world; at zoomed-out scales it uses a simplified overview. The right side contains tools, layer visibility and selection. WASD pans; hold Shift to pan quickly. The pointer snaps to a 32-unit grid.
+Scroll to **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** at the bottom of the catalogue. Place riders on open land or a painted road using the Props layer. In **V** playtest they follow connected road cells, turning back at dead ends, or ride across open ground. Each playtest starts at the saved or draft placements. Officers ride without pursuing the player.
+
+The top tabs switch departments. Click a thumbnail on the left to paint, or its **+** to pin it to **Favorites** for the current session. **-** unpins it. Scroll the catalogue or use **Prev / Next**. Click the search field or press **/** to search all departments. Click a result or press Enter to use the first match. The lower toolbar provides undo, redo, brush size, zoom, overview, planning views, save and playtest.
+
+The centre shows the world; at zoomed-out scales it uses a simplified overview. The right side contains tools, layer visibility and the inspector. WASD pans; hold Shift to pan quickly. The pointer snaps to a 32-unit grid.
 
 | Input | Result |
 | --- | --- |
-| **1** | Paint with a left-click or drag; right-drag erases |
+| **1** | Paint with a left-click or drag |
 | **2** | Select an existing visible object |
 | **3** | Draw a straight snapped line between two clicks |
 | **4** | Fill the snapped rectangle between two clicks |
 | **5** | Polygon: click three or more corners, then Enter to fill |
 | Left-click | Use the active tool |
-| Right-click | Erase the visible object in that cell |
+| **6** or **Eraser** | Left-click or drag to remove the top visible placement in each cell |
+| **7** Curve | Click the start, a bend control point, then the end |
+| **8** Ring | Click the centre, then a point on the circumference |
+| **9** Block copy | Click two opposite corners. **Y** rotates the copy, **I** mirrors it. Click to paste, **Esc** cancels the selection |
+| Right-drag | Pan the map without editing, even with Eraser selected |
 | **[ / ]** | Decrease / increase brush radius |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **, / .** | Zoom out / in |
@@ -25,7 +33,7 @@ The left catalogue contains terrain, surfaces, plants, props and services. The c
 | **F** | Load and centre your reference image at the camera |
 | **N** | Show / hide the loaded reference image |
 | **; / '** | Shrink / enlarge the reference image |
-| **J** | Jump between catalogue pages |
+| **J** | Jump between the first and last catalogue pages |
 | **/** | Type a catalogue search; Enter accepts it and Esc clears it |
 | **P** | Sample the object beneath the pointer |
 | **U / R** | Undo / redo, up to 64 complete operations |
@@ -33,12 +41,12 @@ The left catalogue contains terrain, surfaces, plants, props and services. The c
 | **Q** | Preview the selected layout at the pointer; **Y** places it, **N** cancels |
 | **0** | Wipe the entire map, or restore the built-in map (asks **Y / N**) |
 
-A drag, line, box or polygon is one undo operation. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. The complete layer is limited to 20,000 objects.
+A drag, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. The complete layer holds up to 1,000,000 records.
 Polygon cell membership uses Clipper2 integer geometry; boundary cells retain the editor's existing half-open fill rule.
 
-Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a drivable road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Use the same brush with right-click to erase its layer. Water that would cover a road, building or placed object, or a road under a building or prop, asks for **Y** to confirm or **N** to cancel; the edit does not move or delete the object. **K** displays the game's approximate, stylised outline, not a surveyed or imported real-world tracing.
+Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Water that would cover a road, building or placed object, or a road under a building or prop, asks for **Y** to confirm or **N** to cancel; the edit does not move or delete the object.
 
-Right-click with **LAND** to turn built-in land into water. Right-click with **PALM**, **PINE**, **BUSH** or **FLOWERS** to clear generated vegetation in the cell after removing any placed object. Alternatively, paint with **CLEAR TREES** to suppress generated vegetation without removing placed plants; right-click with that tool to restore it. Trees are cleared by their centre, so a larger brush can help when clicking their edges. These tools do not remove built-in buildings or roads; use the whole-map wipe for that.
+Select **Eraser** and left-click to remove a placement. Dragging back over a cell in the same stroke leaves underlying placements intact. Hidden layers are protected. Select a catalogue item or press **1** to return to painting. To remove original land, paint **WATER**.
 
 ## Wipe the entire map
 
@@ -54,7 +62,7 @@ A wiped map is stored as a reserved PEN6 record (type 1000). Builds without this
 
 Press **Z** to choose City 1, City 2, Crossroads or Village. Point at the centre of a large open area and press **Q**; the proposed roads and buildings appear as an overlay. Press **Y** to place or **N** to cancel. The layouts are four fixed citygen-generated templates, not an unlimited random generator. The game itself needs no Node.js or network access.
 
-The whole road layout must fit on land and avoid existing structures and placed objects, or placement is cancelled. Individual buildings that overlap existing roads, structures, objects or people are skipped. The preview shows the full template before those checks. Ground, Nature and Props layers must be shown. One **U** undoes the entire placement. Roads and solid building tiles can also be edited individually; buildings block movement and projectiles but do not yet have interiors or services. Police can use connected road cells; civilian traffic does not yet follow these roads.
+The whole road layout must fit on land and avoid existing structures and placed objects, or placement is cancelled. Individual buildings that overlap existing roads, structures, objects or people are skipped. The preview shows the full template before those checks. Ground, Nature and Props layers must be shown. One **U** undoes the entire placement. Roads and solid building tiles can also be edited individually; buildings block movement but do not yet have interiors. Place traffic manually to use these roads.
 
 ## Trace a reference image
 
@@ -62,9 +70,34 @@ Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/
 
 The reference is a translucent editor guide only. It does not change the terrain, appear in playtest, or travel with a `.pvmap` export. Reload it after restarting the game; send the image separately if you want to share it.
 
+## Rooms and decoration
+
+1. In **Build**, choose Wood Floor, Tile Floor or Carpet, then use **Box** on clear land. Build on the map itself, not inside a solid preset building.
+2. Draw walls with **Line**. A Wall, Window or Fence blocks one full cell in playtest. Replace a segment with a Doorway or Gate to make a passage. Use **T** to move the player out of the construction area first.
+3. In **Interiors** or **Deco**, choose a thumbnail. Use **Rotate** or **O** for quarter turns and pick one of nine swatches or press **- / =**. At full zoom the pointer previews the finished item. A floor and a furnishing can share a cell. Furniture and outdoor decorations are visual props, not interactive appliances.
+4. Use **Select** on a placed item to change its properties. Arrow keys nudge furniture and decorations, **D** duplicates at the pointer, and **P** samples the item, rotation and finish. **Block Copy** can repeat an entire furnished room. **Save** and **Export** preserve finishes and orientation.
+
+**Automatic roofs.** Fill the interior with floor tiles and enclose all four sides with walls, windows and at least one exterior doorway. Leave clear land on both sides of each door. In playtest, stand one cell beside the doorway and press **F** to cross it. The roof lifts for that building only, including rooms joined by internal doors. Leave through an exterior doorway to restore the roof. Gates stay open and do not enclose roofs. The editor always shows the layout.
+
+**Blue phones.** Place **Deco → Phone Booth**. On foot, **E** talks to a nearby pedestrian or officer, or uses a nearby phone. Dial **1** to summon a driveable cab to a clear road within eight cells, **2** for directions to the nearest civic facility, or **3** to relay a message to another booth for $5. With two booths, a nearby phone may ring: **E** accepts a relay job, or ignore the call. Calls, jobs and cabs are playtest-only.
+
+## City tools
+
+Pick a brush first, then a construction tool. Lines, curves and rings connect road and path cells edge to edge. Block copy takes all visible placements in the rectangle. The first corner is the paste anchor; paste into empty space to avoid overwriting work. Rotate and mirror also transform direction arrows. Each paste is independently undoable.
+
+**Streets.** Draw Road first. Add One Way, No Left, No Right, Speed Limit, Signal and Stop Sign to road cells. Separate parallel one-way roads can form opposing lanes. Use **O** to rotate an arrow or starting direction and **- / =** to adjust a selected speed limit (10 to 90 displayed units). Traffic obeys the limits, alternates east-west and north-south signal phases every four simulation seconds and pauses at stop signs. These controls guide simulated traffic, not the player.
+
+**Traffic.** Place traffic cars and patrol cars on roads. Pedestrians and foot cops follow connected sidewalks and crosswalks; cyclists can follow bike lanes. Route a bus by painting Bus Route over a road, marking Bus Stops and placing a City Bus on the route. It waits two simulation seconds at each stop. Vehicles prefer straight ahead, then right, left and finally a U-turn. This is a route preview, not collision-aware traffic, passenger demand or police pursuit.
+
+**Zoning.** Paint residential, commercial, industrial, farm, mixed-use or park areas. Select a zone or building and use **- / =** for one to nine floors. **Y** outside Block Copy and confirmation prompts develops vacant roadside zone cells across the draft, including those separated from the road by one sidewalk cell. Farms develop one floor; parks remain open. **U** reverses development. Tab shows planned housing and job capacity based on building cells and floors, not simulated residents.
+
+**Utilities and overlays.** Connect Power Line, Water Pipe or Sewer Pipe from a cell next to the matching Power Plant, Water Tower or Sewer Works to the building cell itself. Lines can overlap without connecting to other utility types. **Tab** cycles zoning, power, water, sewer, fire, police, hospital, waste, last playtest traffic and normal view. Pink marks disconnected lines and buildings. Fire stations, police HQs, hospitals and waste depots show planning radii adjustable with **- / =**. These views measure connectivity or distance, not resource flow or dispatch. Traffic colours count departures by non-pedestrian map actors; restarting playtest clears the counts.
+
+**Street playtest.** Parking paints a bay. Place a Parked Car, Parked Moto or Parked Bike separately. Press **T** nearby, then **V**. Use **F** to enter or exit at low speed, **W/S** to accelerate or reverse, **A/D** to steer and **Shift** to brake or pedal faster. **Space** freezes or resumes map actors while you explore. **1 / 2 / 3** set normal, double or quadruple simulation speed. **Esc** pauses everything. **F12** returns to the editor. Driving never changes the saved vehicle locations.
+
 ## Selection and properties
 
-Choose Select with **2**, then click an object. Arrow keys move it by one cell. **D** duplicates it at the pointer, or one cell to the right when the pointer is still on the source. **X** deletes it. Terrain, roads, building tiles and vegetation masks can be selected and deleted, but must be repainted rather than moved or duplicated.
+Choose Select with **2**, then click an object. Arrow keys move ordinary props by one cell. **D** duplicates them at the pointer, or one cell to the right when the pointer is still on the source. **X** deletes the selection. Use Block Copy or repaint for terrain, roads, building tiles, vegetation masks and grid-based city tools.
 
 For working fuel pumps and other services, **O** cycles the operator and **− / =** decreases or increases the fuel delivered per dollar. Sampling with **P** copies the object's brush, operator and price into the placement settings. Existing service behaviour is live during a playtest.
 
@@ -106,4 +139,4 @@ To share the whole local project, run `sh tools/export-project.sh` from the proj
 6. Press **F12** to return. Use **U** to revise or **S** to keep the pass.
 7. Press **E** after a substantial session to make a shareable copy in Documents.
 
-Shoreline overrides affect walking, driving, boats and the map. Painted roads are driveable hard surfaces and police can route along connected roads; use a brush at least 160 units wide for the 64-unit navigation grid and check connections in playtest. Roads over water are bridges that boats can travel under. Painted roads do not yet create new civilian traffic routes. Existing generated roads, building footprints and spawns still come from county data and code; water does not automatically relocate them. A wiped map has none of them.
+Shoreline overrides affect walking, driving and the map. Painted roads are driveable hard surfaces. Roads over water act as bridges. Manually placed traffic follows connected road cells. Painting water does not relocate objects; actors on blocked or submerged cells do not start in playtest.

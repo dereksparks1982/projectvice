@@ -1,9 +1,91 @@
 #pragma once
+#include "studio_art.hpp"
+void decor(int type,V p,double t);
+void drawRider(int type,V p,double angle,double travel,bool occupied=true){
+ if(!visible(p))return;
+ if(type==CityBus){
+  Stamp k(p,angle);k.r(-44,-15,88,30,ink);k.r(-42,-13,84,26,gold);
+  for(int x=-39;x<34;x+=10)for(int y:{-12,8})k.r(x,y,8,4,deep);
+  k.r(32,-11,7,22,ice);k.r(-23,-6,32,12,cream);return;
+ }
+ if(type==Walker||type==PatrolFoot){person(p,type==Walker?gold:blue,angle,travel*.17,type==Walker?1:2);return;}
+ if(type==TrafficCar||type==PatrolCar){vehicle({p,angle,0,type==PatrolCar?white:mint,type==PatrolCar?2:0},false,false);return;}
+ bool cop=policeRider(type),motorized=type>=MotorRider;
+ Stamp t(p,angle);
+ if(motorized)vehicle({p,angle,0,0xd57445,cop?PoliceBike:CivilBike},false,false);
+ else{
+  for(int x:{-21,10}){t.r(x,-2,12,5,ink);t.r(x+1,0,10,1,ice);}
+  t.r(-14,-2,29,4,cop?white:gold);t.r(11,-10,3,21,ink);
+  t.r(-12,-4,7,8,deep);
+ }
+ if(!occupied)return;
+ person(p,cop?blue:motorized?red:mint,angle,motorized?0:travel*.12,cop?2:1);
+ t.r(-4,-5,9,10,cop?white:gold);
+ if(cop){t.r(-1,-5,3,10,blue);t.r(-8,-3,3,6,gold);}
+}
+void parkedArt(int type,V p,double angle,double travel,bool mounted){
+ if(type==ParkedCar)vehicle({p,angle,0,0xe9864d,0},false,false);
+ else drawRider(type==ParkedMotor?MotorRider:Cyclist,p,angle,travel,mounted);
+}
+constexpr const char *facilityLabels[]={"PWR","H2O","FIRE","PD","MED"};
+U planColor(int t){
+ if(utilityTool(t))return utilityColors[t-PowerLine];
+ if(zoneTool(t))return zoneColors[t-Residential];
+ if(facilityTool(t))return t==FireStation?red:t==PoliceStation?blue:ice;
+ if(actorTool(t))return policeRider(t)||t==PatrolFoot||t==PatrolCar?ice:mint;
+ if(roadControl(t))return gold;
+ if(t==BikeLane)return 0x369372;
+ return t==Sidewalk?0xaba8a4:cream;
+}
+void planArt(const Prop &a,double time,bool editing){
+ if(!visible(a.p))return;
+ if(studioTool(a.type)){studioArt(a);return;}
+ int x=a.p.x,y=a.p.y,t=a.type;
+ double angle=a.owner*PI/2;
+ if(utilityTool(t)){
+  if(editing)b(x-15,y-10+(t-PowerLine)*7,30,4,planColor(t));
+  return;
+ }
+ if(parkedTool(t)){parkedArt(t,a.p,angle,0,false);return;}
+ if(actorTool(t)){drawRider(t,a.p,angle,0);return;}
+ if(zoneTool(t)){
+  if(editing)box(x-16,y-16,32,32,dim(planColor(t),180),planColor(t),1);
+  return;
+ }
+ if(facilityTool(t)){
+  const char *label=t==SewerWorks?"SEW":t==WasteDepot?"WST":facilityLabels[t-PowerPlant];
+  box(x-16,y-16,32,32,planColor(t));txt(label,x,y,1,ink);return;
+ }
+ Stamp k(a.p,angle);
+ switch(t){
+ case NoLeft:txt("L",x-10,y+9,1,red);break;
+ case NoRight:txt("R",x+10,y+9,1,red);break;
+ case BusRoute:if(editing)disk(x,y,4,gold);break;
+ case BusStop:box(x-15,y+1,14,14,blue);txt("B",x-8,y+8,1,white);break;
+ case TownBuilding:
+  box(x-16,y-16,32,32,mix(0x9d8276,deep,a.price*14),ink,1);
+  for(int i=0;i<a.price;i++)b(x-13+i*3,y-12,2,4,cream);
+  if(editing)txt(to_string(a.price),x,y+3,1,white);
+  break;
+ case Sidewalk:box(x-16,y-16,32,32,planColor(t),0x868493,1);break;
+ case Crosswalk:for(int i=-14;i<16;i+=6)k.r(-11,i,22,3,white);break;
+ case BikeLane:k.r(-16,-16,32,32,planColor(t));k.r(-10,-1,20,2,white);break;
+ case Parking:k.r(-16,-16,32,32,road);k.r(-16,-16,32,2,cream);k.r(-16,-16,2,32,cream);txt("P",x,y,2,cream);break;
+ case OneWay:k.r(-11,-2,18,4,cream);for(int i=0;i<8;i++)k.r(4+i,i-8,1,17-i*2,cream);break;
+ case SpeedLimit:box(x-15,y-15,15,12,white,ink,1);txt(to_string(a.price*10),x-8,y-9,1,ink);break;
+ case StopSign:disk(x+8,y-8,8,red);txt("S",x+8,y-8,1,white);break;
+ case TrafficLight:
+  box(x+1,y-16,15,15,ink);
+  b(x+3,y-10,11,3,greenLight(time,0)?mint:red);b(x+7,y-14,3,11,greenLight(time,1)?mint:red);break;
+ default:decor(t,a.p,time);
+ }
+}
 void decor(int type,V p,double t){
  if(!visible(p))return;
  bool wasPlaced=drawingPlacedNature;drawingPlacedNature=true;
  int x=p.x,y=p.y;
  switch(type){
+ case Cyclist:case CycleCop:case MotorRider:case MotorCop:drawRider(type,p,0,0);break;
  case Grass:case Sand:case Asphalt:case Paving:{
   U colours[]={0x619e6b,0xffdf97,0x41435d,0xb1a299};
   b(x-16,y-16,32,32,colours[type]);if(type==Paving){b(x-16,y-16,32,1,deep);b(x-16,y-16,1,32,deep);}break;}
@@ -58,7 +140,7 @@ U editorGround(V p){
   }
   for(auto &a:g.draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
-   U c=a.type==TownBuilding?0x9d8276:a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
+   U c=studioTool(a.type)?finishes[a.price-1]:a.type>=Cyclist?planColor(a.type):a.type==TownBuilding?0x9d8276:a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
    int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);
   }
@@ -107,13 +189,130 @@ void cityLayer(Game &g,double t){
   for(int d:{-1,1}){b(q.x-46,q.y+d*22,92,3,gold);b(q.x+d*46,q.y-22,3,46,gold);}
   txt("P",q.x,q.y,2,gold);label("U HOME",q+V{0,69},mint);
  }
- if(g.view==8){for(auto &a:g.draft)if(g.layerShown(a.type))decor(a.type,a.p,t);}
- else for(auto &a:world.objects)decor(a.type,a.p,t);
+ if(g.view==8){for(auto &a:g.draft)if(g.layerShown(a.type))planArt(a,t,true);}
+ else for(auto &a:world.objects)planArt(a,t,false);
  for(int id:{0,1})if(visible(routines[id][4].p,30))label(id?"BLUE ROOM":"PALM COURT",routines[id][4].p,pink);
  decor(Dealer,lot,t);decor(Chop,yard,t);for(auto p:pads)decor(Helipad,p,t);
  if(g.s.motors.accepted)label("LOOKOUT",g.s.motors.meet-V{0,46},gold);
 }
+void brushIcon(int type,int x,int y){
+ if(studioTool(type)){studioArt({type,{double(x),double(y)},0,type==PhoneBooth?6:5});return;}
+ if(type==LandPaint||type==WaterPaint||type==RoadPaint||type==ClearNature){
+  box(x-16,y-16,32,32,type==WaterPaint?0x158aa6:type==LandPaint?0xc0b47c:type==RoadPaint?road:0x517b52);
+  if(type==RoadPaint)for(int i=-12;i<15;i+=10)b(x+i,y-1,6,2,gold);
+  if(type==ClearNature)txt("X",x,y,2,cream);
+  return;
+ }
+ if(type==Dealer||type==Chop){txt(type==Dealer?"AUTO":"TOW",x,y,2,gold);return;}
+ if(type==Palm||type==Pine||type==Lamp||type==Helipad||actorTool(type)){
+  // Render oversized sprites once, away from the live map, then fit them into a card.
+  static array<vector<U>,ToolsCount> icons;
+  auto &icon=icons[type];
+  if(icon.empty()){
+   vector<U> scratch(W*H,ink);buf.swap(scratch);
+   planArt({type,center},0,true);
+   int scale=type==CityBus?3:2;
+   for(int j=-17;j<17;j++)for(int i=-20;i<20;i++)
+    icon.push_back(buf[(H/2+j*scale)*W+W/2+i*scale]);
+   buf.swap(scratch);
+  }
+  for(int j=0;j<34;j++)copy_n(icon.begin()+40*j,40,buf.begin()+(y-17+j)*W+x-20);
+  return;
+ }
+ planArt({type,{double(x),double(y)}},0,true);
+}
+void studioCatalogue(Game &g){
+ b(0,0,W,40,ink);
+ for(int i=0;i<int(size(categories));i++){
+  int x=i*tabWidth;bool active=i==g.catalogue;
+  bool hover=g.mouse.at.y<40&&g.mouse.at.x>=x&&g.mouse.at.x<x+tabWidth;
+  b(x+1,3,tabWidth-2,33,active?mint:hover?road:deep);
+  txt(categories[i],x+tabWidth/2,20,1,active?ink:cream);
+  if(active)b(x+6,35,tabWidth-12,2,gold);
+ }
+ b(0,40,184,418,deep);
+ box(4,43,145,27,ink,g.typing?mint:road,1);
+ txt(g.typing?g.filter+"|":g.filter.empty()?"/ SEARCH ALL":g.filter,12,56,1,g.typing?mint:cream,-1);
+ b(151,43,29,27,road);txt("X",165,56,1,cream);
+ auto list=g.palette();
+ if(list.empty()){
+  txt(g.catalogue==favoriteTab?"NO FAVORITES":"NO MATCHES",92,134,2,gold);
+  txt(g.catalogue==favoriteTab?"USE + ON ANY CARD":"CLEAR SEARCH WITH X",92,161,1,cream);
+ }
+ for(int i=0;i<cardCount&&g.paletteTop+i<int(list.size());i++){
+  int type=list[g.paletteTop+i],x=i%2*cardWidth,y=cardTop+i/2*cardHeight;
+  bool hover=g.mouse.at.x>=x&&g.mouse.at.x<x+cardWidth&&g.mouse.at.y>=y&&g.mouse.at.y<y+cardHeight;
+  bool active=type==g.brush;
+  box(x+3,y+1,cardWidth-6,cardHeight-3,ink,active?mint:hover?ice:road,active?2:1);
+  brushIcon(type,x+43,y+21);
+  b(x+70,y+4,16,15,g.favorites[type]?gold:deep);
+  txt(g.favorites[type]?"-":"+",x+78,y+11,1,g.favorites[type]?ink:cream);
+  txt(brushes[type],x+46,y+47,1,active?mint:cream);
+ }
+ for(int i=0;i<2;i++)b(4+92*i,425,84,28,road);
+ txt("< PREV",46,439,1,g.paletteTop?cream:0x9292a6);
+ txt("NEXT >",138,439,1,g.paletteTop+cardCount<int(list.size())?cream:0x9292a6);
+}
+void studioInspector(Game &g){
+ auto a=g.activeProp();
+ b(752,389,200,2,road);
+ txt(brushes[a.type],755,407,1,gold,-1);
+ txt(g.hasSelection()?"SELECTED":"BRUSH",947,397,1,ice,1);
+ if(studioTool(a.type)){
+  b(870,402,80,19,road);txt("ROTATE "+to_string(90*a.owner),910,411,1,cream);
+  for(int i=0;i<9;i++)box(753+22*i,426,21,26,finishes[i],i+1==a.price?white:ink,i+1==a.price?3:1);
+  return;
+ }
+ if(directionalTool(a.type)){
+  b(753,421,197,30,road);txt(string("ROTATE  ")+array{"EAST","SOUTH","WEST","NORTH"}[a.owner],851,436,1,cream);return;
+ }
+ string value;
+ if(a.type==SpeedLimit)value="LIMIT "+to_string(a.price*10);
+ else if(floorCountTool(a.type))value="FLOORS "+to_string(a.price);
+ else if(radiusTool(a.type))value="RANGE "+to_string(a.price*128);
+ else if(a.type==FuelPoint)value="FUEL/$ "+to_string(a.price);
+ if(value.empty()){txt(g.hasSelection()?"X DELETE  P SAMPLE":"2 SELECT OBJECT",851,436,1,cream);return;}
+ b(753,421,95,30,road);b(854,421,96,30,road);
+ txt("-  "+value,800,436,1,cream);txt("+  "+value,902,436,1,cream);
+}
 void builderPanel(Game &g){
+ if(g.cityView){
+  origin();g.cityStats();
+  if(g.cityView==FlowView)for(auto [key,count]:g.trafficVisits){
+   V q{key%(MX/TerrainCell)*32.+16,key/(MX/TerrainCell)*32.+16};
+   V p=(q-g.camera)*g.editorScale()+center;
+   int r=max(1,int(14*g.editorScale()));
+   b(p.x-r,p.y-r,r*2,r*2,count>=10?red:count>=4?gold:mint);
+  }
+  for(auto &a:g.draft){
+   if(!g.layerShown(a.type)||a.type==WorldWipe)continue;
+   V p=(a.p-g.camera)*g.editorScale()+center;
+   if(g.cityView==ZoneView&&zoneTool(a.type)){
+    int r=max(1,int(15*g.editorScale()));
+    b(p.x-r,p.y-r,r*2,r*2,planColor(a.type));
+   }
+   if(g.cityView>=PowerView&&g.cityView<=SewerView){
+    int n=g.cityView-PowerView;
+    if(a.type==PowerLine+n||a.type==TownBuilding){
+     auto entry=g.networks.find(terrainKey(a.p));
+     bool supplied=entry!=g.networks.end()&&(entry->second&(8u<<n));
+     int r=max(1,int(12*g.editorScale()));
+     b(p.x-r,p.y-r,r*2,r*2,supplied?utilityColors[n]:pink);
+    }else if(a.type==sources[n])disk(p.x,p.y,5,white);
+   }
+   if(g.cityView>=FireView&&g.cityView<=WasteView&&a.type==coverageSites[g.cityView-FireView]){
+    int r=max(2,int(a.price*128*g.editorScale()));
+    if(!visible(p,r))continue;
+    for(int y=max(40,int(p.y)-r);y<=min(457,int(p.y)+r);y++){
+     int w=int(sqrt(max(0.,r*r-(y-p.y)*(y-p.y))));
+     for(int x=max(184,int(p.x)-w);x<=min(743,int(p.x)+w);x++){
+      auto &pixel=buf[y*W+x];pixel=mix(pixel,mint,60);
+     }
+    }
+    disk(p.x,p.y,3,white);
+   }
+  }
+ }
  if(g.referenceVisible&&!g.reference.pixels.empty()){
   double scale=g.editorScale(),h=g.referenceWidth*g.reference.height/g.reference.width;
   double left=g.referenceCenter.x-g.referenceWidth/2,top=g.referenceCenter.y-h/2;
@@ -144,19 +343,33 @@ void builderPanel(Game &g){
     if(screen.x>=184&&screen.x<744&&screen.y>=40&&screen.y<458)preview(p,tile.kind?gold:mint);
    }
   }
-  else if(g.editMode==EditPaint){for(auto p:g.brushCells(q))preview(p,g.brush==WaterPaint?pink:mint);}
+  else if(g.editMode==EditPaint||g.editMode==EditErase){
+   for(auto p:g.brushCells(q))preview(p,g.editMode==EditErase||g.brush==WaterPaint?pink:mint);
+   if(!g.editZoom&&g.editMode==EditPaint&&studioTool(g.brush))studioArt({g.brush,q-g.camera+center,g.brushFacing,g.finish});
+  }
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
    for(size_t i=1;i<g.editPolygon.size();i++)line(screen(g.editPolygon[i-1]),screen(g.editPolygon[i]),2,gold);
    if(!g.editPolygon.empty())line(screen(g.editPolygon.back()),screen(q),2,mint);
    preview(q,gold);
   }
+  else if(g.editMode==EditBlock){
+   if(g.editAnchorSet){
+    V a=(g.editAnchor-g.camera)*g.editorScale()+center,z=(q-g.camera)*g.editorScale()+center;
+    line(a,{z.x,a.y},2,gold);line({z.x,a.y},z,2,gold);line(z,{a.x,z.y},2,gold);line({a.x,z.y},a,2,gold);
+   }else if(g.blockCopy.empty())preview(q,mint);
+   else for(auto &a:g.blockCopy)preview(q+a.p,mint);
+  }
   else if(g.editAnchorSet){
-   auto cells=g.editMode==EditBox?g.editStroke(g.editAnchor,q,true):g.expandedStroke(g.editAnchor,q);
+   auto cells=g.shapeCells(q);
    for(auto p:cells)preview(p,gold);
   }else preview(q,gold);
-  if(g.selected>=0&&g.selected<int(g.draft.size()))preview(g.draft[g.selected].p,cream);
   origin();
+ }
+ if(g.hasSelection()&&g.layerShown(g.draft[g.selected].type)){
+  V p=(g.draft[g.selected].p-g.camera)*g.editorScale()+center;
+  int r=max(3,int(16*g.editorScale()));
+  for(int d:{-r,r}){b(p.x-r,p.y+d,2*r+1,1,gold);b(p.x+d,p.y-r,1,2*r+1,gold);}
  }
  if(g.outlineGuide){
   for(unsigned i=0;i<size(parrotCoveOutline);i++){
@@ -166,47 +379,43 @@ void builderPanel(Game &g){
    line(a,z,2,mint);
   }
  }
- b(0,0,W,40,ink);txt("PROJECT VICE / BUILDER",20,20,2,mint,-1);
- txt(g.editStatus,540,20,1,gold);
- txt(to_string(int(q.x))+"   "+to_string(int(q.y)),940,20,2,cream,1);
- b(0,40,184,418,deep);txt("CATALOGUE",12,56,2,mint,-1);
- auto list=g.palette();
- for(int row=0;row<16&&row+g.paletteTop<int(list.size());row++){
-  int i=list[row+g.paletteTop],y=80+row*23;
-  if(g.brush==i)b(5,y-10,174,21,mint);
-  txt(brushes[i],36,y,2,g.brush==i?ink:cream,-1);
-  if(i<=Paving)box(10,y-8,17,17,array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[i]);
-  else if(i<Crate||i==Pine){disk(18,y,8,0x34795b);disk(16,y-2,3,i==Flower?pink:mint);}
-  else if(i>=LandPaint)box(10,y-8,17,17,i==WaterPaint?blue:i==LandPaint?gold:i==RoadPaint?road:cream);
-  else txt(array<const char*,8>{"X","=","*","$","T","H","G","+"}[i-Crate],18,y,2,i==g.brush?ink:gold);
- }
- txt("J / WHEEL SCROLL",12,447,1,ice,-1);
+ studioCatalogue(g);
  b(744,40,216,418,deep);txt("TOOLS",760,56,2,mint,-1);
  for(int i=0;i<EditModes;i++){
-  int y=82+i*28;if(g.editMode==i)b(752,y-12,200,24,gold);
-  txt(to_string(i+1)+"  "+editModes[i],762,y,2,g.editMode==i?ink:cream,-1);
+  int y=toolTop+i*toolHeight+toolHeight/2;
+  U accent=i==EditErase?pink:gold;
+  b(752,y-11,200,22,g.editMode==i?accent:road);
+  txt(to_string(i+1)+"  "+editModes[i],762,y,2,g.editMode==i?ink:i==EditErase?pink:cream,-1);
  }
- txt("LAYERS   L NEXT",760,224,2,mint,-1);
+ txt("LAYERS   H TOGGLE",760,295,1,mint,-1);
  for(int i=0;i<4;i++){
-  int y=252+i*28;bool shown=g.editVisible&(1u<<i);
-  if(g.editLayer==i)b(752,y-12,200,24,road);
+  int y=315+i*20;bool shown=g.editVisible&(1u<<i);
+  if(g.editLayer==i)b(752,y-10,200,20,road);
   txt(string(shown?"O  ":"-  ")+editLayers[i],762,y,2,g.editLayer==i?gold:shown?cream:0x76778c,-1);
  }
- txt("H HIDE/SHOW A ALL",760,360,1,ice,-1);
- b(752,373,200,2,road);
- txt("SELECTION",760,390,2,mint,-1);
- if(g.selected>=0&&g.selected<int(g.draft.size())){
-  auto &a=g.draft[g.selected];
-  txt(brushes[a.type],760,412,2,gold,-1);
-  txt("X DELETE   D COPY",760,432,2,cream,-1);
-  txt("ARROWS MOVE",760,450,2,ice,-1);
- }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
+ studioInspector(g);
  b(0,458,W,82,ink);
- txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   M MAP   K ISLAND   C GUIDE   U/R UNDO/REDO",18,473,2,mint,-1);
- txt("Z CITY Q PLACE   / FIND P SAMPLE   F REF N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
- txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size()-wipedList(g.draft))+" OBJECTS",18,507,1,gold,-1);
- txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",940,507,1,pink,1);
- txt("S SAVE   E EXPORT   V PLAYTEST   ENTER SAVE+EXIT   ESC DISCARD",18,526,2,cream,-1);
+ txt(g.editStatus,14,471,1,gold,-1);
+ txt("RIGHT DRAG PAN   WHEEL ZOOM   T START   F12 RETURN",602,471,1,ice);
+ txt(to_string(int(q.x))+" / "+to_string(int(q.y)),946,471,1,cream,1);
+ if(g.cityView){
+  string overlay="ZONING";
+  if(g.cityView==FlowView)overlay="LAST TRAFFIC  GREEN 1+  GOLD 4+  RED 10+";
+  else if(g.cityView>=FireView)overlay=string(brushes[coverageSites[g.cityView-FireView]])+" COVERAGE";
+  else if(g.cityView>=PowerView){
+   int n=g.cityView-PowerView;
+   overlay=string(brushes[PowerLine+n])+" "+to_string(g.connectedBuildings[n])+"/"+to_string(g.buildingCount)+" LINKED  PINK OFFLINE";
+  }
+  txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
+ }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
+ txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OF "+to_string(LayerLimit)+" RECORDS",14,500,1,cream,-1);
+ txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
+ for(int i=0;i<int(size(studioActions));i++){
+  int x=i*actionWidth;
+  bool hover=g.mouse.at.y>=510&&g.mouse.at.x>=x&&g.mouse.at.x<x+actionWidth;
+  b(x+2,510,actionWidth-4,28,hover?gold:i>=8?mint:road);
+  txt(studioActions[i],x+actionWidth/2,524,1,hover||i>=8?ink:cream);
+ }
  if(g.wipeConfirm){
   box(130,130,700,280,ink,pink,4);
   if(wipedList(g.draft)){
@@ -222,7 +431,14 @@ void builderPanel(Game &g){
   }
   txt("Y  CONFIRM      N  CANCEL",480,380,2,cream);
  }
- cursor(g);
+ if(g.editCanvas())cursor(g);
+ else{
+  int x=g.mouse.at.x,y=g.mouse.at.y;
+  for(int i=0;i<15;i++){
+   b(x,y+i,1+i/2,1,ink);
+   if(i>2&&i<14)b(x+1,y+i,i/2-1,1,white);
+  }
+ }
 }
 void paperPanel(Game &g){
  auto a=g.adverts();

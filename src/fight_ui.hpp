@@ -11,7 +11,8 @@ void cursor(Game &g){
 void carried(Game&g,int id){
  Hero &p=g.s.h[id];auto &a=g.s.fight.heroes[id];int w=a.weapon;
  if(a.dead>0||!visible(p.p))return;
- double ang=id==g.s.active?atan2(g.facing().y,g.facing().x):p.a;
+ V aim=id==g.s.active?g.facing():V{};
+ double ang=aim.len()>.5?atan2(aim.y,aim.x):p.a;
  if(p.car>=0&&id!=g.s.active)return;
  double swing=a.swing/.23;
  if(gear[w].group==Blades&&w!=Knife&&a.swing>0)ang+=(swing*2-1)*1.12;
@@ -25,8 +26,22 @@ void carried(Game&g,int id){
    t.r(d-4,k*6-4,10,8,ink);t.r(d-2,k*6-2,6,4,block?mint:a.heavy&&a.swing>0?cream:0xe8a679);
   }return;
  }
- int n=p.car>=0?27:7;
- if(a.swing>0&&a.heavy&&gear[w].alt==Butt)n+=11;
+ bool rider=p.car>=0&&bike(g.s.cars[p.car].type);
+ bool handsVisible=p.car<0||rider;
+ bool longGun=gear[w].group>=Autos&&gear[w].group<=Heavy;
+ int n=handsVisible?(longGun?1:5):27;
+ if(a.swing>0&&a.heavy&&gear[w].alt==Butt)n+=handsVisible?5:11;
+ U skin=id?0xbd6648:0xe7a576;
+ auto hand=[&](int reach,int side){
+  V shoulder=p.p+t.u*2+t.v*(side*8);
+  V grip=p.p+t.u*reach+t.v*(side*3);
+  line(shoulder,grip,6,ink);line(shoulder,grip,4,skin);
+ };
+ if(handsVisible){
+  hand(n+3,1);
+  if(longGun)hand(n+13,-1);
+  else t.r(-4,-12,10,4,skin);
+ }
  if(gear[w].group==Blades){
   int length=min(gear[w].range-8,46);
   if(w==Knife&&a.swing>0)length+=7;
@@ -41,6 +56,10 @@ void carried(Game&g,int id){
   t.r(n,-4,length,8,ink);t.r(n+1,-3,length-2,2,0xa7b9bb);t.r(n+4,1,length/2,3,0x69523c);
   if(w==Rocket||w==Mini)t.r(n+10,-6,21,12,0x41454f);
   if(a.swing>.035&&gear[w].mag){t.r(n+length,-3,9,6,gold);t.r(n+length+3,-1,11,3,cream);}
+ }
+ if(handsVisible){
+  t.r(n+1,1,5,4,skin);
+  if(longGun)t.r(n+11,-5,5,4,skin);
  }
 }
 void streets(Game &g){

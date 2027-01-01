@@ -194,24 +194,38 @@ void capture(Game&g,string name){
 void pointerEvent(Game&g,const Event& ev){
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
-  if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm)return;
+  if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm){
+   g.panHeld=g.editDragging=false;return;
+  }
   if(ev.type>=0x400&&ev.type<=0x402){
    int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
    int button=ev.scan&255;
-   if(ev.type==0x401&&(button==1||button==3)){
-    g.editDragging=g.editCanvas()&&(button==3||g.editMode==EditPaint);
-    g.editDragRecorded=false;g.editDragErase=button==3;g.editDragLast=g.spot();
-    g.paint(g.editDragErase);
+   if(ev.type==0x401&&button==3&&g.editCanvas()){
+    g.editDragging=false;g.panHeld=true;
+    g.panStart=g.mouse.at;g.panCamera=g.camera;
+   }else if(g.panHeld){
+    if(ev.type==0x400||(ev.type==0x402&&button==3)){
+     V delta=g.mouse.at-g.panStart;
+     V target=g.panCamera-delta*(1/g.editorScale());
+     g.camera={clamp(target.x,0.,double(MX)),clamp(target.y,0.,double(MY))};
+     if(ev.type==0x402)g.panHeld=false;
+    }
+   }else if(ev.type==0x401&&button==1){
+    g.editDragging=g.editCanvas()&&(g.editMode==EditErase||g.editMode==EditPaint);
+    g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
+    g.paint(false);
    }else if(ev.type==0x400&&g.editDragging&&g.editCanvas()){
     V q=g.spot();
     if((q-g.editDragLast).len()>=32){
      vector<V> cells=g.expandedStroke(g.editDragLast,q);
-     g.editCells(move(cells),g.editDragErase);g.editDragLast=q;
+     if(g.editMode==EditErase)g.eraseStroke(cells);
+     else g.editCells(move(cells));
+     g.editDragLast=q;
     }
-   }else if(ev.type==0x402){g.editDragging=false;g.editDragRecorded=false;}
+   }else if(ev.type==0x402&&button==1){g.editDragging=false;g.editDragRecorded=false;}
   }
-  if(ev.type==0x403){
-   if(g.mouse.at.x<184){g.paletteTop=clamp(g.paletteTop+(ev.key<0?1:-1),0,max(0,int(g.palette().size())-16));}
+  if(ev.type==0x403&&!g.panHeld){
+   if(g.mouse.at.x<184)g.scrollPalette(ev.key<0?1:-1);
    else{
     double before=1/g.editorScale();
     g.editZoom=clamp(g.editZoom+(ev.key<0?1:-1),0,g.maxZoom());
@@ -245,7 +259,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1976  /  v0.0.13",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1938  /  v0.0.13",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -286,6 +300,7 @@ int run(bool smoke){
   Event ev{};
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
+   if(ev.type==0x200&&ev.state==13&&g.view==8)g.panHeld=g.editDragging=false;
    if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
    if(ev.type>=0x400&&ev.type<=0x403){pointerEvent(g,ev);continue;}
    if(ev.type!=0x300||ev.repeat)continue;

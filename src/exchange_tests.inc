@@ -77,7 +77,7 @@
  check(g.bayFor(2)==0&&g.bayFor(9)==0&&g.bayFor(10)<0&&g.me().car==10,"garage never overwrites");
  g.init();g.driver().contact[0]=true;g.other().p=g.s.fight.people[48].p;
  g.witness(48,4,0);check(g.driver().opinion==0&&!g.driver().contact[0],"harming a contact removes their benefit without scoring the partnership");
- g.init();g.startEdit();g.mouse.at={65,80+3*23};g.paint(false);
+ g.init();g.startEdit();g.mouse.at={136,156};g.paint(false);
  check(g.brush==Paving&&g.draft.empty(),"click palette");
  world={};world.path=file+".builder";g.init();g.startEdit();g.camera=g.me().p;g.mouse.at=center;g.editMode=EditLine;
  g.paint(false);g.mouse.at=center+V{96,0};g.paint(false);
@@ -169,6 +169,18 @@
  drag.type=0x400;drag.key=576;pointerEvent(g,drag);
  drag.type=0x402;drag.scan=1;pointerEvent(g,drag);
  check(land({4000,27000})&&land({4096,27000})&&g.history.size()==1,"mouse drag paints continuous undoable terrain");
+ point(0x401,3,center);point(0x402,3,center);
+ g.editZoom=2;
+ point(0x401,3,center);point(0x400,0,center+V{40,-15});point(0x402,3,center+V{40,-15});
+ check(g.camera.x==3840&&g.camera.y==27060&&g.history.size()==1&&land({4000,27000}),"right click never erases and right drag pans at zoom");
+ g.camera={4000,27000};g.editZoom=0;g.mouse.at=center;
+ g.brush=RoadPaint;g.editCells({g.spot()});
+ point(0x401,1,{804,201});point(0x402,1,{804,201});
+ check(g.editMode==EditErase,"eraser button selects the removal tool");
+ point(0x401,1,center);point(0x400,0,center+V{96,0});point(0x400,0,center);point(0x402,1,center);
+ check(!editedRoad({4000,27000})&&land({4000,27000})&&!land({4096,27000})&&g.history.size()==3,"eraser drag removes one placement per cell without stripping underlying land");
+ g.editKey('u');check(editedRoad({4000,27000})&&land({4096,27000}),"one undo restores the entire erase drag");
+ g.editKey('u');
  g.editKey('u');check(!land({4000,27000})&&!land({4096,27000}),"mouse drag undo restores original shoreline");
  g.editKey(27);world={};applyTerrain({});
 
@@ -266,7 +278,12 @@
  check(!g.generateCity(cityOrigin,0)&&g.draft.size()==baseline,"city respects locked layers");
  g.editVisible=15;
  g.draft.resize(20000,{LandPaint,cityOrigin,0,5});applyTerrain(g.draft);
- check(!g.generateCity(cityOrigin,0)&&g.draft.size()==20000&&roadEdits.empty(),"city refuses an over-capacity draft atomically");
+ check(g.generateCity(cityOrigin,0)&&g.draft.size()>20000,"city can grow past the former layer limit");
+ Canvas large;string largePath=file+".large";
+ check(world.write(g.draft,largePath)&&large.read(largePath)&&large.objects.size()==g.draft.size(),"expanded map saves and reloads");
+ fs::remove(largePath);g.editKey('u');
+ g.draft.resize(LayerLimit,{LandPaint,cityOrigin,0,5});applyTerrain(g.draft);
+ check(!g.generateCity(cityOrigin,0)&&g.draft.size()==LayerLimit&&roadEdits.empty(),"city refuses an over-capacity draft atomically");
  g.draft.resize(baseline);applyTerrain(g.draft);
  for(int i=1;i<int(size(cityPresets));i++){
   bool placed=g.generateCity(cityOrigin,i);

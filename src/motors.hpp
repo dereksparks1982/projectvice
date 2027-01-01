@@ -22,12 +22,82 @@ struct MotorPool {unsigned seq=30000;Title title[fleet];Driver driver[2];int inv
 constexpr V homes[]={{1300,1515},{6590,1045}};
 constexpr V lot{1470,1048},yard{5905,870};
 constexpr V pads[]={{828,1053},{6380,873},{12800,4247},{5760,10008},{12480,16460},{4800,15110},{9860,27000},{1520,29200}};
-enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,LandPaint,WaterPaint,Pine,Rock,RoadPaint,ClearNature,TownBuilding,ToolsCount};
-constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD","CLEAR TREES","BUILDING"};
-enum EditMode {EditPaint,EditSelect,EditLine,EditBox,EditPolygon,EditModes};
-constexpr const char* editModes[]={"PAINT","SELECT","LINE","BOX","POLYGON"};
+enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Chop,Helipad,FuelPoint,Clinic,LandPaint,WaterPaint,Pine,Rock,RoadPaint,ClearNature,TownBuilding,Cyclist,CycleCop,MotorRider,MotorCop,
+ Sidewalk,Crosswalk,BikeLane,Parking,OneWay,SpeedLimit,TrafficLight,StopSign,
+ Residential,Commercial,Industrial,FarmZone,MixedUse,ParkZone,
+ PowerPlant,WaterTower,FireStation,PoliceStation,Hospital,
+ Walker,PatrolFoot,TrafficCar,PatrolCar,ParkedCar,ParkedMotor,ParkedCycle,
+ NoLeft,NoRight,BusRoute,BusStop,CityBus,
+ SewerWorks,WasteDepot,PowerLine,WaterPipe,SewerPipe,
+ PlankFloor,TileFloor,CarpetFloor,WallPanel,WindowPanel,DoorFrame,FencePanel,GateFrame,
+ SofaSeat,Armchair,DiningTable,DiningChair,SingleBed,WritingDesk,Bookshelf,KitchenSink,Fridge,StoveTop,ToiletSeat,Bathtub,
+ Mailbox,TrashCan,Dumpster,Hydrant,PhoneBooth,NewsBox,BikeRack,Bollard,Planter,StreetSign,NeonSign,BeachShade,ToolsCount};
+constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD","CLEAR TREES","BUILDING","CYCLIST","BICYCLE COP","MOTORCYCLIST","MOTOR COP",
+ "SIDEWALK","CROSSWALK","BIKE LANE","PARKING","ONE WAY","SPEED LIMIT","SIGNAL","STOP SIGN",
+ "RESIDENTIAL","COMMERCIAL","INDUSTRIAL","FARM","MIXED USE","PARK",
+ "POWER PLANT","WATER TOWER","FIRE STATION","POLICE HQ","HOSPITAL",
+ "PEDESTRIAN","FOOT COP","TRAFFIC CAR","PATROL CAR","PARKED CAR","PARKED MOTO","PARKED BIKE",
+ "NO LEFT","NO RIGHT","BUS ROUTE","BUS STOP","CITY BUS",
+ "SEWER WORKS","WASTE DEPOT","POWER LINE","WATER PIPE","SEWER PIPE",
+ "WOOD FLOOR","TILE FLOOR","CARPET","WALL","WINDOW","DOORWAY","FENCE","GATE",
+ "SOFA","ARMCHAIR","TABLE","CHAIR","BED","DESK","BOOKSHELF","SINK","FRIDGE","STOVE","TOILET","BATHTUB",
+ "MAILBOX","TRASH CAN","DUMPSTER","HYDRANT","PHONE BOOTH","NEWS BOX","BIKE RACK","BOLLARD","PLANTER","STREET SIGN","NEON SIGN","PARASOL"};
+static_assert(size(brushes)==ToolsCount);
+bool studioTool(int t){return t>=PlankFloor&&t<ToolsCount;}
+bool floorTool(int t){return t>=PlankFloor&&t<=CarpetFloor;}
+bool solidPanel(int t){return t==WallPanel||t==WindowPanel||t==FencePanel;}
+constexpr U finishes[]={0xe57250,0xffba54,0x90ba63,0x4fb8aa,0xbe885d,0x6496cc,0xbb81b5,0xeee2ca,0x545267};
+bool zoneTool(int t){return t>=Residential&&t<=ParkZone;}
+bool facilityTool(int t){return (t>=PowerPlant&&t<=Hospital)||t==SewerWorks||t==WasteDepot;}
+bool utilityTool(int t){return t>=PowerLine&&t<=SewerPipe;}
+constexpr int sources[]={PowerPlant,WaterTower,SewerWorks};
+constexpr U utilityColors[]={gold,ice,0xc89866};
+constexpr int coverageSites[]={FireStation,PoliceStation,Hospital,WasteDepot};
+enum CityView {NormalView,ZoneView,PowerView,WaterView,SewerView,FireView,PoliceView,HospitalView,WasteView,FlowView,CityViews};
+bool streetTool(int t){return (t>=Sidewalk&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
+bool roadControl(int t){return (t>=OneWay&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
+bool needsRoad(int t){return roadControl(t)||t==Crosswalk||t==TrafficCar||t==PatrolCar||t==CityBus;}
+bool parkedTool(int t){return t>=ParkedCar&&t<=ParkedCycle;}
+bool actorTool(int t){return (t>=Cyclist&&t<=MotorCop)||(t>=Walker&&t<=ParkedCycle)||t==CityBus;}
+bool directionalTool(int t){return t==OneWay||t==Parking||t==Crosswalk||t==BikeLane||actorTool(t);}
+bool floorCountTool(int t){return t==TownBuilding||(zoneTool(t)&&t!=FarmZone&&t!=ParkZone);}
+bool radiusTool(int t){return (t>=FireStation&&t<=Hospital)||t==WasteDepot;}
+bool pathTool(int t){return t==RoadPaint||t==Sidewalk||t==BikeLane||t==Crosswalk||t==BusRoute||utilityTool(t);}
+constexpr U zoneColors[]={0x66bc79,0x609cdd,0xe7ad55,0xbdca68,0xba82cf,0x278862};
+constexpr const char* categories[]={"ALL","STREETS","ZONING","SERVICES","TRAFFIC","LANDSCAPE","PROPS","UTILITIES","BUILD","INTERIORS","DECO","FAVORITES"};
+constexpr int tabWidth=W/size(categories),favoriteTab=size(categories)-1;
+constexpr int cardTop=74,cardHeight=58,cardWidth=92,cardCount=12;
+constexpr const char* studioActions[]={"UNDO","REDO","BRUSH -","BRUSH +","ZOOM IN","ZOOM OUT","MAP","VIEWS","SAVE","PLAYTEST"};
+constexpr int studioKeys[]={'u','r','[',']',',','.','m',9,'s','v'};
+constexpr int actionWidth=W/size(studioActions);
+static_assert(size(studioActions)==size(studioKeys));
+int brushCategory(int t){
+ if(studioTool(t))return t<SofaSeat?8:t<Mailbox?9:10;
+ if(utilityTool(t)||t==PowerPlant||t==WaterTower||t==SewerWorks||t==WasteDepot)return 7;
+ if(streetTool(t)||t==RoadPaint||t==Asphalt||t==Paving)return 1;
+ if(zoneTool(t)||t==TownBuilding)return 2;
+ if(facilityTool(t)||(t>=Dealer&&t<=Clinic))return 3;
+ if(actorTool(t))return 4;
+ return t==Crate||t==Bench||t==Lamp?6:5;
+}
+bool riderTool(int type){return type>=Cyclist&&type<=MotorCop;}
+bool policeRider(int type){return type==CycleCop||type==MotorCop;}
+enum EditMode {EditPaint,EditSelect,EditLine,EditBox,EditPolygon,EditErase,EditCurve,EditRing,EditBlock,EditModes};
+constexpr const char* editModes[]={"PAINT","SELECT","LINE","BOX","POLYGON","ERASER","CURVE","RING","BLOCK COPY"};
+constexpr int toolTop=69,toolHeight=24;
 constexpr const char* editLayers[]={"GROUND","NATURE","PROPS","SERVICES"};
 struct Prop {int type;V p;int owner=0,price=5;};
+struct StreetCell {
+ int surface=-1,heading=-1,limit=0,control=-1;
+ bool noLeft=false,noRight=false,bus=false,stop=false;
+};
+unordered_map<int,StreetCell> streetCells;
+StreetCell streetAt(V p){
+ if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return {};
+ auto i=streetCells.find(terrainKey(p));return i==streetCells.end()?StreetCell{}:i->second;
+}
+bool greenLight(double time,int heading){return (int(time/4)&1)==(heading&1);}
+constexpr size_t LayerLimit=1000000;
 // Reserved map record outside Tool, so new tools can be appended freely.
 constexpr int WorldWipe=1000;
 bool wipedList(const vector<Prop> &list){
@@ -36,11 +106,22 @@ bool wipedList(const vector<Prop> &list){
 }
 bool terrainProp(int type){return type==LandPaint||type==WaterPaint;}
 void applyTerrain(const vector<Prop> &list){
- terrainEdits.clear();roadEdits.clear();clearedNature.clear();buildingEdits.clear();
+ terrainEdits.clear();roadEdits.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
  else if(a.type==RoadPaint)roadEdits.insert(terrainKey(a.p));
  else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
- else if(a.type==TownBuilding)buildingEdits.insert(terrainKey(a.p));
+ else if(a.type==TownBuilding||facilityTool(a.type)||solidPanel(a.type))buildingEdits.insert(terrainKey(a.p));
+ else if(streetTool(a.type)){
+  auto &cell=streetCells[terrainKey(a.p)];
+  if(a.type==OneWay)cell.heading=a.owner;
+  else if(a.type==SpeedLimit)cell.limit=a.price;
+  else if(a.type==NoLeft)cell.noLeft=true;
+  else if(a.type==NoRight)cell.noRight=true;
+  else if(a.type==BusRoute)cell.bus=true;
+  else if(a.type==BusStop)cell.stop=cell.bus=true;
+  else if(roadControl(a.type))cell.control=a.type;
+  else cell.surface=a.type;
+ }
  worldWiped=wipedList(list);
  ++terrainRevision;
 }
@@ -52,7 +133,7 @@ struct Canvas {
   path=file;ifstream in(file);
   if(!in)return !std::filesystem::exists(file);
   string signature;int count;
-  if(!(in>>signature>>count)||(signature!="PEN1"&&signature!="PEN2"&&signature!="PEN3"&&signature!="PEN4"&&signature!="PEN5"&&signature!="PEN6")||count<0||count>20000)return false;
+  if(!(in>>signature>>count)||(signature!="PEN1"&&signature!="PEN2"&&signature!="PEN3"&&signature!="PEN4"&&signature!="PEN5"&&signature!="PEN6")||count<0||size_t(count)>LayerLimit)return false;
   vector<Prop> list(count);
   for(auto &a:list)if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||(a.type>=ToolsCount&&!(a.type==WorldWipe&&signature=="PEN6"))||
    !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature!="PEN1"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>9))||
@@ -60,13 +141,13 @@ struct Canvas {
    ((signature=="PEN1"||signature=="PEN2"||signature=="PEN3")&&a.type>=RoadPaint)||
    (signature!="PEN5"&&signature!="PEN6"&&a.type>=ClearNature)||
    (signature!="PEN6"&&a.type>=TownBuilding)||
-   (a.type==TownBuilding&&(fmod(a.p.x,32.)!=16||fmod(a.p.y,32.)!=16)))return false;
+   ((a.type==TownBuilding||(a.type>=Sidewalk&&a.type<ToolsCount))&&(fmod(a.p.x,32.)!=16||fmod(a.p.y,32.)!=16)))return false;
   if(in>>signature)return false;
   objects.swap(list);applyTerrain(objects);return true;
  }
  bool write(const vector<Prop> &list,const string &destination="")const{
   string target=destination.empty()?path:destination;
-  if(target.empty())return false;
+  if(target.empty()||list.size()>LayerLimit)return false;
   error_code ec;filesystem::create_directories(filesystem::path(target).parent_path(),ec);
   if(ec)return false;
   ofstream out(target+".tmp");out<<"PEN6 "<<list.size()<<'\n';

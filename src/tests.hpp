@@ -53,6 +53,18 @@ int tests(bool images){
  filmGrade(0,0);check(buf[0]==day,"film grade is deterministic");
  fill(buf.begin(),buf.end(),0x808080);
  filmGrade(1,0);check(((day>>16)&255)>((buf[0]>>16)&255)&&(day&255)<(buf[0]&255),"film grade cools at night");
+ {
+  g.camera=g.me().p;g.mouse.at=center+V{100,0};g.belt().weapon=Assault;
+  origin(center-g.camera);fill(buf.begin(),buf.end(),0);
+  carried(g,g.s.active);
+  auto pixel=[](int x,int y){return buf[(H/2+y)*W+W/2+x];};
+  U skin=g.s.active?0xbd6648:0xe7a576;
+  check(pixel(4,2)==skin&&pixel(14,-3)==skin&&pixel(35,0)==0,"rifle held close with grip and support hands");
+  g.me().car=3;g.belt().weapon=Pistol;fill(buf.begin(),buf.end(),0);
+  carried(g,g.s.active);
+  check(bike(g.car().type)&&pixel(8,2)==skin&&pixel(27,0)==0,"motorcycle sidearm stays in rider's hand");
+  origin();g.init();
+ }
  check(g.s.count>20&&g.s.count<=fleet,"vehicle capacity");
  check(keys.size()==size(chars),"font");
  for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),"valid parked vehicle "+to_string(i));
@@ -232,5 +244,132 @@ int tests(bool images){
  g.playDraft();run(2);action(g,'p');action(g,'e');
  check(!g.view&&!g.s.count&&!g.s.tow&&!g.s.tale.step,"no campaign activity during terrain playtest");
  V start=g.me().p;run(1,{1,0});check(abs((g.me().p-start).len()-96)<.01,"travel speed stays unchanged on enlarged terrain");
+ g.startEdit();g.camera=g.me().p;g.mouse.at=center;
+ V rideStart=g.spot();
+ g.brush=RoadPaint;g.editCells({rideStart,rideStart+V{32,0},rideStart+V{32,32}});
+ for(int type:{Cyclist,CycleCop,MotorRider,MotorCop}){
+  g.brush=type;g.editCells({rideStart+V{0,96.*(type-Cyclist)}});
+ }
+ g.playDraft();run(.45);
+ check(g.riders.size()==4&&g.riders[0].heading==1&&g.riders[0].p.y>rideStart.y&&
+  g.riders[1].travel>0&&g.riders[2].travel>g.riders[1].travel&&g.riders[3].travel>0,
+  "placed cyclists turn on painted roads and motorcycles ride faster");
+ g.startEdit();g.playDraft();
+ check(g.riders.size()==4&&samePlace(g.riders[0].p,rideStart,1),"playtest restarts riders at authored positions");
+ g.startEdit();g.discardDraft();check(g.riders.empty(),"discard removes unsaved riders");
+ g.startEdit();g.camera=rideStart;g.mouse.at=center;g.editZoom=0;
+ g.brush=RoadPaint;g.editKey('7');g.paint(false);g.mouse.at=center+V{96,0};g.paint(false);
+ g.mouse.at=center+V{96,96};g.paint(false);
+ bool connected=editedRoad(rideStart)&&editedRoad(rideStart+V{96,96});
+ for(size_t i=1;i<g.draft.size();i++)connected&=(g.draft[i].p-g.draft[i-1].p).len()==32;
+ check(connected&&g.history.size()==1,"curve produces a connected road in one undo step");
+ g.editKey('u');g.editKey('8');g.mouse.at=center;g.paint(false);g.mouse.at=center+V{96,0};g.paint(false);
+ check(editedRoad(rideStart+V{96,0})&&editedRoad(rideStart-V{0,96})&&!editedRoad(rideStart),"ring leaves centre open");
+ g.editKey('u');g.editKey('1');g.brush=RoadPaint;g.editCells({rideStart,rideStart+V{32,0},rideStart+V{64,0}});
+ g.brush=OneWay;g.editCells({rideStart});
+ g.editKey('9');g.blockClick(rideStart);g.blockClick(rideStart+V{64,0});g.editKey('y');
+ V pasted=rideStart+V{128,0};g.blockClick(pasted);
+ check(editedRoad(pasted+V{0,64})&&streetAt(pasted).heading==1,"rotated block includes road and one way direction");
+ g.blockClick(pasted);g.editKey('u');
+ check(!editedRoad(pasted)&&editedRoad(rideStart),"occupied paste rejected without consuming undo");
+ g.editKey('1');g.brush=Residential;g.price=3;g.editCells({rideStart+V{64,32},rideStart+V{64,64}});
+ g.editKey('y');g.cityStats();
+ check(g.residents==12&&editedBuilding(rideStart+V{64,32})&&!editedBuilding(rideStart+V{64,64}),"only roadside zones develop and floor count sets housing capacity");
+ g.editKey('u');g.cityStats();check(!g.residents,"undo restores undeveloped zoning");
+ g.brush=TrafficLight;g.editCells({rideStart+V{32,0}});
+ g.brush=SpeedLimit;g.price=1;g.editCells({rideStart});
+ g.brush=TrafficCar;g.editCells({rideStart});
+ g.brush=Sidewalk;g.editCells({rideStart+V{0,-32},rideStart+V{32,-32}});
+ g.brush=Walker;g.editCells({rideStart+V{0,-32}});
+ g.brush=ParkedCycle;g.editCells({rideStart+V{0,32}});
+ g.brush=Hospital;g.editCells({rideStart+V{160,128}});
+ Canvas cityMap;
+ check(world.write(g.draft,file+".city")&&cityMap.read(file+".city")&&cityMap.objects.size()==g.draft.size()&&
+  streetAt(rideStart).heading==0&&streetAt(rideStart).limit==1,"city map reload preserves stacked traffic rules");
+ fs::remove(file+".city");fs::remove(tmp);
+ for(int i=0;i<CityViews;i++){g.editKey(9);draw(g);}
+ g.me().p=rideStart+V{0,32};g.playDraft();g.s.time=4;run(.5);draw(g);
+ check(g.riders.size()==2&&!g.riders[0].travel&&g.riders[1].travel>0,"red signal holds traffic while pedestrians use sidewalk");
+ g.s.time=8;run(.25);check(g.riders.size()==2&&abs(g.riders[0].travel-8)<.01,"green signal releases traffic at posted speed");
+ action(g,' ');double pausedAt=g.s.time;action(g,'e');check(g.mounted<0,"interact does not mount a vehicle");action(g,'f');run(.5,{0,-1});
+ check(g.s.time==pausedAt&&g.mounted==0&&g.me().p.x>rideStart.x,"player can cycle with simulation paused");
+ action(g,'3');run(.25);check(abs(g.s.time-pausedAt-1)<.01,"simulation runs at four times speed");
+ action(g,1073741893);g.playDraft();
+ check(g.mounted<0&&g.parking.size()==1&&samePlace(g.parking[0].p,rideStart+V{0,32},1),"driving never moves saved parking positions");
+ g.startEdit();g.brush=BusRoute;g.editCells({rideStart,rideStart+V{32,0}});
+ g.brush=BusStop;g.editCells({rideStart});g.brush=CityBus;g.editCells({rideStart});
+ g.playDraft();g.s.time=0;run(1);
+ check(g.riders.size()==2&&g.riders.back().boarding&&!g.riders.back().travel,"bus waits for passengers at stop");
+ run(1.5);check(g.riders.size()==2&&g.riders.back().travel>0,"bus resumes on painted route");
+ g.startEdit();check(g.trafficVisits.count(terrainKey(rideStart)),"measured traffic retained when returning to editor");
+ g.brush=PowerPlant;g.editCells({rideStart+V{192,32}});
+ g.brush=PowerLine;g.editCells({rideStart+V{160,32},rideStart+V{128,32},rideStart+V{96,32},rideStart+V{64,32}});
+ g.brush=WaterPipe;g.editCells({rideStart+V{64,32}});
+ g.me().p=rideStart;g.developZones();g.cityStats();
+ check(g.buildingCount==1&&g.connectedBuildings[0]==1&&g.connectedBuildings[1]==0,"power reaches developed lots without connecting overlapping water lines");
+ g.brush=PowerLine;g.editCells({rideStart+V{128,32}},true);g.cityStats();
+ check(g.connectedBuildings[0]==0,"a cut line disconnects downstream buildings");
+ g.editKey('u');g.cityStats();check(g.connectedBuildings[0]==1,"undo reconnects utility network");
+ world.objects.clear();applyTerrain(world.objects);g.init();g.startEdit();
+ g.camera=rideStart+V{160,0};g.mouse.at=center;V room=g.spot();
+ auto studioClick=[&](int x,int y){
+  Event click{};click.type=0x401;click.key=x;click.scan=1;memcpy(click.tail,&y,4);
+  pointerEvent(g,click);click.type=0x402;pointerEvent(g,click);
+ };
+ for(int tab=0;tab<int(size(categories));tab++){
+  studioClick(tab*tabWidth+30,20);draw(g);
+  g.scrollPalette(100);draw(g);
+ }
+ studioClick(680,20);studioClick(44,95);studioClick(480,270);
+ check(g.draft.size()==1&&g.draft.front().type==PlankFloor&&g.walk(room),"construction tab paints walkable flooring");
+ studioClick(760,20);studioClick(78,85);studioClick(922,20);
+ check(g.palette()==vector<int>{SofaSeat}&&g.draft.size()==1,"favorite catalogue filters without placing a prop");
+ studioClick(43,95);studioClick(910,412);studioClick(762,436);studioClick(480,270);
+ check(g.draft.size()==2&&g.activeProp().type==SofaSeat&&g.activeProp().owner==1&&g.activeProp().price==1,"inspector configures rotation and finish before placement");
+ studioClick(938,436);studioClick(45,520);
+ check(g.draft.size()==2&&g.draft.back().price==1,"toolbar undo reverses a single swatch change");
+ studioClick(143,520);studioClick(30,54);for(char c:string("wall"))g.editKey(c);
+ studioClick(44,95);studioClick(544,270);
+ check(!g.typing&&g.brush==WallPanel&&!g.walk(room+V{64,0}),"clicking search result exits typing and paints a solid wall");
+ studioClick(680,20);studioClick(136,211);studioClick(544,270);
+ check(g.brush==DoorFrame&&g.walk(room+V{64,0}),"doorway replaces a wall and opens a walkable entrance");
+ Canvas furnished;
+ check(world.write(g.draft,file+".room")&&furnished.read(file+".room")&&furnished.objects.size()==3&&
+  furnished.objects[1].type==SofaSeat&&furnished.objects[1].owner==1&&furnished.objects[1].price==9,"floor, colored furniture and doorway survive export");
+ fs::remove(file+".room");fs::remove(tmp);
+ studioClick(810,104);studioClick(480,270);
+ g.editKey(1073741903);g.editKey(1073741903);
+ check(g.editStatus=="CELL OCCUPIED"&&samePlace(g.activeProp().p,room+V{32,0},1),"furniture nudge stops before overwriting a doorway");
+ g.mouse.at=center;g.editKey('d');
+ check(g.draft.size()==4&&g.activeProp().price==9&&g.activeProp().owner==1&&samePlace(g.activeProp().p,room,1),"duplicate furniture preserves finish and facing");
+ studioClick(803,353);studioClick(760,438);
+ check(g.activeProp().price==9&&g.editStatus=="LAYER LOCKED","hidden prop is protected against inspector edits");
+ studioClick(803,353);
+ studioClick(910,523);draw(g);
+ check(!g.view&&g.walk(room),"playtest button opens the furnished draft");
+ g.startEdit();g.draft.clear();g.me().p=room+V{0,64};g.camera=room;
+ for(V p:{room,room+V{160,0}}){
+  g.draft.push_back({TileFloor,p});
+  g.draft.push_back({SofaSeat,p});
+  for(V d:directions)g.draft.push_back({d.y==1?DoorFrame:WallPanel,p+d*32});
+ }
+ g.draft.push_back({PlankFloor,room-V{96,0}});
+ g.draft.push_back({RoadPaint,room+V{96,64}});
+ g.pickBrush(PhoneBooth);applyTerrain(g.draft);g.editCells({g.me().p,room+V{160,64}});
+ check(g.activeProp().price==6,"payphone defaults to blue");
+ g.playDraft();g.camera=room;draw(g);
+ auto roofPixel=[&](int dx){return buf[(H/2+4)*W+W/2+dx];};
+ check(roofPixel(0)==0x995642&&roofPixel(160)==0x995642&&!g.roofAt(room-V{96,0}),"only enclosed buildings are roofed outside");
+ run(.4,{0,-1});check(g.me().p.y>room.y+47,"walking alone cannot cross a closed doorway");
+ action(g,'f');g.camera=room;draw(g);
+ check(samePlace(g.me().p,room,1)&&roofPixel(0)!=0x995642&&roofPixel(160)==0x995642,"F reveals only the occupied building");
+ action(g,'f');draw(g);check(roofPixel(0)==0x995642&&samePlace(g.me().p,room+V{0,64},1),"F restores the exterior roof on exit");
+ action(g,'e');draw(g);check(g.phoneOpen,"E reaches the payphone operator");
+ action(g,'1');check(!g.phoneOpen&&g.parking.size()==1&&g.parking[0].cab,"dispatch summons a temporary cab to a clear road");
+ int cashBefore=g.me().money;action(g,'e');action(g,'3');g.me().p=room+V{160,64};action(g,'e');
+ check(g.deliveryTo<0&&g.me().money==cashBefore+5,"second booth completes a courier call");
+ run(12.1);check(g.ringing>=0&&g.deliveryTo<0,"nearby phone rings without starting a job");
+ run(11);check(g.ringing<0&&g.deliveryTo<0,"unanswered call expires without assigning work");
+ g.startEdit();check(g.walk(room+V{0,32})&&g.draft.size()==16,"return restores editable doors without saving the cab");
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

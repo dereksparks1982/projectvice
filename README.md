@@ -1,6 +1,6 @@
 # Project Vice
 
-**Project Vice** is an original, straight-down crime sandbox set in **Peninsula City**, or **Pen City** to the locals. Both names are provisional. The current native Linux playtest is available directly on `main`.
+**Project Vice** is an original, straight-down crime sandbox set in **Peninsula County, 1938**. Its fictional coast is inspired by the Florida Keys. The [roadmap](ROADMAP.md) describes the new period direction; older release notes below describe earlier settings.
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 
@@ -9,6 +9,10 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 The game starts in the builder with just the original terrain and water at 7.125 times the original distances. The canvas is 118,560 by 262,656 world units (3,705 by 8,208 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are untouched.
 
 Use the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Point at land and press **T**, then **V** to walk there. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
+
+Choose a department across the top or search with **/**. **Build** has floors, walls and openings; **Interiors** and **Deco** have furniture and outdoor decorations. Click a thumbnail, choose a finish and rotation on the right, then place it. Click **+** on a card to keep it in **Favorites** for this session. See [Rooms and decoration](docs/WORLD-BUILDER.md#rooms-and-decoration).
+
+**7** draws curves, **8** draws rings and **9** copies whole blocks. Use **Tab** for planning overlays. **Y** develops eligible painted zones only when requested. Press **T** to set a start position, then **V** to playtest. **F** crosses doors or enters and exits vehicles. **E** talks to pedestrians or uses a blue phone booth. See the [city tools guide](docs/WORLD-BUILDER.md#city-tools) for roads, bus routes, connected utilities and simulation speed.
 
 ## Editor and driving playtest
 
@@ -36,7 +40,7 @@ Bring a car to Cypress Crossing and press **T** at the marked start for the opti
 
 Press **F12** during ordinary play to open the expanded world builder. The game remains visible beneath a three-panel workspace: catalogue on the left, live world in the centre and tools, layers and selection details on the right.
 
-Use **1–5** for Paint, Select, Line, Box and Polygon. Left-click paints or selects; right-click erases. A drag, line, box or polygon is one undoable stroke. With Select active, click an object and use the arrow keys to nudge it by one 32-unit cell, **D** to duplicate it and **X** to delete it. **U/R** undo and redo. **/** searches the catalogue and **P** samples an existing object.
+Use **1–6** for Paint, Select, Line, Box, Polygon and Eraser. Right-drag pans the map. Select **Eraser** and left-click or drag to remove placements. A drag, line, box or polygon is one undoable stroke. With Select active, click an object and use the arrow keys to nudge it by one 32-unit cell, **D** to duplicate it and **X** to delete it. **U/R** undo and redo. **/** searches the catalogue and **P** samples an existing object.
 
 Ground, Nature, Props and Services can be hidden independently with **L** to choose a layer and **H** to show or hide it. Hidden layers are locked against selection and erasing. **A** restores all layers. Functional services retain editable operator and fuel-price properties through **O** and **−/=**.
 

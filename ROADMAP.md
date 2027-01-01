@@ -9,7 +9,17 @@
 
 Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
 
-The game takes place in a fictional southern Florida county during 1976.
+The game takes place in **Peninsula County, 1938**, a fictional coastal county. The Florida Keys inspire its geography, not its name, borders or history.
+
+## Current creative direction
+
+This direction supersedes earlier regional names and the setting in historical build notes. Aim for an original newspaper-crime-strip atmosphere: sharp silhouettes, bold signs, half-lit streets and dry humour. Keep the mangroves, islands and long bridges. Let Pen City have elevated trains, Art Deco towers, jazz clubs, newspaper offices and a busy working waterfront. Period character matters more than reproducing any real city.
+
+- **Editor first:** start with terrain and water. Supply period construction sets, interiors, vehicles, storefront lettering, street furniture and lighting as optional catalogue items. Never regenerate a player's neighbourhoods.
+- **Street life:** use blue, New York-inspired public phone booths as landmarks. Let players call a cab, contact an informant or pick up work. A ringing phone should offer an unexpected lead that the player can ignore.
+- **Buildings:** show roofs from outside and reveal only the occupied building on entry. Develop locks, keys, room assignments and reusable furnished blueprints.
+- **Controls:** **E** talks, answers and activates. **F** crosses a doorway or gets into or out of a vehicle.
+- **Period pass:** adapt vehicles, clothes, police equipment, radio, advertising and businesses to the late 1930s. Existing campaign assets are not a finished period conversion.
 
 The player experiences the world through two protagonists:
 
@@ -28,7 +38,7 @@ The game is being developed around a custom engine and a modular system architec
 2. Two independent protagonists.
 3. Player freedom and meaningful consequences.
 4. Independent criminal, commercial and social systems.
-5. A believable southern Florida setting.
+5. A believable fictional coastal setting with its own history.
 6. A world that continues operating outside missions.
 7. Modular development through independent plugins.
 8. Support for future community-created modifications.
@@ -237,9 +247,9 @@ The game should be designed with this possibility in mind from the beginning.
 
 # 3. WORLD AND SETTING
 
-## Peninsula County, Florida, 1976
+## Peninsula County, 1938
 
-The game takes place in a fictional county inspired by southern Florida.
+The county draws on coastal Florida, with a fictional geography and city plan.
 
 The setting should capture the atmosphere of the period through architecture, vehicles, music, clothing, businesses, law enforcement and local culture.
 
@@ -251,8 +261,8 @@ The setting should capture the atmosphere of the period through architecture, ve
 - East Quay.
 - Grand Palm.
 - Nettle Key.
-- Everglades.
-- Upper Keys.
+- Southern wetlands.
+- Outer islands.
 - Marathon Sound.
 - Cypress back roads.
 
@@ -295,7 +305,7 @@ Includes:
 
 An affluent district with expensive homes, exclusive clubs, hotels and wealthy residents.
 
-### Everglades
+### Southern wetlands
 
 A large rural and wilderness region with:
 
@@ -308,7 +318,7 @@ A large rural and wilderness region with:
 - Hidden locations.
 - Criminal activity.
 
-### Keys and coastal regions
+### Islands and coastal regions
 
 The coastal regions should include:
 
@@ -652,7 +662,7 @@ Relationships should be optional and should not become a collection of repetitiv
 
 # 11. RADIO, MUSIC AND AUDIO
 
-The radio system should support multiple stations and music styles appropriate to 1976.
+The radio system should support multiple stations and music styles appropriate to 1938.
 
 Stations should have their own identities, presenters, advertisements and programming.
 
@@ -1110,7 +1120,7 @@ The player should be able to expand the game without requiring the entire engine
 
 The same architecture should eventually allow community developers to contribute their own content.
 
-The ultimate goal is a persistent, interconnected southern Florida world where Ray and Kit live their own lives, criminal organisations operate independently, law enforcement responds dynamically and the player's actions permanently influence the county.
+The ultimate goal is a persistent, interconnected coastal world where Ray and Kit live their own lives, criminal organisations operate independently, law enforcement responds dynamically and the player's actions permanently influence the county.
 
 **PROJECT VICE**
 
@@ -1125,7 +1135,7 @@ The ultimate goal is a persistent, interconnected southern Florida world where R
 
 Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
 
-The game takes place in a fictional southern Florida county during 1976.
+The game takes place in fictional Peninsula County in 1938.
 
 The player experiences the world through two protagonists:
 
@@ -1144,7 +1154,7 @@ The game is being developed around a custom engine and a modular system architec
 2. Two independent protagonists.
 3. Player freedom and meaningful consequences.
 4. Independent criminal, commercial and social systems.
-5. A believable southern Florida setting.
+5. A believable fictional coastal setting with its own history.
 6. A world that continues operating outside missions.
 7. Modular development through independent plugins.
 8. Support for future community-created modifications.
@@ -1235,7 +1245,7 @@ For example, a criminal organisation plugin should use the existing NPC, police,
     |   |-- PluginManager# PROJECT VICE
 ## Complete Game Design & Development Roadmap
 
-**Peninsula County, Florida, 1976**
+**Peninsula County, 1938**
 
 *Two people. Two different worlds. One county full of secrets.*
 
@@ -1243,7 +1253,7 @@ For example, a criminal organisation plugin should use the existing NPC, police,
 
 # 1. The vision
 
-Project Vice is a 2D, top-down, open-world crime and life simulation set in a fictional Florida county in 1976.
+Project Vice is a 2D, top-down, open-world crime and life simulation set in a fictional coastal county in 1938.
 
 The game takes inspiration from the freedom, atmosphere, humour and open-world possibilities of the classic Grand Theft Auto games, particularly the feeling of exploring a living world where the player is free to make their own entertainment.
 
@@ -1275,11 +1285,11 @@ The world should be entertaining even when absolutely nothing important is happe
 
 ## Peninsula County
 
-The game takes place in a fictional county inspired by southern Florida during 1976.
+Peninsula County is a fictional coastal setting in 1938, inspired by the Florida Keys but not bound to their history.
 
 The county contains a mixture of coastal towns, residential neighbourhoods, commercial districts, beaches, industrial areas, marinas, islands, countryside, wetlands and major transport routes.
 
-The setting should capture the character of Florida during the 1970s, including its cars, architecture, clothing, businesses, music, advertisements, police vehicles and local culture.
+The setting should capture the late 1930s through cars, architecture, clothing, businesses, music, advertisements, police vehicles and local culture.
 
 ### Main geographical areas
 
@@ -1289,8 +1299,8 @@ The setting should capture the character of Florida during the 1970s, including 
 - East Quay: An industrial waterfront neighbourhood with shipping operations and organised criminal interests.
 - Grand Palm: An affluent district featuring expensive properties, hotels, private clubs and wealthy residents.
 - Nettle Key: A smaller coastal community with fishing boats, freight activity and secluded waterfront locations.
-- The Everglades: Wetlands, dirt roads, isolated settlements, wildlife, fishing locations and hidden routes.
-- The Upper Keys: A chain of islands connected by coastal highways, bridges and marine routes.
+- Southern wetlands: Dirt roads, isolated settlements, wildlife, fishing locations and hidden routes.
+- Outer islands: A chain of islands connected by coastal highways, bridges and marine routes.
 - Marathon Sound: A southern coastal region with marinas, beaches, boating and aviation opportunities.
 - Cypress back roads: Rural routes, salvage yards, farms and isolated properties.
 
@@ -1787,7 +1797,7 @@ The distinction between their legal identities should matter.
 
 Vehicles are a major part of the game.
 
-The county should contain a broad selection of vehicles appropriate to 1976.
+The county should contain a broad selection of vehicles appropriate to 1938.
 
 ### Vehicle categories
 
@@ -1859,7 +1869,7 @@ The vehicle market should develop its own personality.
 
 # 11. Aviation and marine activities
 
-Florida should feel like a place where aircraft and boats are part of everyday life.
+Aircraft and boats should feel like part of everyday life in Peninsula County.
 
 ### Aviation
 
@@ -1995,7 +2005,7 @@ Ray and Kit should each have their own potential relationships.
 
 Radio should be a major part of the atmosphere.
 
-The year is 1976, so the music, broadcasting style, advertisements and news should reflect the period.
+The year is 1938, so the music, broadcasting style, advertisements and news should reflect the period.
 
 ### Radio stations
 
@@ -2201,14 +2211,14 @@ Tasks:
 
 **Demonstration:** Create a district, save it, reopen it, move a petrol station and immediately test the changes.
 
-## Phase 2: Geography and the Florida world
+## Phase 2: Geography and the coastal world
 
 **Primary objective:** Expand and improve Peninsula County.
 
 Tasks:
 
 - Improve the southern peninsula.
-- Develop the curved Keys chain.
+- Develop the curved island chain.
 - Expand islands and coastlines.
 - Improve canals and waterways.
 - Add more detailed bridges.
@@ -2421,7 +2431,7 @@ These principles should guide every future feature.
 6. **Events must have consistent facts and believable outcomes.**
 7. **Consequences should persist.**
 8. **The county should contain ordinary life, not just criminal activity.**
-9. **The year 1976 must influence the world, its culture and its technology.**
+9. **The year 1938 must influence the world, its culture and its technology.**
 10. **Difficulty should be challenging without being unfair.**
 11. **Permanent death should matter when Hardcore mode is selected.**
 12. **The game should reward exploration and curiosity.**
@@ -2430,7 +2440,7 @@ These principles should guide every future feature.
 
 # 22. The ultimate goal
 
-Project Vice should become a complete, open-world 1976 Florida experience.
+Project Vice should become a complete, open-world experience set in 1938.
 
 A player should be able to begin the game as Ray, discover his undercover assignment, become involved with Kit and gradually develop two completely different lives within the same county.
 
@@ -2438,7 +2448,7 @@ One afternoon might involve an undercover meeting, a suspicious delivery and a p
 
 The next might involve Kit taking her car to the beach, meeting a friend, going bowling and getting into an argument with somebody she knows.
 
-Another day might involve a boat trip, an aircraft purchase, a criminal opportunity or a long drive through the Keys.
+Another day might involve a boat trip, an aircraft purchase, a criminal opportunity or a long drive across the islands.
 
 The player should be able to follow the story, abandon it for a while, make terrible decisions, recover from mistakes and discover things that were never placed on a mission list.
 
@@ -2739,7 +2749,7 @@ That freedom is the real foundation.
 
 [Play v0.0.13](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
-**Peninsula County, 1976.** Two partners with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
+**Peninsula County, 1938.** Two partners with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
 Give the player control immediately. Keep the direct overhead camera and original, readable pixel art: compact cars, dense blocks and streets that stay legible at speed. Aim for a grounded, bleak crime drama with dry humor and morally gray people. Let a quiet afternoon of driving, fishing or bowling be as deliberate a choice as a robbery. Violence is a player choice, not a morality score; police response is based on evidence and witnesses rather than an arbitrary punishment meter. Ray and Kit are ride-or-die partners in an open relationship, with no relationship meter, jealousy timer or required family arc. Keep every character, vehicle, map, sound and interface original.
 
