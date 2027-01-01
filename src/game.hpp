@@ -110,6 +110,12 @@ struct Game {
  #include "gps.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
+  if(terrainOnly){
+   s.h[0].p=camera=V{8320,6144}*terrainScale;
+   s.h[1].p={-1000,-1000};
+   s.county.shut=false;
+   return;
+  }
   // The campaign is always laid out on the built-in map.
   bool wiped=worldWiped;worldWiped=false;
   s.h[0].p={1242,1056};s.h[1].p={6380,1046};s.h[0].money=240;s.h[1].money=465;
@@ -328,7 +334,7 @@ struct Game {
   }
   if(view==8){if(typing)return;camera.x=clamp(camera.x+c.x*dt*(c.fast?2100:410)/editorScale(),0.,double(MX));camera.y=clamp(camera.y+c.y*dt*(c.fast?2100:410)/editorScale(),0.,double(MY));return;}
   if(flight.kind){fly(c,dt);return;}
-  if(worldWiped){if(!view)blankUpdate(c,dt);return;}
+  if(builderWorld()){if(!view)blankUpdate(c,dt);return;}
   if(view==4)aim+=dt*2.75;
   if(view!=0)return;
   ttl-=dt;

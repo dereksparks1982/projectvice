@@ -20,7 +20,7 @@ string pathName(){
  return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine13.pv";
 }
 string worldName(){
- fs::path p(pathName());p.replace_extension(".world");return p.string();
+ fs::path p(pathName());return (p.parent_path()/"terrain.world").string();
 }
 template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  auto ptr=reinterpret_cast<const unsigned char*>(&s);U a=2166136261u;
@@ -112,7 +112,7 @@ void action(Game&g,int key){
  if(g.view==10){if(key=='1')g.spendNight();else if(key==27)g.view=0;return;}
  if(g.flight.kind){if(key=='e')g.landFlight();if(key=='m')g.view=g.view?0:3;return;}
  if(g.view==8){g.editKey(key);return;}
- if(worldWiped&&g.view!=5){g.blankKey(key);return;}
+ if(builderWorld()&&g.view!=5){g.blankKey(key);return;}
  if(g.view==9){g.trade(key);return;}
  if(key==27||key=='e'||key=='m'||key=='p'||key=='g'||key=='f')g.mouse.cancel();
  if(key==27){g.rack=0;g.view=g.view?0:1;return;}
@@ -192,7 +192,7 @@ void capture(Game&g,string name){
  draw(g);ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
 }
 void pointerEvent(Game&g,const Event& ev){
- if(g.visit>0||g.flight.kind||g.view==9||(worldWiped&&g.view!=8))return;
+ if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
   if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm)return;
   if(ev.type>=0x400&&ev.type<=0x402){
@@ -212,7 +212,14 @@ void pointerEvent(Game&g,const Event& ev){
   }
   if(ev.type==0x403){
    if(g.mouse.at.x<184){g.paletteTop=clamp(g.paletteTop+(ev.key<0?1:-1),0,max(0,int(g.palette().size())-16));}
-   else{g.editZoom=clamp(g.editZoom+(ev.key<0?1:-1),0,5);}
+   else{
+    double before=1/g.editorScale();
+    g.editZoom=clamp(g.editZoom+(ev.key<0?1:-1),0,g.maxZoom());
+    if(terrainOnly&&g.editCanvas()){
+     g.camera=g.camera+(g.mouse.at-center)*(before-1/g.editorScale());
+     g.camera.x=clamp(g.camera.x,0.,double(MX));g.camera.y=clamp(g.camera.y,0.,double(MY));
+    }
+   }
   }
   return;
  }
@@ -250,20 +257,11 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
- if(!smoke&&!world.read(worldName())&&worldName()!=pathName()+".world"&&!world.read(pathName()+".world")){cerr<<"Invalid world layer. Editing disabled."<<endl;world.path.clear();}
- if(!smoke&&fs::exists(pathName())){
-  if(!loadSave(g,pathName())){
-   if(loadSave(g,pathName()+".bak")){
-    cerr<<"Primary save damaged. Loaded backup "<<pathName()<<".bak."<<endl;
-   }else{
-    error_code ec;
-    fs::rename(pathName(),pathName()+".damaged-"+to_string(time(nullptr)),ec);
-    cerr<<"Could not read "<<pathName()<<". Moved damaged save aside and started fresh."<<endl;
-   }
-  }
-  g.note("WELCOME BACK   /   "+names[g.s.active],2);
+ if(!smoke&&!world.read(worldName())){
+  cerr<<"Cannot read "<<worldName()<<". Saving disabled."<<endl;world.path.clear();
  }
- else if(!smoke)g.intro();
+ g.startEdit();g.overview();
+ if(!smoke&&world.path.empty())g.editStatus="INVALID LAYER / SAVE DISABLED";
  bool loop=true,full=false;int frames=0;auto before=steady_clock::now();double lag=0;
  int result=0;
  while(loop){
@@ -294,14 +292,13 @@ int run(bool smoke){
    if(ev.scan==67){g.film=!g.film;g.note(g.film?"FILM EFFECT ON":"FILM EFFECT OFF");continue;}
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
    if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;
-   if(ev.scan==62&&!smoke){g.mouse.cancel();g.note(save(g,pathName())?(g.held?"CAMPAIGN SAVED / BLANK TRIP NOT KEPT":"GAME SAVED"):"SAVE FAILED");g.view=0;continue;}
-   if(ev.scan==66&&!smoke){g.note(loadSave(g,pathName())?"GAME LOADED":"NO VALID SAVE");g.view=0;continue;}
+   if(ev.scan==62||ev.scan==66)continue;
    if(g.view==1&&ev.key=='q'){loop=false;break;}
    action(g,ev.key);
   }
   if(smoke&&frames==8){
    float x,y;SDL_RenderWindowToLogical(renderer,900,420,&x,&y);
-   if(g.belt().weapon!=Pistol||g.belt().shots!=1||g.mouse.held||(g.mouse.at-V{x,y}).len()>2){
+   if(g.view!=8||g.s.count||g.editDragging||g.belt().shots||(g.mouse.at-V{x,y}).len()>2){
     cerr<<"SDL mouse check failed: "<<g.mouse.at.x<<","<<g.mouse.at.y<<" expected "<<x<<","<<y<<endl;
     result=7;
    }else cout<<"SDL wheel, click, release and scaled aim passed"<<endl;
@@ -311,11 +308,10 @@ int run(bool smoke){
   }
   const uint8_t*k=SDL_GetKeyboardState(nullptr);
   Controls c{(k[7]||k[79])-(k[4]||k[80]),(k[22]||k[81])-(k[26]||k[82]),(k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
-  if(smoke){lag=step;if(frames==40)action(g,'e');if(frames==60)action(g,9);if(frames==90)action(g,'m');}
+  if(smoke){lag=step;if(frames==40)action(g,'v');if(frames==90)action(g,1073741893);}
   {ZoneScopedN("Simulation");while(lag>=step){g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
-  {ZoneScopedN("Voice mixing");voices.mix(g);}
-  silent=g.muted||g.view==1;siren=!g.held&&g.alert(g.s.active);motor=g.afloat()?int(abs(g.boat().v)+1):g.me().car<0||!g.s.coast.fuel[g.me().car]?0:int(abs(g.car().v)+1);
+  silent=g.muted||g.view==1;
   {ZoneScopedN("Draw");draw(g);}
   {ZoneScopedN("Present");
    if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
@@ -325,8 +321,6 @@ int run(bool smoke){
   if(smoke){if(++frames>=120)loop=false;}
   else this_thread::sleep_until(t+microseconds(16000));
  }
- if(g.flight.kind)g.me().p=g.flight.origin;
- if(!smoke&&!save(g,pathName())){cerr<<"Cannot save to "<<pathName()<<endl;result=6;}
  if(audio)SDL_CloseAudio();
  SDL_DestroyTexture(tex);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
  if(smoke)cout<<frames<<" frames, audio "<<audio<<endl;
@@ -334,11 +328,12 @@ int run(bool smoke){
 }
 int main(int argc,char**argv){
  if(!loadCounty()){cerr<<"Missing or invalid county.map beside executable"<<endl;return 8;}
- setup();
  string cmd=argc>1?argv[1]:"";
+ terrainOnly=cmd!="--test";
+ setup();
  if(cmd=="--version"){cout<<"Project Vice v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
- if(cmd=="--screens")return tests(true);
+ if(cmd=="--screens"){Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

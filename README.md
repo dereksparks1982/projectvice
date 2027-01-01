@@ -4,11 +4,11 @@
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 
-## Three town centers
+## Terrain-only build
 
-The original coastline, bridges and southern highway remain. Drive east from **Cypress Crossing** on Main Street, then turn north to enter **Pen City**. The freight boulevard leads east to the airport. Downtown towers sit between hotel row and the apartment courts, with houses east of the center. The southern highway ends at **Parrot Cove**, where a coastal loop circles the cottages and the main road leads to the marina.
+The game starts in the builder with just the original terrain and water at 7.125 times the original distances. The canvas is 118,560 by 262,656 world units (3,705 by 8,208 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are untouched.
 
-Press **M** and zoom in for district labels, or **M** then **S** to pin Parrot Cove. Earlier release notes below describe older layouts.
+Use the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Point at land and press **T**, then **V** to walk there. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
 
 ## Editor and driving playtest
 

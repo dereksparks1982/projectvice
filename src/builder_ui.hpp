@@ -26,14 +26,23 @@ void decor(int type,V p,double t){
  }
  drawingPlacedNature=wasPlaced;
 }
+U editorGround(V p){
+ if(editedRoad(p))return road;
+ if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
+ V q=terrainOnly?p*(1./terrainScale):p;
+ if(q.y<shoreY)return mainlandGround(q);
+ auto tile=terrain(p);
+ if(tile.street)return road;
+ if(tile.soil==Wetland||tile.soil==Reed)return 0x607f4d;
+ return tile.soil==Key?0xd8c18d:0x98a56c;
+}
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
   double scale=g.editorScale();
   for(int y=40;y<458;y+=3)for(int x=184;x<744;x+=3){
    V p=g.camera+(V{x+1.5,y+1.5}-center)*(1/scale);
    if(land(p)){
-    U colour=editedRoad(p)?road:worldWiped?0xc0b47c:p.y>=shoreY?terrain(p).street?road:0xc0b47c:mainlandGround(p);
-    b(x,y,3,3,colour);
+    b(x,y,3,3,editorGround(p));
    }
   }
   auto point=[&](V p){return (p-g.camera)*scale+center;};
@@ -151,8 +160,9 @@ void builderPanel(Game &g){
  }
  if(g.outlineGuide){
   for(unsigned i=0;i<size(parrotCoveOutline);i++){
-   V a=(parrotCoveOutline[i]-g.camera)*g.editorScale()+center;
-   V z=(parrotCoveOutline[(i+1)%size(parrotCoveOutline)]-g.camera)*g.editorScale()+center;
+   double scale=terrainOnly?terrainScale:1.;
+   V a=(parrotCoveOutline[i]*scale-g.camera)*g.editorScale()+center;
+   V z=(parrotCoveOutline[(i+1)%size(parrotCoveOutline)]*scale-g.camera)*g.editorScale()+center;
    line(a,z,2,mint);
   }
  }
@@ -192,7 +202,7 @@ void builderPanel(Game &g){
   txt("ARROWS MOVE",760,450,2,ice,-1);
  }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
  b(0,458,W,82,ink);
- txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K PARROT COVE   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
+ txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   M MAP   K ISLAND   C GUIDE   U/R UNDO/REDO",18,473,2,mint,-1);
  txt("Z CITY Q PLACE   / FIND P SAMPLE   F REF N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
  txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size()-wipedList(g.draft))+" OBJECTS",18,507,1,gold,-1);
  txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",940,507,1,pink,1);
@@ -200,7 +210,7 @@ void builderPanel(Game &g){
  if(g.wipeConfirm){
   box(130,130,700,280,ink,pink,4);
   if(wipedList(g.draft)){
-   txt("RESTORE THE ORIGINAL MAP?",480,185,3,mint);
+   txt(terrainOnly?"RESTORE TERRAIN?":"RESTORE THE ORIGINAL MAP?",480,185,3,mint);
    txt("YOUR PAINT AND PLACED OBJECTS STAY ON TOP OF IT.",480,260);
   }else{
    txt("WIPE THE ENTIRE MAP?",480,170,3,pink);

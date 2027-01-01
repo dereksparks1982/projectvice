@@ -66,7 +66,7 @@ Rect channelAround(Rect r){
   Rect{r.x-80,r.y,r.w+160,r.h};
 }
 bool channelWater(V p){
- for(auto r:spans)if(r.covers(p))return false;
+ if(!terrainOnly)for(auto r:spans)if(r.covers(p))return false;
  for(auto r:spans)if(channelAround(r).covers(p))return true;
  return false;
 }

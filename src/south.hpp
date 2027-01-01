@@ -1,7 +1,7 @@
 #pragma once
 // The southern district uses an 8-unit terrain mask. A road above open
 // water is a bridge, so a skiff and a driver can use the same crossing.
-constexpr int shoreY=11456,cell=8,sw=MX/cell,sh=(MY-shoreY)/cell;
+constexpr int shoreY=11456,cell=8,sw=sourceWidth/cell,sh=(sourceHeight-shoreY)/cell;
 enum Ground:unsigned char{Sea,Wetland,Coastal,Key,Reed};
 struct Tile {unsigned char soil=Sea,street=0;};
 vector<Tile> south;
@@ -30,9 +30,12 @@ constexpr V trail[]={{11520,15500},{8550,15500},{6880,14600},{4710,15200},{2640,
 constexpr V creek[]={{200,16900},{2260,16900},{3680,16240},{5200,15400},{5870,13720},{7740,13200}};
 constexpr V fuelStops[]={{12395,14200},{4820,15163},{14170,21550},{9770,27142},{1600,29290},{3520,31180}};
 constexpr const char* keyNames[]={"GATEWAY","SAWGRASS","TARPON","GULL REEF","LAST STOP","PARROT COVE"};
+Tile sourceTile(V p){
+ if(p.y<shoreY||p.x<0||p.x>=sourceWidth||p.y>=sourceHeight)return {};
+ return south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
+}
 Tile terrain(V p){
- if(p.y<shoreY||p.x<0||p.x>=MX||p.y>=MY)return {};
- Tile t=south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
+ Tile t=sourceTile(terrainOnly?p*(1./terrainScale):p);
  int edited=terrainOverride(p);
  if(edited>=0){t.soil=edited?Key:Sea;if(!edited)t.street=0;}
  if(editedRoad(p))t.street=100;
@@ -48,8 +51,8 @@ bool southern(V p,int inset,bool includeRoad){
 }
 void stretch(V a,V b,double ra,double rb,int type){
  V d=b-a;double m=max(1.,d.dot(d)),r=max(ra,rb)+32;
- for(int y=max(shoreY,int((min(a.y,b.y)-r)/cell)*cell);y<min(double(MY),max(a.y,b.y)+r);y+=cell)
- for(int x=max(0,int((min(a.x,b.x)-r)/cell)*cell);x<min(double(MX),max(a.x,b.x)+r);x+=cell){
+ for(int y=max(shoreY,int((min(a.y,b.y)-r)/cell)*cell);y<min(double(sourceHeight),max(a.y,b.y)+r);y+=cell)
+ for(int x=max(0,int((min(a.x,b.x)-r)/cell)*cell);x<min(double(sourceWidth),max(a.x,b.x)+r);x+=cell){
   V v{x+4.-a.x,y+4.-a.y};double f=clamp(v.dot(d)/m,0.,1.);
   double dist=(v-d*f).len(),width=ra+f*(rb-ra);
   auto &t=south[(y-shoreY)/cell*sw+x/cell];
@@ -69,7 +72,7 @@ void southernCounty(){
  // Sawgrass ponds and hardwood hammocks.
  for(int i=0;i<92;i++){
   V p{double(1270+i*853%8830),double(12250+i*367%5060)};
-  if(terrain(p).soil==Wetland)stretch(p,p+V{-95,214},50+i%120,42,i%3?Reed:Sea);
+  if(sourceTile(p).soil==Wetland)stretch(p,p+V{-95,214},50+i%120,42,i%3?Reed:Sea);
  }
  for(unsigned i=1;i<size(creek);i++)stretch(creek[i-1],creek[i],155,155,Sea);
  stretch({5750,14100},{8250,17200},114,153,Sea);
@@ -85,6 +88,7 @@ void southernCounty(){
    stretch(a,a+ahead*(90+21*j),45+(j*41+i*67)%119,68,Reed);
   }
  }
+ if(terrainOnly)return;
  auto roadLink=[](V a,V b){stretch(a,b,94,94,-1);highway.push_back({a,b});};
  for(unsigned i=1;i<size(mile);i++)roadLink(mile[i-1],mile[i]);
  for(unsigned i=1;i<size(trail);i++)roadLink(trail[i-1],trail[i]);

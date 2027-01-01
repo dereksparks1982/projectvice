@@ -61,14 +61,14 @@ V payphone(V corner){return corner+V{106,92};}
 // A small static navigation grid. Vehicles follow the roads. Officers are
 // free to leave them on foot. Never compute a path to an unseen hero.
 struct Streets {
- static constexpr int stride=64,nx=MX/stride,ny=MY/stride,N=nx*ny;
+ static constexpr int stride=64,nx=sourceWidth/stride,ny=sourceHeight/stride,N=nx*ny;
  array<unsigned char,N> pass{};
  static V point(int i){return {double(i%nx*stride+32),double(i/nx*stride+32)};}
  Streets(){
   for(int i=0;i<N;i++){
    V p=point(i);if(!openAt(p,16))continue;
    if(editedRoad(p)){pass[i]=2;continue;}
-   if(worldWiped){pass[i]=1;continue;}
+   if(builderWorld()){pass[i]=1;continue;}
    if(p.y>=11500){pass[i]=terrain(p).street?2:1;continue;}
    pass[i]=mainlandStreet(p,64)?2:1;
   }

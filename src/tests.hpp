@@ -215,5 +215,22 @@ int tests(bool images){
  #include "next_tests.inc"
  #include "street_tests.inc"
  #include "tale_tests.inc"
+ terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
+ check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
+ V island=parrotCoveCenter*terrainScale,channel=V{3150,960}*terrainScale;
+ check((MX/TerrainCell)*(MY/TerrainCell)>=7168*4096&&1LL*MX*sourceHeight==1LL*MY*sourceWidth,
+  "expanded canvas preserves the original aspect ratio and meets the tile target");
+ check(openAt(V{1280,730}*terrainScale)&&baseSurface(V{960,960}*terrainScale)==SurfaceGrass&&!land(channel),
+  "old shops, streets and bridge decks removed");
+ check(land(island)&&!terrain(island).street&&!land(V{4000,27000}*terrainScale),
+  "island and ocean remain without island roads");
+ action(g,'k');check(samePlace(g.camera,island,1),"island shortcut follows expanded coast");
+ g.camera=channel;g.mouse.at=center;g.brush=RoadPaint;g.editCells({g.spot()});
+ check(land(channel)&&baseSurface(channel)==SurfaceHard,"user can rebuild a bridge");
+ g.toggleWipe();check(!land(island),"water wipe removes terrain");
+ g.toggleWipe();check(land(island)&&!land(channel)&&sites.empty(),"restore returns terrain only");
+ g.playDraft();run(2);action(g,'p');action(g,'e');
+ check(!g.view&&!g.s.count&&!g.s.tow&&!g.s.tale.step,"no campaign activity during terrain playtest");
+ V start=g.me().p;run(1,{1,0});check(abs((g.me().p-start).len()-96)<.01,"travel speed stays unchanged on enlarged terrain");
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

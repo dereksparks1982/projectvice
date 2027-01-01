@@ -24,6 +24,8 @@ V referenceCenter;
 double referenceWidth=5000;
 bool referenceVisible=false;
 double editorScale()const{return 1./(1<<editZoom);}
+int maxZoom()const{return terrainOnly?10:5;}
+void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();}
 unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
 bool editDragging=false,editDragRecorded=false,editDragErase=false;
@@ -50,7 +52,7 @@ bool layerShown(int type){return editVisible&(1u<<propLayer(type));}
 bool editCanvas(){return mouse.at.x>=184&&mouse.at.x<744&&mouse.at.y>=40&&mouse.at.y<458;}
 const Prop* service(int kind){
  static const Prop publicPump{FuelPoint,{},0,5};
- if(kind==FuelPoint)for(auto p:fuelStops)if(!worldWiped&&samePlace(p,me().p,100))return &publicPump;
+ if(kind==FuelPoint)for(auto p:fuelStops)if(!builderWorld()&&samePlace(p,me().p,100))return &publicPump;
  for(auto &a:world.objects)if(a.type==kind&&samePlace(a.p,me().p,74)&&clear(me().p,a.p))return &a;
  return nullptr;
 }
@@ -98,9 +100,9 @@ int propAt(V q,bool sameLayer=false){
 }
 bool cityBuildingBlocked(V q){
  if(!openAt(q,16)||baseSurface(q)==SurfaceHard)return true;
- for(auto &h:s.h)if(samePlace(h.p,q,64))return true;
+ if(!terrainOnly)for(auto &h:s.h)if(samePlace(h.p,q,64))return true;
  for(int j=0;j<s.count;j++)if((!worldWiped||s.cars[j].owner>=0||occupied(j))&&samePlace(s.cars[j].p,q,75))return true;
- if(!worldWiped)for(int j=0;j<crowd;j++)if(samePlace(s.fight.people[j].p,q,40))return true;
+ if(!builderWorld())for(int j=0;j<crowd;j++)if(samePlace(s.fight.people[j].p,q,40))return true;
  return false;
 }
 bool editOne(V q,bool erase){
@@ -132,7 +134,7 @@ bool waterHazard(const vector<V> &cells){
  for(auto q:cells){
   if(q.x<0||q.x>=MX||q.y<0||q.y>=MY)continue;
   if(!worldWiped&&q.y>=shoreY&&terrain(q).street)return true;
-  if(!worldWiped&&q.y<shoreY&&land(q)){
+  if(!builderWorld()&&q.y<shoreY&&land(q)){
    if(mainlandStreet(q,112))return true;
   }
   if(!worldWiped)for(auto &s:sites)if(s.r.covers(q,32))return true;
@@ -359,6 +361,7 @@ void enterBlank(){
  mouse.cancel();tires={};flight={};visit=0;speech={};answer=-1;rack=power=0;ttl=0;
 }
 void syncWorld(){
+ if(terrainOnly)return;
  if(worldWiped){
   if(!held&&view!=8)enterBlank();
   // Campaign screens such as the intro or phone do not exist here.
@@ -377,6 +380,10 @@ void blankUpdate(Controls c,double dt){
 void blankKey(int key){
  syncWorld();
  if(key==27){view=view?0:1;return;}
+ if(terrainOnly){
+  if(key==1073741893)startEdit();
+  return;
+ }
  if(view==1&&key=='n'){view=5;return;}
  if(view)return;
  if(key==1073741893)startEdit();
@@ -420,8 +427,9 @@ void editKey(int key){
   cityAnchor=spot();cityConfirm=true;editStatus=string("ADD ")+cityPresets[cityPreset].name+" HERE? Y/N";return;
  }
  if(key=='['||key==']'){brushRadius=clamp(brushRadius+(key==']'?1:-1),0,12);editStatus="BRUSH "+to_string(brushRadius*64+32);return;}
- if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,5);editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
- if(key=='k'){camera=parrotCoveCenter;editZoom=3;outlineGuide=true;editStatus="PARROT COVE OUTLINE GUIDE";return;}
+ if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,maxZoom());editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
+ if(terrainOnly&&key=='m'){overview();return;}
+ if(key=='k'){camera=parrotCoveCenter*(terrainOnly?terrainScale:1.);editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
  if(key=='f'){loadReference(referencePath());return;}
  if(key=='n'){
@@ -487,7 +495,7 @@ void editKey(int key){
  if(key=='g')invincible=!invincible;
  if(key=='i')masterKeys=!masterKeys;
  if(key=='t'){
-  if(worldWiped&&!held)enterBlank();
+  if(worldWiped&&!terrainOnly&&!held)enterBlank();
   V q=spot();
   if(me().car<0&&!afloat()&&walk(q)){me().p=q;editStatus="TELEPORTED";}
   else if(worldWiped&&me().car>=0&&space(q,me().car,car().a)){car().p=me().p=q;editStatus="TELEPORTED WITH CAR";}

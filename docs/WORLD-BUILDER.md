@@ -2,7 +2,7 @@
 
 [Project Vice](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
 
-The F12 world builder edits a separate, persistent layer over the built-in county. It is part of the native game, works offline and uses the same renderer, collision checks and service logic as normal play. Open it from ordinary gameplay with **F12**.
+The game opens in the builder on terrain and water only. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** fits the full 3,705 by 8,208 cell canvas; scroll over land to zoom toward the pointer. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
 
 ## The workspace
 
@@ -44,13 +44,9 @@ Right-click with **LAND** to turn built-in land into water. Right-click with **P
 
 Press **0**, read the warning, then **Y** to confirm or **N** to cancel. Nothing changes until you confirm, and nothing is written until you save. The wipe is one undo step: it clears every placed object and painted cell, and removes all built-in terrain, roads, vegetation, buildings, scenery and services. Press **0** again to restore the built-in map; anything painted or placed since the wipe stays on top of it.
 
-The blank world is open water, **including both heroes' spawns and homes**. Paint land, point at it and press **T** to move there, then press **V** to playtest. While wiped:
+The wiped world is open water. Paint land, point at it and press **T** to move there, then **V** to walk. Restoring the terrain does not bring back any cities or activities. Playtest positions are temporary. Save edits with **S** before quitting.
 
-- You can walk, drive and swap between Ray and Kit, board their own cars, and use placed fuel pumps and first aid. A protagonist already aboard a boat can sail it but cannot moor.
-- There is no traffic, population, police, combat, jobs, story, events, map, phone or boarding of other boats. Placed car lots, chop shops and helipads are drawn but inactive. Some pause-menu keys therefore do nothing.
-- The campaign is suspended. Blank-world trips are not saved: **F5** and Save and Quit keep the campaign as it was, and restoring the built-in map resumes it. Only the world layer records the wipe.
-
-Saving a wipe over an existing world layer first copies that file to `sunshine13.world.bak`, or, if that exists, the first free `sunshine13.world.bak.1`, `.bak.2` and so on. Existing backups are never replaced; if the copy fails, the wipe is not saved. To recover after closing the builder, either press **0** or replace `sunshine13.world` with a backup.
+Saving a wipe over an existing world layer first copies that file to `terrain.world.bak`, or the first free numbered backup. If the copy fails, the wipe is not saved. Press **0** to restore terrain or replace `terrain.world` with a backup to recover previous edits.
 
 A wiped map is stored as a reserved PEN6 record (type 1000). Builds without this feature reject such files.
 
@@ -90,7 +86,7 @@ A hidden layer is locked: it cannot be selected or erased. This lets you repaint
 | **E** | Export a human-readable map hand-off |
 | **B** | Import that hand-off into the draft after confirmation |
 
-The working layer is stored beside the game save as `sunshine13.world`. It persists across new games because it describes the world rather than Ray or Kit's progress. The export is written to:
+The working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.world` (normally `~/.local/share/projectvice/terrain.world`). Earlier campaign files are not loaded or overwritten. The export is written to:
 
 ```text
 ~/Documents/ProjectVice/Peninsula-City.pvmap

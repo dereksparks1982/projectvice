@@ -2,7 +2,7 @@
 #include <cstdint>
 
 constexpr int EarthSlots=8192,EarthMask=EarthSlots-1,EarthCellSize=32;
-constexpr int EarthWidth=(MX+EarthCellSize-1)/EarthCellSize;
+int earthWidth(){return (MX+EarthCellSize-1)/EarthCellSize;}
 enum SurfaceKind:unsigned char{SurfaceHard=1,SurfaceGrass,SurfaceDirt,SurfaceGravel,SurfaceSand,SurfaceMud};
 
 struct EarthCell {
@@ -16,10 +16,10 @@ struct MachineUse {int spoil=0;bool tool=false;double work=0;};
 inline uint32_t earthKey(V p){
  int x=clamp(int(p.x)/EarthCellSize,0,(MX-1)/EarthCellSize);
  int y=clamp(int(p.y)/EarthCellSize,0,(MY-1)/EarthCellSize);
- return 1u+unsigned(x+y*EarthWidth);
+ return 1u+unsigned(x+y*earthWidth());
 }
 inline V earthPoint(uint32_t key){
- unsigned n=key-1,x=n%EarthWidth,y=n/EarthWidth;
+ unsigned n=key-1,x=n%earthWidth(),y=n/earthWidth();
  return {x*EarthCellSize+EarthCellSize*.5,y*EarthCellSize+EarthCellSize*.5};
 }
 inline unsigned earthHash(uint32_t key){return (key*2654435761u)&EarthMask;}
@@ -47,15 +47,16 @@ inline const EarthCell* earthCell(const EarthState &e,V p){
 inline int baseSurface(V p){
  if(editedRoad(p))return SurfaceHard;
  if(worldWiped)return SurfaceGrass;
- if(p.y>=shoreY){
+ if(p.y>=shoreY*(terrainOnly?terrainScale:1.)){
   auto t=terrain(p);
   if(t.street)return t.street>24?SurfaceHard:SurfaceGravel;
   if(t.soil==Wetland||t.soil==Reed)return SurfaceMud;
   if(t.soil==Coastal)return SurfaceDirt;
   if(t.soil==Key)return SurfaceSand;
-  if(inland(p))return SurfaceGrass;
+  if(terrainOnly?land(p):inland(p))return SurfaceGrass;
   return SurfaceSand;
  }
+ if(terrainOnly)return SurfaceGrass;
  if(auto s=plannedStreet(p))return s->kind==Farm?SurfaceDirt:SurfaceHard;
  return mainlandStreet(p,112)?SurfaceHard:SurfaceGrass;
 }

@@ -1,5 +1,7 @@
 #pragma once
-constexpr int MX=16640, MY=36864;
+constexpr int sourceWidth=16640,sourceHeight=36864;
+constexpr double terrainScale=7.125;
+int MX=sourceWidth,MY=sourceHeight;
 struct Rect {
  int x,y,w,h;
  bool covers(V p,int k=0)const{return p.x>x-k&&p.x<x+w+k&&p.y>y-k&&p.y<y+h+k;}
@@ -16,8 +18,10 @@ unordered_set<int> clearedNature;
 unordered_set<int> buildingEdits;
 bool drawingPlacedNature=false;
 unsigned terrainRevision=0;
-// Set by a WorldWipe record: only painted terrain and roads exist.
+// The terrain workspace has no campaign. WorldWipe additionally removes land.
+bool terrainOnly=false;
 bool worldWiped=false;
+bool builderWorld(){return terrainOnly||worldWiped;}
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
@@ -47,7 +51,11 @@ bool ruralTownAt(V p){return ruralTown.covers(p);}
 bool penCityAt(V p){return penCity.covers(p);}
 constexpr V ruralCars[]={{2760,5410},{4820,6050},{3210,6690},{4520,7330}};
 void setup(){
- sites.clear();southernCounty();southSites();
+ MX=terrainOnly?int(sourceWidth*terrainScale):sourceWidth;
+ MY=terrainOnly?int(sourceHeight*terrainScale):sourceHeight;
+ sites.clear();southernCounty();
+ if(terrainOnly)return;
+ southSites();
  const U roofs[]={0xe08273,0x74aead,0xbf7183,0xcb985b,0xe8b878,0x7894aa};
  string signs[]={"VISTA","PALMS","SURF","POLAR","TIKI","DISCO","RADIO","BANK","AUTO","CAPRI","HOTEL","VINYL","SUNSET","BAIT","POOL","TACOS"};
  for(int i:{0,1,2,3,9,10,11,12})for(int j=0;j<4;j++){
@@ -123,6 +131,17 @@ void setup(){
  }
 }
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
+// Sample the original coast without scaling the player, brush or custom edits.
+bool naturalLand(V p){
+ V q=p*(1./terrainScale);
+ if(channelWater(q))return false;
+ for(int i=0;i<int(zones.size());i++){
+  auto r=zones[i].r;if(!r.covers(q))continue;
+  int row=int(q.y)-r.y;
+  if(q.x>r.x+trimEdge(i,row,false)&&q.x<r.x+r.w-trimEdge(i,row,true))return true;
+ }
+ return sourceTile(q).soil!=Sea;
+}
 bool land(V p,int k=0){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
@@ -140,6 +159,12 @@ bool land(V p,int k=0){
   return true;
  }
  if(worldWiped)return false;
+ if(terrainOnly){
+  if(!naturalLand(p))return false;
+  if(k>0)for(V d:{V{double(k),0},V{-double(k),0},V{0,double(k)},V{0,-double(k)}})
+   if(!land(p+d))return false;
+  return true;
+ }
  if(p.y>=shoreY&&southern(p,k,true))return true;
  if(inland(p,k))return true;
  for(auto r:spans)if(r.covers(p,-k))return true;
@@ -148,7 +173,7 @@ bool land(V p,int k=0){
 bool openAt(V p,int k=8){
  if(!land(p,k))return false;
  if(editedBuilding(p,k))return false;
- if(worldWiped)return true;
+ if(builderWorld())return true;
  if(goldsmith.covers(p,k+1))for(auto wall:shopWalls)if(wall.covers(p,k))return false;
  for(auto &s:sites)if(s.r.covers(p,k))return false;
  return true;

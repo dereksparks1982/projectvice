@@ -140,13 +140,21 @@ void blankScene(Game &g){
  auto &s=g.s;
  origin({W*.5-g.camera.x,H*.5-g.camera.y});
  fill(buf.begin(),buf.end(),0x158aa6);
+ if(terrainOnly&&!worldWiped){
+  for(int y=0;y<H;y+=cell)for(int x=0;x<W;x+=cell){
+   V p=g.camera+V{x+cell*.5,y+cell*.5}-center;
+   if(land(p))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,editorGround(p));
+  }
+ }
  paintedTerrain();
  earthArt(s.earth,g.camera);
  for(auto &a:g.view==8?g.draft:world.objects)
   if(a.type!=WorldWipe&&(g.view!=8||g.layerShown(a.type)))decor(a.type,a.p,s.time);
+ if(terrainOnly&&g.view==8){origin();return;}
  if(g.afloat()){Stamp k(g.boat().p,g.boat().a);k.r(-40,-16,82,32,ink);k.r(-36,-13,72,26,cream);}
  for(int i=0;i<s.count;i++)if(g.occupied(i)||s.cars[i].owner>=0){vehicle(s.cars[i],false,false);trimArt(g,i);}
  for(int i:{1-s.active,s.active}){
+  if(terrainOnly&&i!=s.active)continue;
   auto &h=s.h[i];
   if(s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type)))
    person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
@@ -159,6 +167,10 @@ void blankScene(Game &g){
 void blankDraw(Game &g){
  blankScene(g);
  if(g.view==8)return;
+ if(terrainOnly){
+  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":"F12 BUILDER   WASD WALK   ESC PAUSE",145,488,665,cream);
+  return;
+ }
  b(0,0,W,40,ink);txt("BLANK WORLD   /   "+names[g.s.active],18,20,2,mint,-1);
  txt(g.money(g.me().money),940,20,2,cream,1);
  if(g.ttl>0)meter(g.info,468-width(g.info)/2,395,width(g.info)+24,gold);
@@ -169,7 +181,7 @@ void blankDraw(Game &g){
 }
 void draw(Game &g){
  if(g.view==8&&g.editZoom){editorScene(g);builderPanel(g);return;}
- if(worldWiped){blankDraw(g);if(g.view==8)builderPanel(g);return;}
+ if(builderWorld()){blankDraw(g);if(g.view==8)builderPanel(g);return;}
  auto &s=g.s;auto &p=g.me();double t=s.time;
  double night=clamp((sin((t*1.5+1110)/1440*PI*2+PI/2)+.08)*1.8,0.,1.);
  scenery(g.camera,t,night);
