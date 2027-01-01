@@ -1,6 +1,6 @@
 // Street-mode property deeds and the shared GPS icon catalogue.
-enum MapCategory{MapAll,MapHomes,MapGarages,MapTaxi,MapRaces,MapServices,MapAircraft,MapCategoryCount};
-static constexpr const char *mapCategories[]={"ALL","HOMES","GARAGES","TAXI","RACES","SERVICES","AIRCRAFT"};
+enum MapCategory{MapAll,MapHomes,MapGarages,MapTaxi,MapRaces,MapServices,MapAircraft,MapFriends,MapCategoryCount};
+static constexpr const char *mapCategories[]={"ALL","HOMES","GARAGES","TAXI","RACES","SERVICES","AIRCRAFT","FRIENDS"};
 struct Property{string name;V p;int price=0;bool garage=false,owned=false;vector<StreetVehicle> cars;};
 vector<Property> properties;
 vector<V> taxiDepots;
@@ -120,6 +120,11 @@ vector<MapIcon> mapIcons(){
  if(referenceCanvas())icons.push_back({"RAY'S SAFE HOUSE",coveAt,MapHomes});
  for(auto &home:properties)icons.push_back({home.name+(home.owned?" / OWNED":" / $"+to_string(home.price)),home.p,home.garage?MapGarages:MapHomes});
  for(int i=0;i<int(taxiDepots.size());i++)icons.push_back({string(townNames[i])+" TAXI",taxiDepots[i],MapTaxi});
+ if(referenceCanvas()){
+  icons.push_back({"STOCK EXCHANGE",exchangeAt,MapServices});
+  for(int i=0;i<FriendCount;i++)if(friendStage[i]!=Betrayed)
+   icons.push_back({string(friendNames[i])+(friendStage[i]==Friend?" / FRIEND":""),friendAt[i],MapFriends});
+ }
  for(int t=0;t<trackCount;t++)if(trackReady(t))icons.push_back({raceTracks[t].name,trackStart(t),MapRaces});
  for(int i=0;i<int(yards.size());i++)icons.push_back({yardNames[i],yards[i],MapServices});
  for(V p:medicalCenters)icons.push_back({"HOSPITAL / MORGUE",p,MapServices});

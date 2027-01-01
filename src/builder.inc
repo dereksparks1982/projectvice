@@ -1191,11 +1191,15 @@ void blankKey(int key){
   return;
  }
  if(terrainOnly&&view==1){menuKey(key);return;}
+ if(terrainOnly&&view==16){marketKey(key);return;}
  if(key==27){view=view?0:1;menuPage=menuRow=0;confirmNew=false;return;}
  if(terrainOnly){
   if(key==1073741893)startEdit();
   if(!view&&key=='f'&&!surrenderStreet()&&!pickWeapon()&&(mounted>=0||!useDoor()))mountStreetVehicle();
-  if(!view&&key=='e'&&!propertyInteract()&&!taxiDepotInteract()&&!safeHouse()&&!claimTowed()&&!storageInteract()&&!hireWorker())streetInteract();
+  if(!view&&key=='t')raceAction();
+  if(!view&&key=='b')nextMudEvent();
+  if(!view&&key=='p')callExchange();
+  if(!view&&key=='e'&&!friendInteract()&&!exchangeInteract()&&!propertyInteract()&&!taxiDepotInteract()&&!safeHouse()&&!claimTowed()&&!storageInteract()&&!hireWorker())streetInteract();
   if(!view&&key=='k')propertyLocker();
   if(!view&&key=='j')dropWeapon();
   if(!view&&(key==','||key=='.'))cycle(key==','?-1:1);

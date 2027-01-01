@@ -42,6 +42,12 @@ The retro title screen flashes **INSERT COIN**; press **Enter** or click to star
 
 **Map:** **M** opens a terrain-and-coastline GPS map. Zoom with the mouse wheel or **+/-**, pan by dragging or with **WASD**, and press **0** for the whole island. Shop, phone and fuel markers appear when zoomed in, searching or viewing Services. **Tab** cycles icon categories; **/** or the search field starts a case-insensitive name search. **Enter** finishes typing, **Up/Down** selects a result, and **Enter** again sets its waypoint without engaging autopilot. Click a result or icon to select it; **C** clears the search. Click an unmarked road to use the existing driving autopilot. Nearby markers are decluttered; all matching locations remain in the results list.
 
+**Friends:** each town has one, marked under **Friends** on the map; **E** talks. Bring Duke (Mangrove Cove) a car and he then buys your cars. Take Rosa's (Pen City) envelope to Lou (Cayo Vista) for a paid-for phone. Win any mud event to earn Lou's half-price race entries. Friendships only end if someone betrays the other: hurt a friend and it is over for good, and Rosa cuts your phone.
+
+**Stock market:** one market. Trade at the Pen City exchange with **E**, or press **P** anywhere with a phone. In the market, **Up/Down** picks a company, **B**/**V** buys/sells 10 shares. A phone can be bought there with **O** ($3,000), gifted, or found in a stolen car, in which case it is eventually cut off.
+
+**Mud racing:** at the mud track, **B** picks Mud Run, Bog Sprint, Swamp Enduro or Mud Duel and **T** starts (or forfeits).
+
 **Helicopters:** police aircraft pursue during the opening and at high wanted levels, using sight and a searchlight rather than automatic gunfire. The swamp hiding place's canopy conceals you from the air. Flyable helicopters are marked near Pen City and the southern military base: **F** boards, **W/S** accelerates/reverses, **A/D** turns. Stop over clear dry ground and **F** lands/exits. Flight currently has no altitude or fuel simulation.
 
 **Driving and mud:** vehicles build speed through gears, slide when turned hard and grip differently on pavement, gravel, dirt, grass and mud; **Space** is the handbrake. In mud you can bog down and leave ruts: rock between forward and reverse to get out.

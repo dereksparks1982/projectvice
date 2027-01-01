@@ -8,6 +8,13 @@ constexpr RaceTrack raceTracks[trackCount]={
  {"PEN CITY OVAL",2,2,3,75,400},
  {"OLD BASE DRAGS",2,1,1,40,150},
  {"GLADES MUD RUN",0,2,3,60,350}};
+// Events on the swamp course; B picks one at its start line.
+constexpr int mudEventCount=4,duelEvent=3;
+constexpr RaceTrack mudEvents[mudEventCount]={
+ raceTracks[mudTrack],
+ {"BOG SPRINT",0,1,3,40,200},
+ {"SWAMP ENDURO",0,5,3,150,1200},
+ {"MUD DUEL",0,2,1,100,450}};
 // World units from the drag start line to the timing lights.
 constexpr double dragDistance=4800;
 

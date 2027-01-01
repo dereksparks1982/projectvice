@@ -114,6 +114,7 @@ struct Game {
 #include "handling.inc"
 #include "jobs.inc"
 #include "properties.inc"
+#include "social.inc"
 #include "helicopters.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;

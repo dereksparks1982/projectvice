@@ -747,6 +747,43 @@ int tests(bool images){
     draw(g);auto first=buf;draw(g);check(first==buf,"cached map redraws are identical");
     g.routeMapKey('0');
    }
+   {g.view=0;g.mounted=-1;g.streetStars=0;g.cops.clear();g.chapter=Game::NoStory;g.me().money=20000;
+    auto cash=g.me().money;
+    g.me().p=g.friendAt[Game::Duke];g.blankKey('e');
+    check(g.friendStage[Game::Duke]==Game::Asked,"Duke asks a favour before he is a friend");
+    g.parking.push_back({ParkedCar,g.me().p,0});g.mounted=int(g.parking.size())-1;g.blankKey('e');
+    check(g.friendStage[Game::Duke]==Game::Friend&&g.mounted<0&&g.me().money==cash,"bringing Duke a car earns his friendship");
+    g.me().p=g.friendAt[Game::Rosa];g.blankKey('e');g.me().p=g.friendAt[Game::Lou];g.blankKey('e');
+    check(g.friendStage[Game::Rosa]==Game::Friend&&g.phoneKind==Game::GiftPhone,"delivering Rosa's envelope earns a paid-for phone");
+    g.blankKey('e');g.mudWon();
+    check(g.friendStage[Game::Lou]==Game::Friend&&g.entryFee(mudTrack)==raceTracks[mudTrack].fee/2,"a mud win earns Lou's half-price entries");
+    g.worldClock+=40*24*Game::gameHourSeconds;g.marketUpdate();g.phoneTick();
+    check(g.friendStage[Game::Duke]==Game::Friend&&g.phoneKind==Game::GiftPhone,"friendships and gifted phones do not lapse with time");
+    g.me().p=g.coveAt;g.blankKey('p');
+    int price=g.stockPrice[0];cash=g.me().money;g.blankKey('b');
+    check(g.view==16&&g.shares[0]==10&&g.me().money==cash-10*price,"the phone reaches the one market and buys a lot");
+    draw(g);
+    check(g.writeSave(2),"market save succeeds");
+    g.blankKey('v');check(g.shares[0]==0&&g.me().money==cash,"selling returns the quoted price");
+    g.friendStage[Game::Duke]=Game::Stranger;g.phoneKind=Game::NoPhone;
+    check(g.readSave(2)&&g.shares[0]==10&&g.friendStage[Game::Duke]==Game::Friend&&g.phoneKind==Game::GiftPhone,
+     "friends, shares and phone survive a save");
+    g.betray(Game::Rosa);
+    check(g.friendStage[Game::Rosa]==Game::Betrayed&&!g.phoneKind&&g.friendStage[Game::Duke]==Game::Friend,
+     "betrayal is personal and Rosa cuts the phone she paid for");
+    g.givePhone(Game::StolenPhone);g.worldClock=g.phoneDies-1;g.phoneTick();
+    check(g.phoneKind==Game::StolenPhone,"a stolen phone works for a while");
+    g.worldClock+=2;g.phoneTick();check(!g.phoneKind,"a stolen phone is eventually cut off");
+    for(int t=0;t<500;t++){g.worldClock+=Game::marketSeconds;g.marketUpdate();}
+    check(all_of(begin(g.stockPrice),end(g.stockPrice),[](int p){return p>=2&&p<=999;}),"share prices stay in range");
+    g.view=0;g.streetStars=0;g.cops.clear();g.me().money=1000;g.me().p=g.trackStart(mudTrack);
+    g.parking.push_back({ParkedCar,g.me().p,0});g.mounted=int(g.parking.size())-1;
+    g.blankKey('b');g.blankKey('t');
+    check(g.race.track==mudTrack&&g.race.rivals.size()==3&&g.me().money==1000-mudEvents[1].fee/2,
+     "B picks a mud event and T starts it from the keyboard");
+    g.blankKey('t');check(g.race.track<0,"T forfeits the race");g.mudEvent=0;g.mounted=-1;
+    for(auto &stage:g.friendStage)stage=Game::Stranger;
+   }
    g.view=0;
    g.me().p=g.taxiDepots[2]+V{300,0};
    Game::StreetVehicle borrowed{ParkedCar,g.me().p,0};borrowed.cargo.push_back({Snub,2,5});

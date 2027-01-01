@@ -2832,14 +2832,19 @@ The F12 workspace combines terrain, road and decoration tools with undo, locked 
 
 ### Racing
 - Dirt figure-8 near Mangrove Cove, paved oval near Pen City and drag strip at the closed military base past Cayo Vista.
+- **Built:** four mud events with separate best times.
 - Later: race betting, more events and rivals.
 
 ### Friendships
 - A friend stays a friend unless either side betrays the other (see `docs/ENCOUNTERS.md`).
+- **Built:** one friend per town with a favour and a perk; hurting them is permanent betrayal.
+- **Later:** story-driven betrayals by friends, outings and more friends.
 
 ### Stock market and phone
 - One stock market. Visit the exchange to buy or sell, or call the exchange if rich enough to have a phone.
-- A phone may be a story gift, paid for by someone else, self-paid, or stolen and cut off weeks or months later, so sometimes there is none. **Open:** payment and timing.
+- A phone may be a story gift, paid for by someone else, self-paid, or stolen and cut off weeks or months later, so sometimes there is none.
+- **Built:** six companies, exchange and phone trading; bought ($3,000), gifted and stolen phones.
+- **Later:** story-gifted phone, news-driven prices, recurring bills.
 
 ### Swamp woman and the survival world (idea, not yet committed to)
 - A woman lives in the swamp. Find her and she offers a drink.

@@ -8,7 +8,15 @@ struct StreetRace{
  vector<Rival> rivals;
  V grid;
 } race;
-double bestTime[trackCount]{};
+int mudEvent=0;
+// Best times per track, then one for each extra mud event.
+double bestTime[trackCount+mudEventCount-1]{};
+const RaceTrack &raceRules(int t)const{return t==mudTrack?mudEvents[mudEvent]:raceTracks[t];}
+int entryFee(int t)const{return friendStage[Lou]==Friend?raceRules(t).fee/2:raceRules(t).fee;}
+void nextMudEvent(){
+ if(race.track>=0||mounted<0||trackNear(me().p)!=mudTrack)return;
+ mudEvent=(mudEvent+1)%mudEventCount;tone=1;
+}
 static constexpr int lapGates=16;
 
 static V trackStart(int t){return imageMapOrigin()+trackCourse(t)[0]*imageScale;}
@@ -28,7 +36,7 @@ V coursePoint(double at,V *heading=nullptr)const{
  return race.line[i-1]+d*(at-race.along[i-1]);
 }
 double raceLength()const{
- return race.track==dragTrack?dragDistance:race.along.back()*raceTracks[race.track].laps;
+ return race.track==dragTrack?dragDistance:race.along.back()*raceRules(race.track).laps;
 }
 V raceGate()const{
  return coursePoint((race.gate%lapGates+1)*race.along.back()/lapGates);
@@ -44,13 +52,13 @@ void streetRaceAction(){
  if(race.track>=0){endRace("RACE FORFEIT");return;}
  int t=trackNear(me().p);
  if(t<0){note("RACE TRACKS ARE MARKED ON THE GPS MAP",4);return;}
- const RaceTrack &track=raceTracks[t];
+ const RaceTrack &track=raceRules(t);
  if(chapter==Chase||chapter==Roadblock||chapter==Swamp||streetStars){note("LOSE THE COPS FIRST");return;}
  if(mounted<0||parking[mounted].hp<=0||
     (parking[mounted].type!=ParkedCar&&parking[mounted].type!=ParkedMotor&&parking[mounted].type!=ParkedPickup&&
      parking[mounted].type!=ParkedVan&&parking[mounted].type!=SwampBuggy)){note("BRING A CAR TO THE START LINE");return;}
- if(me().money<track.fee){note("ENTRY IS "+money(track.fee));return;}
- me().money-=track.fee;
+ if(me().money<entryFee(t)){note("ENTRY IS "+money(entryFee(t)));return;}
+ me().money-=entryFee(t);
  race={};race.track=t;
  for(V p:trackCourse(t))race.line.push_back(imageMapOrigin()+p*imageScale);
  race.along={0};
@@ -65,7 +73,7 @@ void streetRaceAction(){
  constexpr double pace[]={232,218,245};
  for(int i=0;i<track.rivals;i++){
   Rival r;r.at=i?-90:0;r.lane=r.side=i==1?44:-44;r.color=paints[i];
-  r.top=pace[i]+int(cityRoll()*18);
+  r.top=pace[i]+int(cityRoll()*18)+(t==mudTrack&&mudEvent==duelEvent?22:0);
   V d;r.p=coursePoint(r.at,&d)+d.left()*r.side;r.angle=atan2(d.y,d.x);
   race.rivals.push_back(r);
  }
@@ -123,20 +131,23 @@ void raceTick(double dt){
   won=d.dot(along)>=length&&abs(d.dot(along.left()))<160;
  }else{
   if((me().p-raceGate()).len()<260){
-   if(++race.gate%lapGates==0&&race.gate<lapGates*raceTracks[t].laps)
-    note("LAP "+to_string(race.gate/lapGates+1)+" OF "+to_string(raceTracks[t].laps),2);
+   if(++race.gate%lapGates==0&&race.gate<lapGates*raceRules(t).laps)
+    note("LAP "+to_string(race.gate/lapGates+1)+" OF "+to_string(raceRules(t).laps),2);
   }
-  won=race.gate>=lapGates*raceTracks[t].laps;
+  won=race.gate>=lapGates*raceRules(t).laps;
  }
  if(won){
   int place=1+finished;
   double time=s.time-race.go;
-  int pay=place==1?raceTracks[t].prize:place==2&&raceTracks[t].rivals>1?raceTracks[t].fee:0;
+  const RaceTrack &rules=raceRules(t);
+  int pay=place==1?rules.prize:place==2&&rules.rivals>1?rules.fee:0;
   me().money+=pay;
-  bool best=!bestTime[t]||time<bestTime[t];
-  if(best)bestTime[t]=time;
+  double &record=bestTime[t==mudTrack&&mudEvent?trackCount+mudEvent-1:t];
+  bool best=!record||time<record;
+  if(best)record=time;
   endRace((place==1?string("YOU WIN"):"FINISHED "+to_string(place))+" / "+raceSeconds(time)+
    (best?" BEST":"")+(pay?" / +"+money(pay):""));
+  if(place==1&&t==mudTrack)mudWon();
  }else if(finished==int(race.rivals.size()))endRace("YOU LOST THE RACE");
 }
 static string raceSeconds(double t){
@@ -146,10 +157,10 @@ static string raceSeconds(double t){
 string raceStatus(){
  if(race.track<0){
   int t=mounted>=0?trackNear(me().p):-1;
-  return t<0?"":"T  RACE "+string(raceTracks[t].name)+" / "+money(raceTracks[t].fee)+" ENTRY";
+  return t<0?"":"T  RACE "+string(raceRules(t).name)+" / "+money(entryFee(t))+" ENTRY"+(t==mudTrack?" / B NEXT EVENT":"");
  }
  if(s.time<race.go)return "GET READY  "+to_string(int(ceil(race.go-s.time)));
- string lap=race.track==dragTrack?"":"LAP "+to_string(min(raceTracks[race.track].laps,race.gate/lapGates+1))+
-  "/"+to_string(raceTracks[race.track].laps)+"   ";
+ string lap=race.track==dragTrack?"":"LAP "+to_string(min(raceRules(race.track).laps,race.gate/lapGates+1))+
+  "/"+to_string(raceRules(race.track).laps)+"   ";
  return lap+"PLACE "+to_string(racePlace())+"   "+raceSeconds(s.time-race.go)+"   T QUITS";
 }

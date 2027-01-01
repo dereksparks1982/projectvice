@@ -119,7 +119,7 @@ void beginCity(){
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
  buildStreets();
- placeProperties();policeHelicopters.clear();helicopterBackupAt=0;
+ placeProperties();placeSocial();policeHelicopters.clear();helicopterBackupAt=0;
  placeYards();
  placeMedicalCenters();
  if(referenceCanvas()){
@@ -534,6 +534,7 @@ void cityTick(double dt){
  huntTick(dt);
  health=min(100.,health+dt*(any_of(hunters.begin(),hunters.end(),[](const Hunter &h){return h.chasing;})?0:2));
  worldClock+=dt;
+ marketUpdate();phoneTick();
  towTick(dt);
  medicalTick(dt);
  storyTick(dt);
@@ -559,6 +560,10 @@ void attack(){
  for(auto &w:people)if(w.hp>0&&(w.p-p).len()<best&&sightLine(p,w.p)){best=(w.p-p).len();person=&w;}
  for(auto &h:hunters)if((h.p-p).len()<best&&sightLine(p,h.p)){best=(h.p-p).len();hunter=&h;person=nullptr;}
  tone=6;
+ if(!hunter&&!person){
+  int pal=nearbyFriend();
+  if(pal>=0&&(friendAt[pal]-p).len()<52){betray(pal);return;}
+ }
  if(hunter)hurtHunter(*hunter);
  else if(person)killPerson(*person);
  else note("NOBODY IN REACH",1);
@@ -633,6 +638,8 @@ void shoot(V aim){
   for(auto &c:cops)if(c.hp>0&&near(c.p,c.foot?14:24)){shots.push_back({p,q,s.time+.08});hurtCop(c);return;}
   for(auto &h:hunters)if(near(h.p,14)){shots.push_back({p,q,s.time+.08});hurtHunter(h);return;}
   for(auto &w:people)if(w.hp>0&&near(w.p,14)){shots.push_back({p,q,s.time+.08});killPerson(w);return;}
+  if(referenceCanvas())for(int i=0;i<FriendCount;i++)
+   if(friendStage[i]!=Betrayed&&near(friendAt[i],14)){shots.push_back({p,q,s.time+.08});betray(i);return;}
   for(size_t i=0;i<traffic.size();i++)if(near(traffic[i].p,24)){
    shots.push_back({p,q,s.time+.08});
    auto &car=traffic[i];car.v=0;
@@ -678,7 +685,9 @@ bool takeTrafficCar(){
   StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;v.hp=car.hp;v.mine=true;
   if(taxiCompany>=0){v.associate=true;v.company=taxiCompany;v.recovery=worldClock+30;}
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
-  traffic.erase(traffic.begin()+i);streetCameraPending=true;return true;
+  traffic.erase(traffic.begin()+i);streetCameraPending=true;
+  if(!phoneKind&&cityRoll()<.1){givePhone(StolenPhone);note("PHONE IN THE GLOVEBOX / P CALLS THE EXCHANGE",6);}
+  return true;
  }
  return false;
 }

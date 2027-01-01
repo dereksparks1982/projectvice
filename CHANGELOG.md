@@ -1,5 +1,9 @@
 # Businesses, public phones, weapons and refuge
 
+- Three friends with favours, perks and permanent betrayal.
+- One stock market, traded at the Pen City exchange or by phone (bought, gifted, or stolen and later cut off).
+- Four mud racing events (**B** to pick).
+- Fixed **T** not starting races in street play.
 - Purchasable houses, safehouses and two-space garages in all three towns, with deed confirmation, rest/save, individual weapon lockers and persistent vehicle/cargo storage.
 - GPS map zoom and drag/WASD panning, with cached terrain and markers so it no longer stutters.
 - Terrain/coastline full GPS map with category filters, case-insensitive icon search, keyboard/click result selection and decluttered markers; the mud run is no longer labeled as an oval.

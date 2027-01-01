@@ -365,6 +365,19 @@ void blankScene(Game &g){
   V p=g.taxiDepots[i];box(p.x-56,p.y-92,112,56,gold,ink,3);
   txt("TAXI COMPANY",p.x,p.y-68,1,ink);txt("E / ASSOCIATES",p.x,p.y-18,1,gold);
  }
+ if(referenceCanvas()){
+  for(int i=0;i<Game::FriendCount;i++){
+   V p=g.friendAt[i];if(g.friendStage[i]==Game::Betrayed||!visible(p,80))continue;
+   box(p.x-9,p.y-6,18,22,Game::friendShirts[i],ink,2);disk(p.x,p.y-13,8,0xe0a878);
+   txt(Game::friendNames[i],p.x,p.y-31,1,g.friendStage[i]==Game::Friend?mint:cream);
+  }
+  if(V p=g.exchangeAt;visible(p,140)){
+   box(p.x-64,p.y-104,128,64,0xd8d2c0,ink,3);
+   for(int i=0;i<5;i++)box(p.x-52+i*23,p.y-82,11,40,0x8d8778);
+   txt("EXCHANGE",p.x,p.y-94,1,ink);
+   box(int(p.x)-9,int(p.y)-9,18,18,gold,ink,2);
+  }
+ }
  for(auto &heli:g.policeHelicopters)if(heli.hp>0){
   if(g.helicopterSees(heli))line(heli.p,g.me().p,6,0x8c9b85);
   streetHelicopterArt(heli.p,heli.angle,g.s.time,0x24293d,true);
@@ -584,6 +597,8 @@ void blankDraw(Game &g){
    else if(referenceCanvas()&&(g.me().p-g.coveAt).len()<120)task="E RAY'S SAFE HOUSE / SAVE AND REST";
    int property=g.nearbyProperty();
    if(property>=0){auto &home=g.properties[property];task="E "+home.name+(home.owned?" / USE":" / BUY $"+to_string(home.price));}
+   if(g.nearExchange()&&g.mounted<0)task="E STOCK EXCHANGE";
+   if(int pal=g.nearbyFriend();pal>=0)task=string("E TALK TO ")+Game::friendNames[pal];
    if(!task.empty())meter(task,110,84,740,mint);
    if(g.streetStars){
     box(754,148,194,36,ink,pink,1);
@@ -619,6 +634,25 @@ void blankDraw(Game &g){
    txt("PURCHASE DEED / $"+to_string(home.price),480,244,2,gold);
    txt(home.garage?"TWO PROTECTED VEHICLE SPACES":"REST / SAVE / WEAPON LOCKER",480,286,1,cream);
    txt("ENTER OR Y BUY / ESC OR N CANCEL",480,335,1,ice);
+  }
+  if(g.view==16){
+   shade(170);box(120,60,720,420,ink,mint,3);
+   txt("PENINSULA STOCK EXCHANGE",480,88,2,mint);
+   txt("CASH "+g.money(g.me().money),480,122,2,gold);
+   txt("COMPANY",170,156,1,ice,-1);txt("PRICE",480,156,1,ice,1);txt("MOVE",580,156,1,ice,1);
+   txt("OWNED",680,156,1,ice,1);txt("WORTH",800,156,1,ice,1);
+   for(int i=0;i<Game::stockCount;i++){
+    int y=188+i*34,move=g.stockPrice[i]-g.stockLast[i];
+    if(i==g.stockRow)box(140,y-14,680,28,0x283f58);
+    txt(Game::stockNames[i],170,y,2,i==g.stockRow?gold:cream,-1);
+    txt("$"+to_string(g.stockPrice[i]),480,y,2,cream,1);
+    txt((move>0?"+":"")+to_string(move),580,y,2,move<0?pink:mint,1);
+    txt(to_string(g.shares[i]),680,y,2,cream,1);
+    txt(g.money(g.shares[i]*g.stockPrice[i]),800,y,2,cream,1);
+   }
+   txt("UP/DOWN PICK / B BUY 10 / V SELL 10 / ESC CLOSE",480,412,1,ice);
+   txt(g.nearExchange()?"O BUY A PHONE / $"+to_string(Game::phonePrice):"CALLING THE EXCHANGE",480,442,1,gold);
+   if(g.ttl>0)meter(g.info,220,488,728,gold);
   }
   if(g.view==6){
    shade(170);g.selectWheel();

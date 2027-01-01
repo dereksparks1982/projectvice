@@ -151,7 +151,7 @@ bool writeSave(int slot){
  {
   std::ofstream out(temporary);out.precision(17);
   const Hero &hero=me();
-  out<<"RC9SAVE 7 "<<int(countyBase)<<'\n'
+  out<<"RC9SAVE 8 "<<int(countyBase)<<'\n'
    <<worldClock<<' '<<hero.money<<' '<<bag().coat<<' '<<health<<' '<<chapter<<'\n'
    <<hero.p.x<<' '<<hero.p.y<<' '<<hero.a<<' '<<mounted<<' '<<kitWith<<'\n';
   out<<parking.size()<<'\n';
@@ -196,6 +196,7 @@ bool writeSave(int slot){
    out<<home.owned<<' '<<home.cars.size()<<'\n';
    for(auto &car:home.cars)writeStreetVehicle(out,car);
   }
+  writeSocial(out);
   if(!out.flush())return false;
  }
  std::filesystem::rename(temporary,path,ec);return !ec;
@@ -206,7 +207,7 @@ bool readSave(int slot){
  std::ifstream in(savePath(slot));
  string tag;int version=0,base=0,money=0,coat=0,part=0,ride=-1,kit=0;
  double clock=0,life=0,angle=0;V at;
- if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>7)||base!=int(countyBase))return false;
+ if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>8)||base!=int(countyBase))return false;
  in>>clock>>money>>coat>>life>>part>>at.x>>at.y>>angle>>ride>>kit;
  size_t n=0;
  vector<StreetVehicle> cars;vector<Towed> records;vector<int> coats;
@@ -311,6 +312,14 @@ bool readSave(int slot){
    deeds.push_back({owned,move(garage)});
   }
  }
+ int phone=NoPhone,price[stockCount]{},last[stockCount]{},held[stockCount]{},stage[FriendCount]{};
+ double dies=0;long long tick=0;
+ if(version>=8){
+  if(!(in>>phone>>dies>>tick)||phone<NoPhone||phone>GiftPhone||!isfinite(dies)||tick<0)return false;
+  for(int i=0;i<stockCount;i++)
+   if(!(in>>price[i]>>last[i]>>held[i])||price[i]<2||price[i]>999||held[i]<0||held[i]>100000)return false;
+  for(int &value:stage)if(!(in>>value)||value<Stranger||value>Betrayed)return false;
+ }
  if(!in||ride<-1||ride>=int(cars.size()))return false;
  beginRidePreview();
  if(!yards.size()&&!records.empty())return false;
@@ -331,6 +340,12 @@ bool readSave(int slot){
  copy(begin(finishes),end(finishes),gunFinish);copy(begin(parts),end(parts),gunPart);weaponLockers=move(lockers);
  casualties=move(bodies);medical=move(unit);nextCasualty=nextBody;
  radioOn=radioPlaying;radioVolume=volume;radioStation=move(station);
+ if(version>=8){
+  phoneKind=phone;phoneDies=dies;marketTick=tick;
+  for(int i=0;i<stockCount;i++){stockPrice[i]=price[i];stockLast[i]=last[i];shares[i]=held[i];}
+  copy(begin(stage),end(stage),friendStage);
+ }else marketTick=(long long)(clock/marketSeconds);
+ mapIconsDirty=true;
  streetStars=stars;headlightsOn=headlights;flashlightOn=flashlight;streetSurrenderAsked=false;file().yielded=false;
  arrowFrom=-1e9;streetCameraTarget=streetCameraAngle=0;streetCameraPending=mounted>=0;
  autosaveAt=s.time+autosaveEvery;view=0;

@@ -58,6 +58,7 @@ void grenadeTick(){
   grenades.erase(grenades.begin()+i);V p=grenade.target;grenadeBlasts.push_back({p,p,s.time+.6});tone=4;
   auto hit=[&](V at){return (at-p).len()<140&&sightLine(p,at);};
   for(auto &person:people)if(person.hp>0&&hit(person.p))killPerson(person);
+  if(referenceCanvas())for(int i=0;i<FriendCount;i++)if(hit(friendAt[i]))betray(i);
   for(auto &cop:cops)if(cop.hp>0&&hit(cop.p))while(cop.hp>0)hurtCop(cop);
   for(size_t n=hunters.size();n-->0;)if(n<hunters.size()&&hit(hunters[n].p)){hunters[n].hp=1;hurtHunter(hunters[n]);}
   for(auto &car:parking)if(car.hp>0&&hit(car.p))while(car.hp>0)damageVehicle(car);
