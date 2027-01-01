@@ -18,7 +18,7 @@ struct Look{int coat=0,vehicle=-1;U paint=0;};
 struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;};
 struct Report{int witness;double due;Look look;V scene;};
 struct Hunter{V p,goal;int hp=2;bool boss=false,chasing=false;double seen=-1e9,hit=0,angle=0,steps=0;};
-enum PersonKind{Passerby,CallGirl};
+enum PersonKind{Passerby,CallGirl,Fisher};
 static constexpr double sightRange=280,reportDelay=25,huntDelay=45;
 
 static constexpr U camaroBlue=0x2f6396;
@@ -173,6 +173,8 @@ bool spawnPerson(int kind,V around,double nearest,double furthest){
   V p=node.p+heading.left()*((cityRoll()<.5?1:-1)*(roadWidth(lines[node.road].kind)*.5+14));
   if(!openAt(p)||editedRoad(p))continue;
   Person person;person.id=nextPerson++;person.kind=kind;person.p=person.goal=p;
+  // Most folks around Mangrove Cove fish for a living.
+  if(kind==Passerby&&referenceCanvas()&&(p-imageSpot(170,220)).len()<80*imageScale&&cityRoll()<.8)person.kind=Fisher;
   people.push_back(person);return true;
  }
  return false;
@@ -274,7 +276,8 @@ vector<V> roadRoute(int from,int to)const{
   if(n==to)break;
   if(-score>cost[n]+(nodes[n].p-nodes[to].p).len()+1e-6)continue;
   for(int m:nodes[n].links){
-   double next=cost[n]+(nodes[m].p-nodes[n].p).len();
+   // Dirt back roads are a last resort.
+   double next=cost[n]+(nodes[m].p-nodes[n].p).len()*(lines[nodes[m].road].kind?1:3);
    if(next>=cost[m])continue;
    cost[m]=next;previous[m]=n;open.push({-(next+(nodes[m].p-nodes[to].p).len()),m});
   }

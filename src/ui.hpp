@@ -184,6 +184,14 @@ void blankScene(Game &g){
    vehicle({at+V{-44.+44*slot++,-4},-PI/2,0,t.color,t.color==Game::camaroBlue?ClassicCamaro:0},false,false);
  }
  for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
+ // Fishing boats tied up beside the Mangrove Cove piers.
+ if(referenceCanvas())for(size_t i=0;i<fishingPiers.size();i++)for(int side:{-1,1}){
+  V at=fishingPiers[i]+V{side*150.,side<0?420.:690.};
+  if(!visible(at)||referenceLand(at))continue;
+  int x=int(at.x),y=int(at.y);
+  box(x-26,y-58,52,116,cream,ink,3);box(x-16,y-20,32,36,i%2?0x2f8f9a:0xc8503c,ink,2);
+  disk(x,y-58,22,cream);b(x-2,y+18,4,34,0x8a6a45);
+ }
  for(size_t i=0;i<g.parking.size();i++){
   auto &v=g.parking[i];
   if(v.cab){
@@ -219,7 +227,7 @@ void blankScene(Game &g){
   for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,0},false,false);
   for(auto &w:g.people){
    if(w.hp<=0){b(int(w.p.x)-9,int(w.p.y)-5,18,11,0x8c2f3a);continue;}
-   person(w.p,w.kind==Game::CallGirl?pink:cream,w.angle,w.steps,w.id);
+   person(w.p,w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:cream,w.angle,w.steps,w.id);
   }
   for(auto &h:g.hunters){
    person(h.p,h.boss?gold:0x5b3f8c,h.angle,h.steps,h.boss?2:1,true);

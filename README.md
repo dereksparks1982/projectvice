@@ -8,7 +8,7 @@ Wrecked cars, and cars left in the road, are towed to a yard in Mangrove Cove, P
 
 The map is slightly larger in area than Ultima Online's. Terrain now includes deep sea, shallows, bog water, mud, marsh, forest and concrete. The reference base saves to `terrain.large.world`; older `terrain.editable.world` edits are left untouched.
 
-The default test map is original pixel art based on the supplied reference layout: Mangrove Cove west of Pen City, the Everglades inland, and Cayo Vista across the southern Keys. Its main roads, many town building cells and vegetation are editable editor elements. The world builder keeps the previous county available as an alternate; press **G** there to switch bases. Each base has its own saved editor layer.
+The default test map is original pixel art based on the supplied reference layout: Mangrove Cove, an old fishing village reaching down to the cove, west of Pen City, the Everglades inland, and Cayo Vista across the southern Keys. Its main roads, many town building cells and vegetation are editable editor elements. The world builder keeps the previous county available as an alternate; press **G** there to switch bases. Each base has its own saved editor layer.
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 

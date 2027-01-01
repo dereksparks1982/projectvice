@@ -4,6 +4,7 @@ struct ReferenceTemplate {
  vector<Prop> objects;
  vector<RoadPath> roads;
 } referenceTemplate;
+vector<V> fishingPiers;
 
 bool referenceLabel(int x,int y){
  auto within=[&](int l,int t,int r,int b){return x>=l&&x<=r&&y>=t&&y<=b;};
@@ -23,29 +24,61 @@ bool prepareReferenceTemplate(){
   for(V p:points)road.nodes.push_back(point(p.x,p.y));
   referenceTemplate.roads.push_back(move(road));
  };
- path(2,{{93,194},{193,194},{320,194},{450,195},{551,213},{653,213},{790,213}});
+ path(2,{{169,194},{193,194},{320,194},{450,195},{551,213},{653,213},{790,213}});
  path(2,{{655,0},{657,101},{675,181},{662,245},{658,355},{657,435},{638,511},{615,570},{589,591}});
  path(1,{{102,0},{110,61},{154,111},{197,165},{205,227},{224,305},{241,347},
   {286,395},{345,432},{379,477},{389,522},{411,572},{451,592},{526,599},{589,591}});
  path(1,{{615,570},{645,619},{658,644},{620,668},{560,685},{475,701},{381,713},
   {278,727},{187,736},{83,755},{48,781}});
- path(1,{{659,570},{706,567},{748,560},{770,517},{781,458}});
  path(1,{{206,270},{311,270},{430,270},{537,270},{618,303}});
- path(1,{{192,303},{312,303},{430,303},{535,303},{617,347}});
+ path(1,{{224,305},{312,303},{430,303},{535,303},{617,347}});
  path(1,{{348,0},{347,112},{322,195}});
  path(1,{{557,0},{557,158},{619,158}});
+ size_t firstStreet=referenceTemplate.roads.size();
+ // Town streets stop at the shore instead of running into the sea.
+ auto street=[&](int kind,V a,V b){
+  auto wet=[&](V p){
+   for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
+    int x=int(p.x)+dx,y=int(p.y)+dy;
+    if(x>=0&&y>=0&&x<w&&y<h&&!referenceLabel(x,y)&&(imageMap.pixels[size_t(y)*w+x]&0xff0000))return true;
+   }
+   return false;
+  };
+  V along=(b-a)*(1./(b-a).len());
+  double length=(b-a).len(),from=-1;
+  for(double t=0;t<=length+1;t++){
+   bool dry=t<=length&&!wet(a+along*t);
+   if(dry&&from<0)from=t;
+   if(!dry&&from>=0){
+    V start=a+along*from,end=a+along*(t-1);
+    if(t-1-from>=8)path(kind,{start,end});
+    from=-1;
+   }
+  }
+ };
  for(int x=625;x<=769;x+=12){
   int end=x<650?530:x<700?490:x<735?445:385;
-  path(1,{{double(x),18},{double(x),double(end)}});
+  street(1,{double(x),18},{double(x),double(end)});
  }
  for(int y=30;y<=480;y+=13){
   int right=y<320?780:max(690,780-(y-320)/2);
-  path(1,{{620.,double(y)},{double(right),double(y)}});
+  street(1,{620.,double(y)},{double(right),double(y)});
  }
- for(int x=169;x<=271;x+=17)path(1,{{double(x),169},{double(x),292}});
- for(int y=176;y<=286;y+=16)path(1,{{160.,double(y)},{286.,double(y)}});
- for(int x=397;x<=541;x+=16)path(1,{{double(x),690},{double(x),735}});
- for(int y=697;y<=729;y+=16)path(1,{{385.,double(y)},{550.,double(y)}});
+ for(int x=169;x<=271;x+=17)street(1,{double(x),169},{double(x),292});
+ for(int y=176;y<=286;y+=16)street(1,{160.,double(y)},{286.,double(y)});
+ for(int x=397;x<=541;x+=16)street(1,{double(x),690},{double(x),735});
+ for(int y=697;y<=729;y+=16)street(1,{385.,double(y)},{550.,double(y)});
+ // The old fishing village reaches west from town down to the cove.
+ for(int y:{208,224})street(1,{112,double(y)},{160,double(y)});
+ for(int x:{122,137,152})street(1,{double(x),200},{double(x),238});
+ street(0,{112,216},{169,216});
+ // A dirt back road runs through the middle of every town block.
+ for(int y=30;y+13<=480;y+=13){
+  int right=y<320?780:max(690,780-(y-320)/2);
+  street(0,{620.,y+6.5},{double(right),y+6.5});
+ }
+ for(int y=176;y+16<=286;y+=16)street(0,{160.,y+8.},{286.,y+8.});
+ for(int y=697;y+16<=729;y+=16)street(0,{385.,y+8.},{550.,y+8.});
 
  for(const auto &road:referenceTemplate.roads){
   auto curve=roadCurve(road);
@@ -85,12 +118,7 @@ bool prepareReferenceTemplate(){
     }
    }
    if(component.size()<2||component.size()>60||x1-x0>=14||y1-y0>=14)continue;
-   for(int q:component){
-    int finish=imageMap.pixels[q]&15;
-    for(int lot=0;lot<9;lot++)
-     referenceTemplate.objects.push_back({TownBuilding,point(q%w+(lot%3*2+.5)/6,q/w+(lot/3*2+.5)/6),0,clamp(finish,1,9)});
-    mask[q]=1;
-   }
+   for(int q:component)mask[q]=1;
   }
  };
  town(605,5,788,560);town(158,162,291,302);town(385,678,557,742);
@@ -200,15 +228,68 @@ bool prepareReferenceTemplate(){
   }else color=grass[noise%5];
   imageGround.pixels[i]=color;
  }
+
+ // Fishing piers run from the village's south shore out into the cove.
+ vector<unsigned char> pier(mask.size());
+ fishingPiers.clear();
+ for(int x:{127,143,157}){
+  int y=217;
+  while(y<262&&!referenceWater[y*w+x])y++;
+  if(y==262)continue;
+  fishingPiers.push_back(point(x+.5,y));
+  for(int end=y+5;y<end;y++){
+   referenceWater[y*w+x]=0;pier[y*w+x]=1;imageGround.pixels[y*w+x]=0x8a6a45;
+  }
+ }
+ auto village=[](V q){return q.x>=112&&q.x<169&&q.y>=200&&q.y<238;};
+
+ // Buildings sit in tidy rows along both sides of every town street and back road.
+ unordered_set<int> pavement,built;
+ for(const auto &road:referenceTemplate.roads){
+  auto curve=roadCurve(road);
+  double reach=roadWidth(road.kind)*.5+16;
+  for(size_t i=1;i<curve.size();i++){
+   V d=curve[i]-curve[i-1];int steps=max(1,int(ceil(d.len()/16)));
+   for(int j=0;j<=steps;j++){
+    V p=curve[i-1]+d*(j/double(steps));
+    for(double y=floor((p.y-reach)/32)*32+16;y<p.y+reach;y+=32)
+     for(double x=floor((p.x-reach)/32)*32+16;x<p.x+reach;x+=32)
+      if((V{x,y}-p).len()<reach)pavement.insert(terrainKey({x,y}));
+   }
+  }
+ }
+ auto lot=[&](V p){
+  V q=(p-imageMapOrigin())*(1./imageScale);
+  int x=int(q.x),y=int(q.y);
+  if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||distance[y*w+x]<2||referenceLabel(x,y)||
+      swampPocket(x,y)||(urbanDensity(x,y)<=30&&!village(q))||pier[y*w+x]||pavement.count(terrainKey(p)))return;
+  // Leave the Mangrove Cove and Cayo Vista tow yards open.
+  if((q-V{232,250}).len()<1.5||(q-V{481,711}).len()<1.5)return;
+  for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32)
+   if(built.count(terrainKey(p+V{double(dx),double(dy)})))return;
+  built.insert(terrainKey(p));
+  int finish=1+terrainNoise(int(p.x)/32,int(p.y)/32)%9;
+  referenceTemplate.objects.push_back({TownBuilding,p,0,finish});
+ };
+ for(size_t r=firstStreet;r<referenceTemplate.roads.size();r++){
+  V a=referenceTemplate.roads[r].nodes.front(),b=referenceTemplate.roads[r].nodes.back();
+  V along=(b-a)*(1./(b-a).len()),side={-along.y,along.x};
+  for(double t=80;t<=(b-a).len()-80;t+=64){
+   lot(a+along*t+side*80);lot(a+along*t-side*80);
+  }
+ }
  for(int y=2;y<h-2;y+=2)for(int x=12;x<w-10;x+=2){
   int i=y*w+x;U cell=imageMap.pixels[i];
-  if(referenceWater[i]||mask[i]||referenceLabel(x,y)||(cell&0x80)==0)continue;
+  if(referenceWater[i]||mask[i]||pier[i]||referenceLabel(x,y)||(cell&0x80)==0)continue;
   unsigned n=terrainNoise(x*7,y*7);
   bool glades=x>230&&x<610&&y>275&&y<610,city=x>600&&y<560;
   if(n%(glades?5:city?20:9))continue;
   int type=y>635||distance[i]<8?Palm:(n&1)?Bush:Pine;
-  for(V cell:{V{1,1},V{7,3},V{3,8},V{9,10}})
-   referenceTemplate.objects.push_back({type,point(x+(cell.x+.5)/6,y+(cell.y+.5)/6),0,5});
+  for(V cell:{V{1,1},V{7,3},V{3,8},V{9,10}}){
+   V p=point(x+(cell.x+.5)/6,y+(cell.y+.5)/6);
+   if(!built.count(terrainKey(p))&&!pavement.count(terrainKey(p)))
+    referenceTemplate.objects.push_back({type,p,0,5});
+  }
  }
  for(int y=200;y<230;y++)for(int x=450;x<490;x++){
   if(!swampPocket(x,y)||mask[y*w+x]||referenceWater[y*w+x])continue;

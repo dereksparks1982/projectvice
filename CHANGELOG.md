@@ -1,3 +1,9 @@
+# Tidy towns and the Mangrove Cove fishing village
+
+- Buildings line both sides of town streets and dirt back roads.
+- Mangrove Cove reaches the cove with village streets, fishing piers, moored boats and fishermen.
+- Streets stop at the shore, and the highway now ends at Mangrove Cove.
+
 # 1980s look, towing and saved games
 
 - Flashing **INSERT COIN** title screen and a new tagline.

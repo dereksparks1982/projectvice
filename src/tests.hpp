@@ -403,6 +403,21 @@ int tests(bool images){
   }
   check(templateLoaded&&fresh.roads.size()>30&&city>1000&&country>100&&island>100&&trees>1000,
    "fresh map has editable roads, town buildings and vegetation");
+  int stranded=0;
+  for(auto &a:fresh.objects)if(a.type==TownBuilding)
+   stranded+=!(editedRoad(a.p+V{64,0})||editedRoad(a.p-V{64,0})||editedRoad(a.p+V{0,64})||editedRoad(a.p-V{0,64}));
+  check(stranded==0,"every town building fronts a street or back road");
+  int village=0,drowned=0;
+  for(auto &a:fresh.objects){
+   V p=(a.p-imageMapOrigin())*(1./imageScale);
+   village+=a.type==TownBuilding&&p.x>=112&&p.x<158&&p.y>=200&&p.y<238;
+  }
+  // Highways, the Keys causeway and the two country roads bridge water;
+  // town streets and back roads (from the seventh road on) never do.
+  for(size_t i=6;i<fresh.roads.size();i++)
+   for(V p:roadCurve(fresh.roads[i]))drowned+=!referenceLand(p);
+  check(village>50&&fishingPiers.size()==3,"Mangrove Cove's fishing village reaches the cove");
+  check(drowned==0,"no town street runs into the water");
   world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
   editorScene(g);
   V labelPoint=imageMapOrigin()+V{725,302}*imageScale;
