@@ -344,52 +344,111 @@ int tests(bool images){
  #include "street_tests.inc"
  #include "tale_tests.inc"
  {
-  auto file=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-map.bmp";
+  auto file=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
   bool loaded=readReferenceBmp(file.string(),imageMap);
   terrainOnly=true;setup();world={};terrainImage={};roadPaths.clear();applyTerrain({});
   V origin=imageMapOrigin();
   V sea=origin+V{20*32.+16,400*32.+16};
   V landPoint=origin+V{350*32.+16,450*32.+16};
-  U waterColor=0,landColor=0;
-  check(loaded&&imageMap.width==920&&imageMap.height==822&&
-   imageMapPixel(sea,waterColor)&&waterColor==0x015277&&
-   imageMapPixel(landPoint,landColor)&&landColor==0x39552b,
-   "reference map loads the supplied image without changing its pixels");
+  check(loaded&&imageMap.width==920&&imageMap.height==822&&prepareReferenceTemplate(),
+   "reference layout generates an original editable map");
   check(!land(sea)&&land(landPoint)&&
    regionalMusic(origin+V{222*32.,213*32.})==Music::Country&&
    regionalMusic(origin+V{463*32.,383*32.})==Music::Swamp&&
    regionalMusic(origin+V{481*32.,711*32.})==Music::Island,
-   "image-backed map uses its water and distinct music regions");
+   "reference-based map uses its water and distinct music regions");
   g.init();g.startEdit();g.workingView();editorScene(g);
   int sx=425,sy=268;
   V sample=g.camera+(V{sx+.5,sy+.5}-center)*(1/g.editorScale());
   U expected=0;
-  check(imageMapPixel(sample,expected)&&buf[sy*W+sx]==expected,
-   "editor draws the actual image as its map");
+  check(imageGroundPixel(sample,expected)&&buf[sy*W+sx]==expected,
+   "editor draws the generated terrain");
   terrainImage.set(terrainKey(landPoint),WaterInk);
   U color=0;
   check(!imageBackground(landPoint,color)&&!land(landPoint),
-   "painting water overrides the image and changes terrain collision");
+   "painting water overrides the terrain and changes collision");
   terrainImage.set(terrainKey(landPoint),SandInk);
   check(!imageBackground(landPoint,color)&&land(landPoint)&&editorGround(landPoint)==inkColors[SandInk],
-   "painting land overrides the image with an editable terrain cell");
+   "painting land overrides the generated terrain");
   auto layer=fs::temp_directory_path()/("pv-image-layer-"+to_string(steady_clock::now().time_since_epoch().count()));
   Canvas saved,reloaded;
   saved.path=layer.string();
   check(saved.write({})&&reloaded.read(layer.string(),false)&&
    reloaded.image.get(terrainKey(landPoint))==SandInk&&
-   fs::path(worldName(CountyBase::Reference)).filename()=="terrain.image.world",
-   "image-map edits save separately from the earlier reference layer");
+   fs::path(worldName(CountyBase::Reference)).filename()=="terrain.editable.world",
+   "map edits save separately from earlier reference layers");
   fs::remove(layer);
   terrainImage.set(terrainKey(landPoint),NaturalInk);
   g.view=0;g.camera=landPoint;blankScene(g);
   int px=200,py=200;
   V playPixel=g.camera+V{double(px+4),double(py+4)}-center;
-  check(imageMapPixel(playPixel,expected)&&buf[py*W+px]==expected,
-   "playtest renders the same image-backed map");
+  check(imageGroundPixel(playPixel,expected)&&buf[py*W+px]==expected,
+   "playtest renders the same generated terrain");
   worldWiped=true;
-  check(!imageBackground(landPoint,color),"wiping the map hides the image");
-  imageMap={};terrainImage={};worldWiped=false;applyTerrain({});
+  check(!imageBackground(landPoint,color),"wiping the map hides the generated terrain");
+  worldWiped=false;terrainImage={};applyTerrain({});
+  auto templateFile=fs::temp_directory_path()/("pv-editable-map-"+to_string(steady_clock::now().time_since_epoch().count()));
+  Canvas fresh;
+  bool templateLoaded=readEditorWorld(fresh,templateFile.string());
+  int city=0,country=0,island=0,trees=0;
+  for(auto &a:fresh.objects){
+   if(a.type!=TownBuilding){trees+=a.type==Palm||a.type==Pine||a.type==Bush;continue;}
+   V p=(a.p-imageMapOrigin())*(1./32.);
+   city+=p.x>=605&&p.x<788&&p.y<560;
+   country+=p.x>=158&&p.x<291&&p.y>=162&&p.y<302;
+   island+=p.x>=385&&p.x<557&&p.y>=678&&p.y<742;
+  }
+  check(templateLoaded&&fresh.roads.size()>30&&city>1000&&country>100&&island>100&&trees>1000,
+   "fresh map has editable roads, town buildings and vegetation");
+  world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
+  editorScene(g);
+  V labelPoint=imageMapOrigin()+V{725*32.,302*32.};
+  V screen=(labelPoint-g.camera)*g.editorScale()+center;
+  sx=int(screen.x);sy=int(screen.y);
+  int labelPixels=0;
+  for(int y=sy-4;y<=sy+4;y++)for(int x=sx-24;x<=sx+24;x++)labelPixels+=buf[y*W+x]==white;
+  check(labelPixels>10,"original map labels are drawn over the roads");
+  V highway=imageMapOrigin()+V{380*32.,195*32.};
+  bool roadBefore=editedRoad(highway);
+  U sourceRoad=0,underRoad=0;
+  check(imageMapPixel(highway,sourceRoad)&&imageGroundPixel(highway,underRoad)&&sourceRoad!=underRoad,
+   "generated ground beneath reconstructed roads is not copied artwork");
+  size_t roadCount=roadPaths.size();
+  g.brush=RoadTwo;g.editMode=EditSelect;g.camera=roadPaths[0].nodes[2];g.editZoom=0;g.mouse.at=center;
+  g.paint(false);
+  check(g.roadSelected==0,"a reconstructed road can be selected in the editor");
+  g.editKey('x');
+  check(roadBefore&&roadPaths.size()==roadCount-1&&!editedRoad(highway),
+   "the reconstructed interstate can be removed as an editable road");
+  g.editKey('u');
+  check(roadPaths.size()==roadCount&&editedRoad(highway),"undo restores the reconstructed interstate");
+  size_t buildings=g.draft.size();V firstBuilding=g.draft[0].p;
+  g.brush=LandPaint;g.editMode=EditSelect;g.camera=firstBuilding;g.mouse.at=center;g.paint(false);
+  check(g.selected>=0&&samePlace(g.draft[g.selected].p,firstBuilding,.01),
+   "a reconstructed building can be selected in the editor");
+  g.editKey('x');
+  check(g.draft.size()==buildings-1&&!editedBuilding(firstBuilding),
+   "a reconstructed building cell can be removed");
+  check(g.saveDraft(false),"edited reconstruction saves");
+  Canvas savedTemplate;
+  check(readEditorWorld(savedTemplate,templateFile.string())&&savedTemplate.objects.size()==buildings-1&&
+   savedTemplate.roads.size()==roadCount,"reopening a saved draft does not regenerate deleted buildings");
+  auto tree=find_if(g.draft.begin(),g.draft.end(),[](const Prop &a){
+   return a.type==Palm||a.type==Pine||a.type==Bush;
+  });
+  check(tree!=g.draft.end(),"reconstructed vegetation is available for editing");
+  if(tree!=g.draft.end()){
+   V treePoint=tree->p;size_t before=g.draft.size();
+   g.camera=treePoint;g.mouse.at=center;g.paint(false);
+   check(g.selected>=0&&samePlace(g.draft[g.selected].p,treePoint,.01),
+    "reconstructed vegetation can be selected");
+   g.editKey('x');
+   check(g.draft.size()==before-1,"reconstructed vegetation can be removed");
+   g.editKey('u');
+   check(g.draft.size()==before,"undo restores reconstructed vegetation");
+  }
+  fs::remove(templateFile);
+  imageGround={};imageMap={};referenceWater.clear();referenceTemplate={};terrainImage={};roadPaths.clear();world={};applyTerrain({});
  }
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");

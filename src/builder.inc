@@ -270,8 +270,11 @@ bool switchCountyBase(CountyBase next){
  CountyBase previous=countyBase;
  if(!loadCounty(next)){editStatus="MAP DATA INVALID / BASE UNCHANGED";return false;}
  countyBase=next;setup();world={};
- if(!world.read(worldName())){
-  countyBase=previous;loadCounty(previous);setup();world={};world.read(worldName());
+ if(!readEditorWorld(world,worldName())){
+  countyBase=previous;loadCounty(previous);setup();world={};
+  if(!readEditorWorld(world,worldName())){
+   world.path.clear();editStatus="MAP LAYERS INVALID / SAVE DISABLED";return false;
+  }
   editStatus="MAP LAYER INVALID / BASE UNCHANGED";return false;
  }
  startEdit();workingView();

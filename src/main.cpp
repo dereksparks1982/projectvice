@@ -22,7 +22,7 @@ string pathName(){
 }
 string worldName(CountyBase base){
  fs::path p(pathName());
- return (p.parent_path()/(base==CountyBase::Reference?"terrain.image.world":"terrain.classic.world")).string();
+ return (p.parent_path()/(base==CountyBase::Reference?"terrain.editable.world":"terrain.classic.world")).string();
 }
 bool preservePreviousWorld(){
  fs::path directory=fs::path(pathName()).parent_path();
@@ -324,7 +324,8 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
- if(!smoke&&(!preservePreviousWorld()||!world.read(worldName()))){
+ if(smoke){world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;}
+ else if(!preservePreviousWorld()||!readEditorWorld(world,worldName())){
   cerr<<"Cannot read "<<worldName()<<". Saving disabled."<<endl;world.path.clear();
  }
  g.startEdit();g.workingView();
@@ -448,9 +449,10 @@ int main(int argc,char**argv){
  setup();
  if(cmd=="--version"){cout<<"Race and Chase 9 v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
- auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-map.bmp";
- if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map image: "<<imagePath<<endl;return 9;}
- if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");Game g;g.init();g.startEdit();g.workingView();capture(g,"terrain");return 0;}
+ auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
+ if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map layout: "<<imagePath<<endl;return 9;}
+ if(!prepareReferenceTemplate()){cerr<<"Cannot prepare editable reference map."<<endl;return 9;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;Game g;g.init();g.startEdit();g.workingView();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

@@ -251,6 +251,7 @@ struct Canvas {
  }
  bool write()const{return write(objects);}
 } world;
+#include "reference_template.hpp"
 struct Flight {int kind=0;double speed=0,angle=0;V origin;};
 struct Stop {V p;const char* name;int seconds,pay;};
 constexpr Stop routines[2][5]={

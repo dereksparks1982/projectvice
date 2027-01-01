@@ -80,6 +80,8 @@ bool builderWorld(){return terrainOnly||worldWiped;}
 enum class CountyBase{Reference,Classic};
 CountyBase countyBase=CountyBase::Reference;
 ReferenceImage imageMap;
+ReferenceImage imageGround;
+vector<unsigned char> referenceWater;
 V imageMapOrigin(){
  return {MX*.5-imageMap.width*16.,MY*.5-imageMap.height*16.};
 }
@@ -89,9 +91,22 @@ bool imageMapPixel(V p,U &color){
  color=imageMap.pixels[size_t(int(q.y))*imageMap.width+int(q.x)];
  return true;
 }
-bool imageMapWater(U color){
- int r=(color>>16)&255,g=(color>>8)&255,b=color&255;
- return b>g&&b>r+15;
+bool imageGroundPixel(V p,U &color){
+ V q=(p-imageMapOrigin())*(1./32.);
+ if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
+ const auto &pixels=imageGround.pixels.empty()?imageMap.pixels:imageGround.pixels;
+ color=pixels[size_t(int(q.y))*imageMap.width+int(q.x)];
+ return true;
+}
+U referenceRoofColor(int value){
+ constexpr U colors[]={0x696b65,0x787970,0x86867a,0x949488,0xa2a194,
+                       0xb0afa1,0xbfbeb0,0xcdcdbf,0xdfdfd2};
+ return colors[clamp(value,1,9)-1];
+}
+bool referenceLand(V p){
+ V q=(p-imageMapOrigin())*(1./32.);
+ if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
+ return !referenceWater[size_t(int(q.y))*imageMap.width+int(q.x)];
 }
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
@@ -208,10 +223,7 @@ void setup(){
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 // Sample the original coast without scaling the player, brush or custom edits.
 bool naturalLand(V p){
- if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){
-  U color;
-  return imageMapPixel(p,color)&&!imageMapWater(color);
- }
+ if(terrainOnly&&countyBase==CountyBase::Reference&&!referenceWater.empty())return referenceLand(p);
  V q=terrainSource(p);
  if(q.x<0||q.y<0||q.x>=sourceWidth||q.y>=sourceHeight)return false;
  if(channelWater(q))return false;

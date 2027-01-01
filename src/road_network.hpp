@@ -16,7 +16,10 @@ inline int roadWidth(int kind){
  constexpr int widths[]={64,96,192,288};
  return widths[std::clamp(kind,0,3)];
 }
-inline U networkRoadColor(int kind){return kind==0?U(0x985635):road;}
+inline U networkRoadColor(int kind){
+ if(kind==0)return 0x985635;
+ return terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()?U(0x393e3d):road;
+}
 
 namespace vice_road_detail {
 struct Stroke { V a,b; U color; };

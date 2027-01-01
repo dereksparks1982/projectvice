@@ -63,7 +63,8 @@ void planArt(const Prop &a,double time,bool editing){
  case BusRoute:if(editing)disk(x,y,4,gold);break;
  case BusStop:box(x-15,y+1,14,14,blue);txt("B",x-8,y+8,1,white);break;
  case TownBuilding:
-  box(x-16,y-16,32,32,mix(0x9d8276,deep,a.price*14),ink,1);
+  box(x-16,y-16,32,32,terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()
+   ?referenceRoofColor(a.price):mix(0x9d8276,deep,a.price*14),ink,1);
   for(int i=0;i<a.price;i++)b(x-13+i*3,y-12,2,4,cream);
   if(editing)txt(to_string(a.price),x,y+3,1,white);
   break;
@@ -113,7 +114,7 @@ U editorGround(V p){
  if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
  U mapColor;
- if(terrainOnly&&countyBase==CountyBase::Reference&&imageMapPixel(p,mapColor))return mapColor;
+ if(terrainOnly&&countyBase==CountyBase::Reference&&imageGroundPixel(p,mapColor))return mapColor;
  V q=terrainOnly?terrainSource(p):p;
  if(q.y<shoreY)return mainlandGround(q);
  auto tile=terrainOnly?sourceTile(q):terrain(p);
@@ -132,7 +133,7 @@ bool visualLand(V p){
 bool imageBackground(V p,U &color){
  return terrainOnly&&countyBase==CountyBase::Reference&&!worldWiped&&
   p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&terrainOverride(p)<0&&
-  !paintedRoadEdits.count(terrainKey(p))&&imageMapPixel(p,color);
+  !paintedRoadEdits.count(terrainKey(p))&&imageGroundPixel(p,color);
 }
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
@@ -175,11 +176,34 @@ bool imageBackground(V p,U &color){
   for(auto &a:g.draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
    if(markingTool(a.type))continue;
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
-   U c=studioTool(a.type)?finishes[a.price-1]:a.type>=Cyclist?planColor(a.type):a.type==TownBuilding?0x9d8276:a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
+   U c=studioTool(a.type)?finishes[a.price-1]:a.type>=Cyclist?planColor(a.type):a.type==TownBuilding?
+    (terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()?referenceRoofColor(a.price):0x9d8276):a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
-   int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);
+   bool referenceNature=terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()&&
+    (a.type==Palm||a.type==Pine||a.type==Bush);
+   if(referenceNature)c=a.type==Palm?0x356e39:a.type==Pine?0x275b31:0x306637;
+   if((a.type==TownBuilding||referenceNature)&&scale<=1./32&&terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty())
+    b(int(p.x),int(p.y),1,1,c);
+   else{int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);}
   }
-  if(g.layerShown(RoadPaint))drawNetworkMarkings(g.camera,scale);
+  if(g.layerShown(RoadPaint)&&(!terrainOnly||countyBase!=CountyBase::Reference||g.editZoom<4))drawNetworkMarkings(g.camera,scale);
+  if(terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()&&!worldWiped&&g.editZoom>=5&&g.editZoom<=7){
+   auto caption=[&](double x,double y,const string &text,U color=white){
+    V p=point(imageMapOrigin()+V{x*32,y*32});
+    if(p.x<220||p.x>710||p.y<53||p.y>445)return;
+    txt(text,p.x+1,p.y+1,1,ink);txt(text,p.x,p.y,1,color);
+   };
+   auto shield=[&](double x,double y,const string &number){
+    V p=point(imageMapOrigin()+V{x*32,y*32});
+    if(p.x<195||p.x>730||p.y<50||p.y>448)return;
+    box(p.x-8,p.y-7,16,14,0x24528c,white,1);b(p.x-7,p.y-6,14,3,red);
+    txt(number,p.x,p.y+2,1,white);
+   };
+   caption(222,207,"CYPRESS");caption(222,224,"CREEK");
+   caption(725,302,"PEN CITY");caption(463,383,"EVERGLADES",cream);
+   caption(481,711,"CAYO VISTA");
+   shield(450,197,"75");shield(656,100,"95");shield(657,352,"95");
+  }
  }
 void apartment(Game &g){
  bool inside=g.atHome()&&g.me().car<0&&!g.file().stars&&g.file().pending.witness<0;
