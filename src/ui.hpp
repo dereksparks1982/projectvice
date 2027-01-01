@@ -182,6 +182,13 @@ void blankScene(Game &g){
   if(a.type!=WorldWipe&&!zoneTool(a.type)&&!markingTool(a.type)&&(g.view!=8||g.layerShown(a.type))&&
      (!terrainOnly||g.view==8||!actorTool(a.type)))planArt(a,s.time,g.view==8);
  if(terrainOnly&&g.view==8){origin();return;}
+ if(terrainOnly&&!g.ruts.empty())for(double y=floor((g.camera.y-H*.5)/32)*32+16;y<g.camera.y+H*.5+16;y+=32)
+  for(double x=floor((g.camera.x-W*.5)/32)*32+16;x<g.camera.x+W*.5+16;x+=32){
+   auto rut=g.ruts.find(terrainKey({x,y}));
+   if(rut==g.ruts.end())continue;
+   int wide=3+rut->second/48;
+   box(int(x)-11,int(y)-wide/2,wide,wide+6,0x2c1c10);box(int(x)+8,int(y)-wide/2,wide,wide+6,0x2c1c10);
+  }
  if(terrainOnly)for(size_t i=0;i<g.yards.size();i++){
   V at=g.yards[i];
   if(!visible(at,200))continue;

@@ -2834,6 +2834,11 @@ The F12 workspace combines terrain, road and decoration tools with undo, locked 
 - One stock market. Visit the exchange to buy or sell, or call the exchange if rich enough to have a phone.
 - A phone may be a story gift, paid for by someone else, self-paid, or stolen and cut off weeks or months later, so sometimes there is none. **Open:** payment and timing.
 
+### Swamp woman and the survival world (idea, not yet committed to)
+- A woman lives in the swamp. Find her and she offers a drink.
+- The drink transports the player into a top-down survival world in the style of *Rust*.
+- The player can stay there and build on the land, among hostile and friendly tribes.
+
 ## Next build sequence
 
 | Working title | Scope | Demonstration |

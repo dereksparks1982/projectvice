@@ -90,7 +90,11 @@ void raceTick(double dt){
  int finished=0;
  for(size_t i=0;i<race.rivals.size();i++){
   Rival &r=race.rivals[i];
-  r.speed=min(r.done?90.:r.top,r.speed+150*dt);
+  Footing ground=footing(r.p);
+  double top=(r.done?90.:r.top)*surfaceFeel(ground,ParkedPickup).top;
+  r.speed=min(top,r.speed+150*surfaceFeel(ground,ParkedPickup).power*dt);
+  // Rivals dig themselves in now and then too.
+  if(ground==OnMud&&!r.done&&cityRoll()<dt*.25)r.speed*=.35;
   // The drag strip ends in a shutdown area, not a wall.
   if(t==dragTrack&&r.at>length+900)r.speed=0;
   double at=r.at+r.speed*dt;

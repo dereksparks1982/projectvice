@@ -2,11 +2,12 @@
 
 // Track layouts in reference-map pixels, shared by the map generator and races.
 struct RaceTrack{const char *name;int road,laps,rivals,fee,prize;};
-constexpr int trackCount=3,dragTrack=2;
+constexpr int trackCount=4,dragTrack=2,mudTrack=3;
 constexpr RaceTrack raceTracks[trackCount]={
  {"MANGROVE FIGURE-8",0,2,3,50,250},
  {"PEN CITY OVAL",2,2,3,75,400},
- {"OLD BASE DRAGS",2,1,1,40,150}};
+ {"OLD BASE DRAGS",2,1,1,40,150},
+ {"GLADES MUD RUN",0,2,3,60,350}};
 // World units from the drag start line to the timing lights.
 constexpr double dragDistance=4800;
 
@@ -15,14 +16,16 @@ inline vector<V> trackCourse(int t){
  if(t==dragTrack)return {{100,767},{36,797}};
  vector<V> course;
  for(int i=0;i<=48;i++){
-  double a=(i+36)*2*PI/48;
-  course.push_back(t?V{575+18*cos(a),242+11*sin(a)}:V{277.5+16*sin(a),318+9*sin(2*a)});
+  double a=(i+(t==mudTrack?24:36))*2*PI/48;
+  // The mud run wanders round the swamp in a lumpy loop.
+  course.push_back(t==mudTrack?V{425+(20+4*sin(3*a))*cos(a),440+(14+3*sin(4*a))*sin(a)}:
+   t?V{575+18*cos(a),242+11*sin(a)}:V{277.5+16*sin(a),318+9*sin(2*a)});
  }
  return course;
 }
 // Where each start line's access lane meets the public road.
 inline V trackGate(int t){
- constexpr double at[trackCount][2]={{261.5,303},{575,213},{100,752}};
+ constexpr double at[trackCount][2]={{261.5,303},{575,213},{100,752},{357,440}};
  return {at[t][0],at[t][1]};
 }
 inline double trackGap(V p,const vector<V> &course){

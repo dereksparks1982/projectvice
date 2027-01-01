@@ -141,7 +141,7 @@ bool prepareReferenceTemplate(){
    V q=(p-imageMapOrigin())*(1./imageScale);
    if((q-best).len()<near){near=(q-best).len();joint=q;}
   }
-  path(t?1:0,{gate,near<20?joint:best});
+  path(raceTracks[t].road?1:0,{gate,near<20?joint:best});
  }
  size_t firstStreet=referenceTemplate.roads.size();
  // Town streets stop at the shore instead of running into the sea.
@@ -341,11 +341,11 @@ bool prepareReferenceTemplate(){
   imageGround.pixels[i]=color;
  }
 
- // The figure-8 is a dirt track.
- {
-  auto course=trackCourse(0);
-  for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(trackGap({x+.5,y+.5},course)<1.1)
-   imageGround.pixels[y*w+x]=terrainNoise(x,y)&1?0x9a6a45:0x8b5e3c;
+ // The figure-8 is a dirt track and the swamp run is churned mud.
+ for(int t:{0,mudTrack}){
+  auto course=trackCourse(t);
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(trackGap({x+.5,y+.5},course)<(t?1.4:1.1))
+   imageGround.pixels[y*w+x]=t?(terrainNoise(x,y)&1?0x4a3320:0x5a4028):(terrainNoise(x,y)&1?0x9a6a45:0x8b5e3c);
  }
 
  // Fishing piers run from the village's south shore out into the cove.

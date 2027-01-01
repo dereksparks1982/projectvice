@@ -652,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -729,17 +729,22 @@ void streetDrive(Controls c,double dt){
  auto &v=parking[mounted];
  bool cycle=v.type==ParkedCycle;
  double top=cycle?(c.fast?185.:128.):v.type==ParkedMotor?320.:v.type==SwampBuggy?190.:v.type==Airboat?220.:265.;
- v.speed=clamp(v.speed-c.y*dt*(cycle?105.:185.),-top*.35,top);
- if(!c.y||(!cycle&&c.fast))v.speed*=pow(!cycle&&c.fast?.012:.38,dt);
- v.angle+=c.x*dt*(cycle?3.6:2.5)*clamp(v.speed/38.,-1.,1.);
- if(v.hp<=0){v.speed=0;return;}
- V q=v.p+dir(v.angle)*(v.speed*dt);
+ if(v.hp<=0){v.speed=v.lateral=0;return;}
+ V q;
+ if(cycle||v.type==Airboat){
+  v.speed=clamp(v.speed-c.y*dt*(cycle?105.:185.),-top*.35,top);
+  if(!c.y||(!cycle&&c.fast))v.speed*=pow(!cycle&&c.fast?.012:.38,dt);
+  v.angle+=c.x*dt*(cycle?3.6:2.5)*clamp(v.speed/38.,-1.,1.);
+  q=v.p+dir(v.angle)*(v.speed*dt);
+ }else q=rollVehicle(v,c,dt,top);
  // Hitting something flat out does real damage.
  bool hard=abs(v.speed)>170;
- if(!rideGround(q,v.type,v.type==ParkedCar?14:8)){v.speed=0;if(hard)damageVehicle(v);return;}
- if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;if(hard)damageVehicle(v);return;}
+ if(!rideGround(q,v.type,v.type==ParkedCar?14:8)){v.speed=v.lateral=0;if(hard)damageVehicle(v);return;}
+ if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;v.lateral=0;if(hard)damageVehicle(v);return;}
  for(auto &person:people)if(person.hp>0&&abs(v.speed)>65&&(person.p-q).len()<24)injurePerson(person);
- v.travel+=abs(v.speed)*dt;me().p=v.p=q;me().a=v.angle;
+ double moved=(q-v.p).len();
+ if(!cycle&&v.type!=Airboat)churnMud(v,c,dt,moved);
+ v.travel+=moved;me().p=v.p=q;me().a=v.angle;
 }
 void rideTick(double dt){
  for(auto &r:riders){

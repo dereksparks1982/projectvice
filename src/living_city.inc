@@ -83,6 +83,10 @@ void buildStreets(){
   })||any_of(raceTracks,raceTracks+trackCount,[&](const RaceTrack &t){
    return (line.p.front()-imageMapOrigin()-trackCourse(int(&t-raceTracks))[0]*imageScale).len()<16;
   }));
+  if(!line.kind)for(double at=0;at<=line.length();at+=24){
+   V p=line.point(at);
+   for(int dx=-32;dx<=32;dx+=32)for(int dy=-32;dy<=32;dy+=32)looseRoads.insert(terrainKey(p+V{double(dx),double(dy)}));
+  }
   lines.push_back(move(line));
   for(int i=0;i<=count;i++){
    double at=lines[id].length()*i/count;
@@ -108,7 +112,7 @@ void beginCity(){
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
- groundWeapons.clear();race={};sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
+ groundWeapons.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=false;casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
  streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoSqueezeUntil=0;
  cityLive=terrainOnly&&!roadPaths.empty();

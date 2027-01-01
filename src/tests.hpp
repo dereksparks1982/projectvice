@@ -484,7 +484,7 @@ int tests(bool images){
    check(labels>20,"ground under the map's names is built on");
    bool tracks=true;
    for(int t=0;t<trackCount;t++)tracks&=g.trackReady(t);
-   check(tracks,"the figure-8, oval and drag strip are all laid");
+   check(tracks,"the figure-8, oval, drag strip and mud run are all laid");
   }
   world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
   editorScene(g);
@@ -691,6 +691,24 @@ int tests(bool images){
    g.raceTick(1/60.);
    check(entered&&g.race.track<0&&g.me().money==500-raceTracks[dragTrack].fee+raceTracks[dragTrack].prize,
     "a drag race charges entry and pays the winner");
+  }
+  // Tyres slide on a hard turn, and mud is slower going and can bog a car.
+  {
+   auto &car=g.parking[g.mounted];
+   V road=imageMapOrigin()+V{320,194}*imageScale,swamp=imageMapOrigin()+V{425,500}*imageScale;
+   auto topSpeed=[&](V p){
+    car.speed=car.lateral=0;car.angle=0;g.bog=0;
+    for(int i=0;i<300;i++){car.p=p;g.rollVehicle(car,{0,-1},1/60.,265);}
+    return car.speed;
+   };
+   double paved=topSpeed(road),muddy=topSpeed(swamp);
+   car.p=road;car.speed=200;car.lateral=0;
+   g.rollVehicle(car,{1,0},1/60.,265);
+   check(paved>230&&muddy<paved*.6&&car.lateral<-1,"pavement is quick, mud is slow and turning slides");
+   car.p=swamp;car.speed=0;g.bog=0;
+   for(int i=0;i<180;i++)g.churnMud(car,{0,-1},1/60.,0);
+   check(g.bog>.6,"spinning wheels bog down in mud");
+   car.speed=car.lateral=0;g.bog=0;g.ruts.clear();
   }
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
   // Drive the whole way to the city through live traffic.
