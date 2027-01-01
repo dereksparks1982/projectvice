@@ -139,6 +139,7 @@ void action(Game&g,int key){
   return;
  }
  if(g.visit>0)return;
+ if(terrainOnly&&g.view==15){g.propertyOfferKey(key);return;}
  if(g.view>=13){if(key==27||key==13||key=='p')g.view=0;return;}
  if(g.view==12){g.paperKey(key);return;}
  if(g.view==11){g.homeAction(key);return;}
@@ -259,6 +260,9 @@ void pointerEvent(Game&g,const Event& ev){
  }
  if(terrainOnly&&g.view==3&&ev.type==0x401&&(ev.scan&255)==1){
   int y=0;memcpy(&y,ev.tail,4);g.pickDestination({double(ev.key),double(y)});return;
+ }
+ if(terrainOnly&&g.view==3&&ev.type==0x403){
+  g.routeMapKey(ev.key>0?1073741906:1073741905);return;
  }
  if(builderWorld()&&g.view!=8&&g.cityLive&&(ev.type==0x401||ev.type==0x402)&&(ev.scan&255)==1){
   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
@@ -533,7 +537,7 @@ int main(int argc,char**argv){
  auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
  if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map layout: "<<imagePath<<endl;return 9;}
  if(!prepareReferenceTemplate()){cerr<<"Cannot prepare editable reference map."<<endl;return 9;}
- if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;Game g;g.init(); g.startEdit();g.workingView();capture(g,"terrain");return 0;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;Game g;g.init(); g.startEdit();g.workingView();capture(g,"terrain");g.playDraft();g.view=3;capture(g,"map");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

@@ -538,7 +538,7 @@ int tests(bool images){
   check(g.mounted>=0&&g.kitWith&&g.parking[g.mounted].color==Game::camaroBlue&&
    editedRoad(g.me().p)&&at.x>550&&at.x<660&&abs(at.y-213)<16&&region({3540,5980})=="MANGROVE COVE",
    "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
-  check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2,
+  check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2&&g.policeHelicopters.size()==1,
    "the opening is a police chase toward Mangrove Cove");
   check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.barricade&&car.police;})==3,
    "the roadblock uses real collision vehicles across every highway lane");
@@ -689,6 +689,94 @@ int tests(bool images){
    ofstream broken(g.savePath(3));broken<<"RC9SAVE 3 "<<int(countyBase)<<"\n0 10";
   }
   check(!g.readSave(3)&&g.me().money==88,"a truncated new save leaves the current game unchanged");
+  // Deeds, garage vehicles and associate contracts survive a save.
+  {
+   g.chapter=Game::NoStory;g.streetStars=0;g.cops.clear();g.policeHelicopters.clear();g.feud=false;
+   g.kitDriving=g.autopilot=g.hasDestination=false;g.mounted=-1;g.me().money=12000;
+   check(g.properties.size()==9&&g.taxiDepots.size()==3,"each town has a house, safehouse, garage and taxi company");
+   check(g.serviceSolid(g.properties[0].p+V{0,-80})&&!g.serviceSolid(g.properties[0].p),
+    "property structures collide but leave their interaction entrance accessible");
+   g.me().p=g.properties[0].p;
+   check(g.propertyInteract()&&g.view==15&&!g.properties[0].owned,"buying a property requires confirmation");
+   g.propertyOfferKey(27);check(!g.properties[0].owned&&g.me().money==12000,"cancelling a deed spends nothing");
+   g.propertyInteract();g.propertyOfferKey(13);
+   check(g.properties[0].owned&&g.me().money==11000,"confirmed house purchase charges its exact price");
+   g.health=20;g.propertyInteract();
+   check(g.health==100&&g.view==1,"owned home provides rest and a save menu");
+   g.view=0;g.propertyLocker();
+   check(g.view==7&&g.storageLocker==1000000000,"owned home has a separate persistent weapon locker");g.view=0;
+   g.me().p=g.properties[2].p;g.propertyInteract();g.propertyOfferKey(13);
+   Game::StreetVehicle stored{ParkedCar,g.me().p,0};stored.color=0x123456;stored.mine=true;
+   stored.cargo.push_back({Snub,3,7,2,1});g.parking.push_back(stored);g.mounted=int(g.parking.size())-1;
+   g.propertyInteract();
+   check(g.mounted<0&&g.properties[2].cars.size()==1&&g.properties[2].cars[0].cargo.size()==1,
+    "garage storage removes the active car without losing its cargo");
+   for(int company=0;company<3;company++){
+    g.me().p=g.taxiDepots[company];g.taxiDepotInteract();
+    check(g.taxiCompany==company,"taxi associate registration works in each town");
+   }
+   g.view=3;g.mapCategory=Game::MapTaxi;g.mapSearch="pen";
+   auto filtered=g.filteredMapIcons();
+   check(filtered.size()==1&&filtered[0].name=="PEN CITY TAXI","map search intersects category filters case-insensitively");
+   g.mapSearch="no such icon";check(g.filteredMapIcons().empty(),"unmatched map searches show no results");
+   g.mapSearch="";g.mapCategory=Game::MapAircraft;
+   check(g.filteredMapIcons().size()==2,"map locates two flyable helicopters");
+   g.mapCategory=Game::MapTaxi;g.mapSearch="pen";g.routeMapKey(13);
+   check(g.view==0&&g.hasDestination&&!g.autopilot&&(g.gpsGoal-g.taxiDepots[1]).len()<1,
+    "selecting a map result sets its exact destination without taking over driving");
+   g.hasDestination=false;
+   g.view=3;g.mapSearch.clear();g.mapCategory=Game::MapAll;draw(g);
+   int terrainPixels=0,oceanPixels=0;
+   for(int y=80;y<H;y++)for(int x=0;x<660;x++){
+    U color=buf[y*W+x];oceanPixels+=color==dim(oceanColor(),190);
+    terrainPixels+=color!=0x10253a&&color!=dim(oceanColor(),190);
+   }
+   check(oceanPixels>10000&&terrainPixels>10000,"full GPS map renders the island terrain and ocean rather than a blank road sketch");
+   g.view=0;
+   g.me().p=g.taxiDepots[2]+V{300,0};
+   Game::StreetVehicle borrowed{ParkedCar,g.me().p,0};borrowed.cargo.push_back({Snub,2,5});
+   g.parking.push_back(borrowed);g.mountStreetVehicle();
+   check(g.mounted>=0&&g.parking[g.mounted].associate,"an associate can use a borrowed street car for fares");
+   int taxiCar=g.mounted;g.toggleJob();int before=g.me().money;
+   g.parking[taxiCar].speed=0;g.parking[taxiCar].p=g.job.p;g.jobTick(1/60.);
+   int fare=20+int(g.job.work);
+   g.parking[taxiCar].p=g.job.p;g.jobTick(1/60.);
+   check(g.job.done==1&&g.me().money==before+fare,"associate keeps one hundred percent of the fare");
+   g.endJob("SHIFT OVER");g.mounted=-1;g.worldClock+=31;g.me().p=g.taxiDepots[0];
+   g.recoverTaxiCars();
+   check(!g.parking[taxiCar].associate&&(g.parking[taxiCar].p-g.taxiDepots[2]).len()<120&&
+    g.parking[taxiCar].cargo.size()==1,"dispatch recovers the borrowed vehicle to its company with cargo intact");
+   check(g.writeSave(2),"property and associate save succeeds");
+   g.properties[0].owned=false;g.properties[2].cars.clear();g.taxiCompany=-1;
+   check(g.readSave(2)&&g.properties[0].owned&&g.properties[2].cars.size()==1&&
+    g.properties[2].cars[0].cargo[0].finish==2&&g.taxiCompany==2,"deeds, garage cargo and taxi contract persist");
+   auto &home=g.properties[2];g.me().p=home.p;g.mounted=-1;
+   // Clear the driveway without disturbing the stored vehicle.
+   for(auto &car:g.parking)if((car.p-home.p).len()<160)car.p=car.p+V{512,0};
+   size_t cars=g.parking.size();g.propertyInteract();
+   check(home.cars.empty()&&g.parking.size()==cars+1&&g.parking.back().color==0x123456,
+    "garage retrieval returns one car without duplication");
+   g.me().p=home.p;g.view=0;
+   g.properties[1].owned=false;g.me().p=g.properties[1].p;g.me().money=0;
+   g.propertyInteract();g.propertyOfferKey(13);
+   check(!g.properties[1].owned&&g.me().money==0,"insufficient cash cannot purchase a safehouse");g.propertyOfferKey(27);
+   int heli=-1;for(int i=0;i<int(g.parking.size());i++)if(g.parking[i].type==Helipad){heli=i;break;}
+   check(heli>=0,"parked helicopters survive saving");
+   if(heli>=0){
+    g.me().p=g.parking[heli].p;g.mountStreetVehicle();V start=g.me().p;
+    g.streetDrive({0,-1},1);
+    check(g.mounted==heli&&(g.me().p-start).len()>100,"the player can board and fly a parked helicopter");
+    g.parking[heli].speed=0;g.mounted=-1;
+   }
+   g.chapter=Game::Swamp;g.me().p=g.swampAt;
+   Game::PoliceHelicopter pursuit{g.swampAt+V{200,0}};
+   check(!g.helicopterSees(pursuit),"swamp canopy lets the player hide from police aircraft");
+   g.chapter=Game::NoStory;g.streetStars=4;g.policeHelicopters.clear();g.helicopterTick(1/60.);
+   check(g.policeHelicopters.size()==1,"high wanted levels deploy police helicopters");
+   g.policeHelicopters[0].hp=0;g.helicopterTick(1/60.);g.helicopterTick(1/60.);
+   check(g.policeHelicopters.empty(),"destroyed police aircraft do not instantly respawn");
+   g.streetStars=0;g.helicopterTick(1/60.);check(g.policeHelicopters.empty(),"police aircraft leave when the heat ends");
+  }
   fs::remove_all(g.saveDir);g.saveDir.clear();g.worldClock=0;
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();g.kitDriving=false;
   // The side jobs run from their own vehicles at Mangrove Cove.

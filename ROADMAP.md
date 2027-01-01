@@ -2806,6 +2806,13 @@ The F12 workspace combines terrain, road and decoration tools with undo, locked 
 
 ## Player-requested features (roadmap)
 
+### Property, map discovery, taxi associates and helicopters
+- **Built:** three houses, three safehouses and three two-space garages, confirmed purchases, home rest/save and weapon lockers, saved deeds and garage vehicles/cargo.
+- **Built:** terrain/coastline GPS overview, searchable/category-filtered icon catalogue, keyboard/click waypoints and decluttered markers.
+- **Built:** taxi companies in Mangrove Cove, Pen City and Cayo Vista. Associates retain 100% of fares, can borrow street vehicles, and dispatch recovers them after a shift.
+- **Built:** sight-based police helicopter pursuit during the opening and at high wanted levels; flyable aircraft near Pen City and the southern military base.
+- **Later:** furnished/walk-in property interiors, garage selection menus and expansions, altitude/fuel/aircraft rescue missions, multi-category map toggles and zoom/pan.
+
 ### Driving and mud
 - Driving feels like a motor turning wheels: weight, momentum, slides and wheelspin, never glued to the road.
 - Pavement, gravel, dirt and mud each drive differently.

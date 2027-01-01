@@ -8,6 +8,7 @@ int jobVehicle()const{
  auto &v=parking[mounted];
  if(v.police)return VigilanteJob;
  if(v.color==fireRed)return FireJob;
+ if(v.associate)return TaxiJob;
  return v.cab||v.color==taxiYellow?TaxiJob:NoJob;
 }
 // A random stretch of ordinary road at least some way off.
@@ -21,6 +22,7 @@ int jobNode(double nearest,double furthest){
  return nearestNode(me().p,furthest);
 }
 void endJob(const char *why){
+ for(auto &car:parking)if(car.associate)car.recovery=worldClock+30;
  note(string(why)+" / "+to_string(job.done)+" COMPLETED",5);job={};
 }
 void jobTarget(double nearest,double furthest){
@@ -32,12 +34,31 @@ void jobTarget(double nearest,double furthest){
 void toggleJob(){
  if(job.kind){endJob("JOB OVER");return;}
  int kind=jobVehicle();
+ if(!kind&&taxiCompany>=0&&mounted>=0&&
+    (parking[mounted].type==ParkedCar||parking[mounted].type==ParkedVan)&&!parking[mounted].mine)
+  kind=TaxiJob;
  if(!kind){note("GET IN A TAXI, COP CAR OR FIRE TRUCK");return;}
  if((chapter>=Chase&&chapter<=HeadHome)||race.track>=0){note("NOT RIGHT NOW");return;}
+ if(kind==TaxiJob&&taxiCompany>=0&&!parking[mounted].cab&&parking[mounted].color!=taxiYellow){
+  parking[mounted].associate=true;parking[mounted].recovery=0;parking[mounted].company=taxiCompany;
+ }
  job={};job.kind=kind;
  jobTarget(400,1500);
  if(job.kind)note(kind==TaxiJob?"TAXI / PICK UP THE FARE":kind==FireJob?"FIRE CALL / PULL UP AND HOLD STILL":
   "VIGILANTE / RAM THE SUSPECT THREE TIMES",5);
+}
+void recoverTaxiCars(){
+ for(auto &car:parking)if(car.associate&&car.recovery>0&&worldClock>=car.recovery){
+  if(mounted>=0&&&car==&parking[mounted])continue;
+  if((car.p-me().p).len()<160)continue;
+  if(car.company<0||car.company>=int(taxiDepots.size()))continue;
+  V p=taxiDepots[car.company]+V{64,0};
+  if(!openAt(p,14)||any_of(parking.begin(),parking.end(),[&](const StreetVehicle &other){
+    return &car!=&other&&carsTouch(p,car.angle,other.p,other.angle);
+   }))continue;
+  car.p=p;car.speed=car.lateral=0;car.associate=false;car.recovery=0;car.mine=false;car.company=-1;
+  note("TAXI COMPANY RECOVERED THE BORROWED CAR",5);
+ }
 }
 string jobTask()const{
  if(job.kind==TaxiJob)return job.stage?"DROP OFF FARE":"PICK UP FARE";

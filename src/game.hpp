@@ -113,6 +113,8 @@ struct Game {
  #include "race.inc"
 #include "handling.inc"
 #include "jobs.inc"
+#include "properties.inc"
+#include "helicopters.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
   if(terrainOnly){

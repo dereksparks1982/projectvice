@@ -104,7 +104,7 @@ void towTick(double dt){
   // Only wrecks and cars left sitting in the road are collected, never the
   // Camaro while the chase is still on.
   bool chased=(v.color==camaroBlue||(v.barricade&&v.hp>0))&&chapter>=Chase&&chapter<HeadHome;
-  if(int(i)==mounted||v.cab||v.type==ParkedCycle||chased||(v.hp>0&&!editedRoad(v.p))){v.idle=0;continue;}
+  if(int(i)==mounted||v.cab||v.associate||v.type==Helipad||v.type==ParkedCycle||chased||(v.hp>0&&!editedRoad(v.p))){v.idle=0;continue;}
   v.idle+=dt;
   if(!tow.active&&(v.hp<=0?v.idle>wreckWait:v.idle>abandonWait&&(v.p-player).len()>500)){startTow(i);break;}
  }
@@ -131,6 +131,19 @@ void towTick(double dt){
 
 string savePath(int slot)const{return saveDir+"/save-"+to_string(slot)+".rc9";}
 bool canSave()const{return cityLive&&!saveDir.empty()&&(chapter==NoStory||chapter>=HeadHome);}
+static void writeStreetVehicle(ostream &out,const StreetVehicle &v){
+ out<<v.type<<' '<<v.p.x<<' '<<v.p.y<<' '<<v.angle<<' '<<v.color<<' '
+  <<v.cab<<' '<<v.hp<<' '<<v.mine<<' '<<v.police<<' '<<v.barricade<<' '
+  <<v.flat<<' '<<v.associate<<' '<<v.recovery<<' '<<v.company<<'\n';writeStored(out,v.cargo);
+}
+static bool readStreetVehicle(istream &in,StreetVehicle &v,int version){
+ if(!(in>>v.type>>v.p.x>>v.p.y>>v.angle>>v.color>>v.cab>>v.hp>>v.mine>>v.police))return false;
+ if(version>=4&&!(in>>v.barricade))return false;
+ if(version>=7&&(!(in>>v.flat>>v.associate>>v.recovery>>v.company)||!isfinite(v.recovery)||
+    v.recovery<0||v.company<-1||v.company>2))return false;
+ if(version>=3&&!readStored(in,v.cargo))return false;
+ return v.type>=0&&v.type<ToolsCount&&isfinite(v.p.x)&&isfinite(v.p.y)&&isfinite(v.angle)&&inMap(v.p);
+}
 bool writeSave(int slot){
  if(!canSave())return false;
  error_code ec;std::filesystem::create_directories(saveDir,ec);
@@ -138,14 +151,11 @@ bool writeSave(int slot){
  {
   std::ofstream out(temporary);out.precision(17);
   const Hero &hero=me();
-  out<<"RC9SAVE 6 "<<int(countyBase)<<'\n'
+  out<<"RC9SAVE 7 "<<int(countyBase)<<'\n'
    <<worldClock<<' '<<hero.money<<' '<<bag().coat<<' '<<health<<' '<<chapter<<'\n'
    <<hero.p.x<<' '<<hero.p.y<<' '<<hero.a<<' '<<mounted<<' '<<kitWith<<'\n';
   out<<parking.size()<<'\n';
-  for(auto &v:parking){
-   out<<v.type<<' '<<v.p.x<<' '<<v.p.y<<' '<<v.angle<<' '<<v.color<<' '
-    <<v.cab<<' '<<v.hp<<' '<<v.mine<<' '<<v.police<<' '<<v.barricade<<'\n';writeStored(out,v.cargo);
-  }
+  for(auto &v:parking)writeStreetVehicle(out,v);
   auto records=towed;
   if(tow.active&&tow.hooked&&!tow.car.police)
    records.push_back({nearestYard(tow.p),tow.car.type,tow.car.color,tow.car.mine,worldClock+crushAfter,tow.car.cargo});
@@ -181,6 +191,11 @@ bool writeSave(int slot){
   }
   out<<radioOn<<' '<<radioVolume<<' '<<quoted(radioStation)<<'\n';
   out<<streetStars<<' '<<headlightsOn<<' '<<flashlightOn<<'\n';
+  out<<taxiCompany<<' '<<properties.size()<<'\n';
+  for(auto &home:properties){
+   out<<home.owned<<' '<<home.cars.size()<<'\n';
+   for(auto &car:home.cars)writeStreetVehicle(out,car);
+  }
   if(!out.flush())return false;
  }
  std::filesystem::rename(temporary,path,ec);return !ec;
@@ -191,7 +206,7 @@ bool readSave(int slot){
  std::ifstream in(savePath(slot));
  string tag;int version=0,base=0,money=0,coat=0,part=0,ride=-1,kit=0;
  double clock=0,life=0,angle=0;V at;
- if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>6)||base!=int(countyBase))return false;
+ if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>7)||base!=int(countyBase))return false;
  in>>clock>>money>>coat>>life>>part>>at.x>>at.y>>angle>>ride>>kit;
  size_t n=0;
  vector<StreetVehicle> cars;vector<Towed> records;vector<int> coats;
@@ -199,9 +214,7 @@ bool readSave(int slot){
  if(!(in>>n)||n>4096)return false;
  for(size_t i=0;i<n&&in;i++){
   StreetVehicle v{ParkedCar,{},0};
-  in>>v.type>>v.p.x>>v.p.y>>v.angle>>v.color>>v.cab>>v.hp>>v.mine>>v.police;
-  if(version>=4)in>>v.barricade;
-  if(version>=3&&!readStored(in,v.cargo))return false;
+  if(!readStreetVehicle(in,v,version))return false;
   cars.push_back(v);
  }
  if(!(in>>n)||n>4096)return false;
@@ -286,13 +299,29 @@ bool readSave(int slot){
  if(version>=5&&(!(in>>radioPlaying>>volume>>quoted(station))||volume<0||volume>100||station.size()>512))return false;
  int stars=0;bool headlights=true,flashlight=false;
  if(version>=6&&(!(in>>stars>>headlights>>flashlight)||stars<0||stars>6))return false;
- if(!in||ride>=int(cars.size()))return false;
+ int company=-1;
+ vector<pair<bool,vector<StreetVehicle>>> deeds;
+ if(version>=7){
+  size_t count=0;if(!(in>>company>>count)||company<-1||company>2||count!=(referenceCanvas()?9u:0u))return false;
+  for(size_t i=0;i<count;i++){
+   bool owned=false;size_t slots=0;
+   if(!(in>>owned>>slots)||slots>2||(!owned&&slots)||(i%3!=2&&slots))return false;
+   vector<StreetVehicle> garage;
+   for(size_t j=0;j<slots;j++){StreetVehicle car{ParkedCar,{},0};if(!readStreetVehicle(in,car,version))return false;garage.push_back(move(car));}
+   deeds.push_back({owned,move(garage)});
+  }
+ }
+ if(!in||ride<-1||ride>=int(cars.size()))return false;
  beginRidePreview();
  if(!yards.size()&&!records.empty())return false;
  worldClock=clock;me().money=money;bag().coat=clamp(coat,0,3);health=life;chapter=part;cops.clear();
  parking=move(cars);towed=move(records);mounted=ride;kitWith=kit;
  // Rebuilding the city restarted the opening; drop its live state.
  kitDriving=autopilot=hasDestination=spikesDown=false;gpsLine.clear();placeJobCars();
+ policeHelicopters.clear();taxiCompany=company;
+ for(auto &car:parking)if(car.associate&&!car.recovery)car.recovery=worldClock+30;
+ if(version<7)placeHelicopters();
+ for(size_t i=0;i<deeds.size();i++){properties[i].owned=deeds[i].first;properties[i].cars=move(deeds[i].second);}
  me().p=camera=kitAt=at;me().a=angle;me().car=-1;
  feud=hunted;feudOver=over;bossOut=boss;crewDown=down;huntAt=s.time+hunt;lastKnown=known;
  knownCoats=move(coats);knownCars=move(rides);
@@ -350,7 +379,9 @@ vector<string> menuRows()const{
  vector<string> rows;
  if(menuPage==0){
   rows={"RESUME","SAVE GAME","LOAD GAME",string("AUTOSAVE / ")+(autosaveOn?"ON":"OFF"),confirmNew?"PRESS AGAIN TO START OVER":"NEW GAME"};
-  if(referenceCanvas()&&(s.h[s.active].p-coveAt).len()<120)rows.push_back("SAFE HOUSE WEAPON LOCKER");
+  int home=nearbyProperty();
+  if((home>=0&&properties[home].owned&&!properties[home].garage)||
+     (referenceCanvas()&&(s.h[s.active].p-coveAt).len()<120))rows.push_back("SAFE HOUSE WEAPON LOCKER");
   return rows;
  }
  for(int slot=menuPage==1?1:0;slot<=saveSlots;slot++)rows.push_back(slotName(slot));
@@ -377,7 +408,11 @@ void chooseMenu(){
   else{closeMenu();note("YOU CANNOT SAVE IN THE MIDDLE OF A CHASE",4);}
  }else if(menuRow==2){menuPage=2;menuRow=0;}
  else if(menuRow==3)toggleAutosave();
- else if(menuRow==5){openStorage(2);return;}
+ else if(menuRow==5){
+  int home=nearbyProperty();
+  if(home>=0){propertyLocker();return;}
+  openStorage(2);return;
+ }
  else if(confirmNew){closeMenu();newGame();}
  else confirmNew=true;
 }

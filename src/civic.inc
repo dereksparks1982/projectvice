@@ -271,6 +271,8 @@ bool safeHouse(){
  note("RAY'S SAFE HOUSE / SAVE AND REST",5);autosave();return true;
 }
 bool rideGround(V p,int type,double radius=14)const{
+ if(type==Helipad)return inMap(p);
+ if(serviceSolid(p,radius))return false;
  if(type!=Airboat)return openAt(p,radius);
  return inMap(p)&&!editedBuilding(p);
 }

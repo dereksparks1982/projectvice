@@ -652,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false,associate=false;double recovery=0;int company=-1;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -710,10 +710,11 @@ void mountStreetVehicle(){
  if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
  if(mounted>=0){
   auto &v=parking[mounted];
+  if(v.type==Helipad&&(!openAt(v.p,32)||serviceSolid(v.p,32))){note("LAND ON CLEAR GROUND FIRST");return;}
   if(abs(v.speed)>12){note("STOP FIRST");return;}
   for(int side:{1,-1}){
    V exit=p.p+dir(v.angle).left()*(side*28);
-   if(walk(exit)){p.p=exit;v.speed=0;mounted=-1;return;}
+   if(walk(exit)&&!serviceSolid(exit)){p.p=exit;v.speed=0;mounted=-1;return;}
   }
   note("EXIT BLOCKED");return;
  }
@@ -723,7 +724,11 @@ void mountStreetVehicle(){
   if(d<nearest&&rideGround((p.p+parking[i].p)*.5,parking[i].type)){nearest=d;mounted=int(i);}
  }
  if(mounted<0){if(!takeTrafficCar())note("MOVE CLOSER TO A DOOR OR VEHICLE");return;}
- p.p=parking[mounted].p;p.a=parking[mounted].angle;parking[mounted].mine=true;streetCameraPending=true;
+ auto &vehicle=parking[mounted];
+ if(taxiCompany>=0&&!vehicle.mine&&!vehicle.police&&!vehicle.cab&&vehicle.type==ParkedCar){
+  vehicle.associate=true;vehicle.company=taxiCompany;vehicle.recovery=worldClock+30;
+ }
+ p.p=vehicle.p;p.a=vehicle.angle;vehicle.mine=true;streetCameraPending=true;
 }
 void streetDrive(Controls c,double dt){
  if(s.time<arrestedUntil)return;
@@ -731,6 +736,7 @@ void streetDrive(Controls c,double dt){
  bool cycle=v.type==ParkedCycle;
  double top=cycle?(c.fast?185.:128.):v.type==ParkedMotor?320.:v.type==SwampBuggy?190.:v.type==Airboat?220.:265.;
  if(v.hp<=0){v.speed=v.lateral=0;return;}
+ if(v.type==Helipad){flyStreetHelicopter(c,dt);return;}
  if(v.flat){top*=.45;v.angle+=dt*.12*clamp(v.speed/200.,-1.,1.);}
  V q;
  if(cycle||v.type==Airboat){
@@ -1160,8 +1166,10 @@ void blankUpdate(Controls c,double dt){
   if(c.x||c.y||c.fast){file().yielded=false;pinned=0;note("RESISTING ARREST");}
   else return;
  }
+ V beforeMove=p.p;
  if(mounted>=0)driveTick(c,dt);
  else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,c,dt);else stride(c,dt);
+ if(mounted<0&&serviceSolid(p.p))p.p=beforeMove;
  V z=me().p;z.x=clamp(z.x,250.,MX-250.);z.y=clamp(z.y,180.,MY-180.);
  camera=camera+(z-camera)*min(1.,dt*6);
 }
@@ -1169,6 +1177,7 @@ void blankUpdate(Controls c,double dt){
 void blankKey(int key){
  syncWorld();
  if(s.time<arrestedUntil)return;
+ if(terrainOnly&&routeMapKey(key))return;
  if(terrainOnly&&view==6){if(key==27)clickWheel(false);return;}
  if(terrainOnly&&view==7){storageKey(key);return;}
  if(terrainOnly&&key==9&&!view){
@@ -1186,7 +1195,8 @@ void blankKey(int key){
  if(terrainOnly){
   if(key==1073741893)startEdit();
   if(!view&&key=='f'&&!surrenderStreet()&&!pickWeapon()&&(mounted>=0||!useDoor()))mountStreetVehicle();
-  if(!view&&key=='e'&&!safeHouse()&&!claimTowed()&&!storageInteract()&&!hireWorker())streetInteract();
+  if(!view&&key=='e'&&!propertyInteract()&&!taxiDepotInteract()&&!safeHouse()&&!claimTowed()&&!storageInteract()&&!hireWorker())streetInteract();
+  if(!view&&key=='k')propertyLocker();
   if(!view&&key=='j')dropWeapon();
   if(!view&&(key==','||key=='.'))cycle(key==','?-1:1);
   if(!view&&key=='q')attack();

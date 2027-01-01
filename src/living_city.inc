@@ -119,6 +119,7 @@ void beginCity(){
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
  buildStreets();
+ placeProperties();policeHelicopters.clear();helicopterBackupAt=0;
  placeYards();
  placeMedicalCenters();
  if(referenceCanvas()){
@@ -129,6 +130,7 @@ void beginCity(){
  if(referenceCanvas())startInCamaro();
  placeEscapeVehicles();
  placeJobCars();
+ placeHelicopters();
  V p=me().p;
  int n=nearestNode(p,900);
  if(n<0&&!startSet&&!nodes.empty()){
@@ -269,7 +271,7 @@ bool carBlocks(V from,V to,double angle,const void *self,bool pastTraffic=false)
   (!carsTouch(from,angle,p,a)||(to-p).len()<(from-p).len());};
  bool blocked=false;
  for(auto &car:traffic)if(!pastTraffic&&&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
- for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&hit(v.p,v.angle))blocked=true;
+ for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&!(v.type==Helipad&&mounted>=0&&&v==&parking[mounted])&&hit(v.p,v.angle))blocked=true;
  for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
  for(auto &r:race.rivals)if(hit(r.p,r.angle))blocked=true;
  if(medical.active&&&medical!=self&&hit(medical.p,medical.angle))blocked=true;
@@ -377,8 +379,8 @@ void autoDrive(double dt){
  double step=min(to.len(),autoSpeed*dt);
  V q=v.p+heading*step;
  // Cut off by a wall: aim for the middle of the road again before giving up.
- if(!openAt(q,8)){heading=(gpsLine[gpsStep]-v.p).unit();q=v.p+heading*step;}
- bool walled=!openAt(q,8);
+ if(!rideGround(q,v.type,8)){heading=(gpsLine[gpsStep]-v.p).unit();q=v.p+heading*step;}
+ bool walled=!rideGround(q,v.type,8);
  if(walled&&autoStuck>10){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
  if(walled||(autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v,squeeze)){
   // Wait in the queue rather than swerve off the road.
@@ -453,8 +455,8 @@ void spawnHunters(){
 void stepToward(V &p,V goal,double speed,double dt,double &angle,double &steps){
  V d=goal-p;if(d.len()<4)return;
  d=d.unit();angle=atan2(d.y,d.x);
- V n=p+V{d.x*speed*dt,0};if(openAt(n))p=n;
- n=p+V{0,d.y*speed*dt};if(openAt(n))p=n;
+ V n=p+V{d.x*speed*dt,0};if(openAt(n)&&!serviceSolid(n))p=n;
+ n=p+V{0,d.y*speed*dt};if(openAt(n)&&!serviceSolid(n))p=n;
  steps+=dt*speed/10;
 }
 void downed(){
@@ -511,6 +513,8 @@ void cityTick(double dt){
  }
  raceTick(dt);
  jobTick(dt);
+ recoverTaxiCars();
+ helicopterTick(dt);
  trafficTick(dt);
  kitTick(dt);
  gunTick(dt);
@@ -621,6 +625,11 @@ void shoot(V aim){
   V q=p+d*min(t,reach);
   if(t>=reach||editedBuilding(q)){shots.push_back({p,q,s.time+.08});return;}
   auto near=[&](V at,double radius){return (at-q).len()<radius;};
+  for(auto &heli:policeHelicopters)if(heli.hp>0&&near(heli.p,28)){
+   shots.push_back({p,q,s.time+.08});--heli.hp;streetStars=max(streetStars,4);
+   if(!heli.hp)note("POLICE HELICOPTER DOWN",3);
+   return;
+  }
   for(auto &c:cops)if(c.hp>0&&near(c.p,c.foot?14:24)){shots.push_back({p,q,s.time+.08});hurtCop(c);return;}
   for(auto &h:hunters)if(near(h.p,14)){shots.push_back({p,q,s.time+.08});hurtHunter(h);return;}
   for(auto &w:people)if(w.hp>0&&near(w.p,14)){shots.push_back({p,q,s.time+.08});killPerson(w);return;}
@@ -667,6 +676,7 @@ bool takeTrafficCar(){
  for(size_t i=0;i<traffic.size();i++)if((traffic[i].p-me().p).len()<64){
   auto &car=traffic[i];
   StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;v.hp=car.hp;v.mine=true;
+  if(taxiCompany>=0){v.associate=true;v.company=taxiCompany;v.recovery=worldClock+30;}
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
   traffic.erase(traffic.begin()+i);streetCameraPending=true;return true;
  }
@@ -676,9 +686,12 @@ bool takeTrafficCar(){
 // Destination map: fits every road, plus the player, on screen.
 void mapBounds(V &corner,double &scale)const{
  V low=s.h[s.active].p,high=low;
+ if(referenceCanvas()){
+  low=imageMapOrigin();high=low+V{imageMap.width*imageScale,imageMap.height*imageScale};
+ }
  for(auto &node:nodes){low.x=min(low.x,node.p.x);low.y=min(low.y,node.p.y);high.x=max(high.x,node.p.x);high.y=max(high.y,node.p.y);}
- scale=min(880./max(1.,high.x-low.x),470./max(1.,high.y-low.y));
- corner=(low+high)*.5-V{W*.5,H*.5}*(1/scale);
+ scale=min(620./max(1.,high.x-low.x),470./max(1.,high.y-low.y));
+ corner=(low+high)*.5-V{330,H*.5}*(1/scale);
 }
 void openRouteMap(){
  if(!cityLive){note("DRAW SOME ROADS FIRST");return;}
@@ -686,6 +699,7 @@ void openRouteMap(){
  phoneOpen=false;view=view==3?0:3;
 }
 void pickDestination(V screen){
+ if(routeMapClick(screen))return;
  V corner;double scale;mapBounds(corner,scale);
  view=0;planRoute(corner+screen*(1/scale));
 }

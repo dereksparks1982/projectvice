@@ -47,6 +47,8 @@ void beginStory(){
  arrowFrom=s.time;arrowDown=false;
  streetCameraTarget=0;alignStreetCamera();streetCameraAngle=streetCameraTarget;
  kitDriving=planRoute(roadblockAt);spikesDown=false;rayShots=0;swapAt=s.time+9;
+ policeHelicopters={{me().p+V{320,-240}}};
+ lastKnown=me().p;
  note("KIT: COPS BEHIND US! I'LL DRIVE, YOU SHOOT!",6);
 }
 void queueRoadblockTraffic(){
@@ -86,7 +88,8 @@ string storyObjective(){
  return task+" / "+way+" "+to_string(int(d.len()/32));
 }
 bool copsSee(){
- return any_of(cops.begin(),cops.end(),[&](const Cop &c){return c.hp>0&&sightLine(c.p,me().p);});
+ return any_of(cops.begin(),cops.end(),[&](const Cop &c){return c.hp>0&&sightLine(c.p,me().p);})||
+  any_of(policeHelicopters.begin(),policeHelicopters.end(),[&](const PoliceHelicopter &h){return helicopterSees(h);});
 }
 // Failing rewinds to the start of the chase to live it over.
 void rewind(const char *why){

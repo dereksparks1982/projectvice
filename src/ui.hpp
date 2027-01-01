@@ -157,6 +157,17 @@ void restartPanel(){
  txt("ENTER  STORY   S  SANDBOX   ESC  BACK",480,325,2,mint);
 }
 // A wiped map draws from a whitelist so no built-in content can show through.
+void streetHelicopterArt(V p,double angle,double time,U color,bool flying){
+ if(!visible(p,160))return;
+ if(flying){disk(int(p.x)+20,int(p.y)+30,30,ink);}
+ Stamp body(p,angle);
+ body.r(-52,-3,38,6,ink);body.r(-48,-2,36,4,color);
+ body.r(-18,-16,46,32,ink);body.r(-15,-13,40,26,color);body.r(10,-11,13,22,ice);
+ body.r(-12,-23,42,3,cream);body.r(-12,20,42,3,cream);
+ V rotor=dir(flying?time*24:angle)*64;
+ line(p-rotor,p+rotor,4,ink);line(p-rotor.left(),p+rotor.left(),4,ink);
+ disk(int(p.x),int(p.y),5,cream);
+}
 void blankScene(Game &g){
  auto &s=g.s;
  origin({W*.5-g.camera.x,H*.5-g.camera.y});
@@ -215,6 +226,7 @@ void blankScene(Game &g){
  }
  for(size_t i=0;i<g.parking.size();i++){
   auto &v=g.parking[i];
+  if(v.type==Helipad){streetHelicopterArt(v.p,v.angle,g.s.time,v.color,int(i)==g.mounted);continue;}
   if(v.cab){
    vehicle({v.p,v.angle,0,gold,0},false,false);
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
@@ -341,6 +353,22 @@ void blankScene(Game &g){
   if(s.active==i)for(int j=0;j<7;j++)b(a.x-7+j,a.y+j,15-2*j,2,colors[i]);
   else if(visible(a,0))txt(names[i],a.x,a.y,2,colors[i]);
  }
+ for(auto &home:g.properties)if(visible(home.p,140)){
+  V p=home.p;
+  box(int(p.x)-48,int(p.y)-110,96,64,home.garage?0x617a88:0x9b655b,ink,3);
+  box(int(p.x)-50,int(p.y)-114,100,10,home.garage?cream:0x633c51,ink,2);
+  box(int(p.x)-14,int(p.y)-77,28,31,ink);
+  txt(home.garage?"GARAGE":home.owned?"HOME":"FOR SALE",p.x,p.y-130,1,home.owned?mint:gold);
+  box(int(p.x)-9,int(p.y)-9,18,18,home.owned?mint:gold,ink,2);
+ }
+ for(int i=0;i<int(g.taxiDepots.size());i++)if(visible(g.taxiDepots[i],140)){
+  V p=g.taxiDepots[i];box(p.x-56,p.y-92,112,56,gold,ink,3);
+  txt("TAXI COMPANY",p.x,p.y-68,1,ink);txt("E / ASSOCIATES",p.x,p.y-18,1,gold);
+ }
+ for(auto &heli:g.policeHelicopters)if(heli.hp>0){
+  if(g.helicopterSees(heli))line(heli.p,g.me().p,6,0x8c9b85);
+  streetHelicopterArt(heli.p,heli.angle,g.s.time,0x24293d,true);
+ }
  origin();
 }
 void rotateStreetScene(Game &g){
@@ -360,17 +388,43 @@ void routeMap(Game &g){
  fill(buf.begin(),buf.end(),0x10253a);
  auto at=[&](V p){return (p-corner)*scale;};
  auto dot=[&](V p,int r,U c){V q=at(p);b(int(q.x)-r,int(q.y)-r,r*2+1,r*2+1,c);};
- for(auto &node:g.nodes)dot(node.p,g.lines[node.road].kind>1?2:1,g.lines[node.road].kind?0xb7b2c1:0x8d7355);
- if(referenceCanvas()){V q=at(g.coveAt);box(q.x-6,q.y-6,13,13,mint);txt("SAFE",q.x,q.y+13,1,mint);}
+ // Use the same terrain source as the editor and minimap, not a roads-only sketch.
+ for(int y=40;y<H;y+=2)for(int x=0;x<660;x+=2){
+  V p=corner+V{x+1.,y+1.}*(1/scale);U color=oceanColor();
+  if(!imageBackground(p,color)&&visualLand(p))color=editorGround(p);
+  b(x,y,2,2,dim(color,190));
+ }
+ for(auto &road:g.lines)for(size_t i=1;i<road.p.size();i++)
+  line(at(road.p[i-1]),at(road.p[i]),max(1,int(roadWidth(road.kind)*scale)),road.kind?0xb7b2c1:0x8d7355);
+ if(referenceCanvas()){
+  const V towns[]={{222,232},{725,302},{481,711}};
+  for(int i=0;i<3;i++){V p=at(g.imageSpot(towns[i].x,towns[i].y));txt(Game::townNames[i],p.x,p.y-25,1,cream);}
+ }
  for(size_t i=g.gpsStep;g.hasDestination&&i<g.gpsLine.size();i++)dot(g.gpsLine[i],1,gold);
  if(g.hasDestination)dot(g.gpsGoal,6,gold);
  dot(g.me().p,5,pink);
- for(int t=0;t<trackCount;t++)if(g.trackReady(t)){
-  V q=at(g.trackStart(t));box(int(q.x)-6,int(q.y)-6,13,13,gold,ink,2);
-  txt(t==dragTrack?"DRAGS":t?"OVAL":"FIGURE 8",q.x,q.y+14,1,gold);
+ auto icons=g.filteredMapIcons();
+ vector<V> drawnIcons;
+ for(int i=0;i<int(icons.size());i++){
+  V q=at(icons[i].p);U color=icons[i].category==Game::MapHomes?mint:gold;
+  if(i!=g.mapSelection&&any_of(drawnIcons.begin(),drawnIcons.end(),[&](V p){return (p-q).len()<14;}))continue;
+  drawnIcons.push_back(q);
+  box(int(q.x)-5,int(q.y)-5,11,11,color,ink,2);
+  if(i==g.mapSelection){box(q.x-9,q.y-9,19,19,0,color,2);txt(icons[i].name.substr(0,36),q.x,q.y+16,1,color);}
  }
- for(auto &yard:g.yards){V q=at(yard);box(int(q.x)-7,int(q.y)-7,15,15,0xff7b1c,ink,2);txt("TOW",q.x,q.y+15,1,0xff7b1c);}
- meter("CLICK WHERE TO GO / M OR ESC CLOSES",220,8,520,cream);
+ box(680,0,280,H,ink,blue,2);
+ txt(g.mapTyping?"TYPE SEARCH / ENTER DONE":"CLICK SEARCH OR PRESS /",820,14,1,ice);
+ txt(g.mapSearch.empty()?"SEARCH ALL ICONS":g.mapSearch.substr(0,34),820,33,1,gold);
+ txt(string("TAB / ")+Game::mapCategories[g.mapCategory],820,57,1,mint);
+ for(int i=g.mapScroll;i<int(icons.size())&&i<g.mapScroll+14;i++){
+  int y=82+(i-g.mapScroll)*29;
+  if(i==g.mapSelection)box(686,y,268,26,0x283f58);
+  txt(icons[i].name.substr(0,34),820,y+12,1,i==g.mapSelection?gold:cream);
+ }
+ if(icons.empty())txt("NO MATCHING ICONS",820,105,1,gold);
+ txt("UP/DOWN SELECT / ENTER GPS",820,503,1,ice);
+ txt("C CLEAR / M OR ESC CLOSE",820,523,1,ice);
+ meter("CLICK ICON FOR GPS / CLICK ROAD TO DRIVE",20,8,630,cream);
 }
 // A big blinking screen-space arrow that bobs the way it points.
 void storyArrow(Game &g){
@@ -507,6 +561,8 @@ void blankDraw(Game &g){
    int weapon=g.nearestWeapon();
    if(weapon>=0){auto &drop=g.groundWeapons[weapon];task="F PICK UP / "+gunName(drop.weapon,drop.finish,drop.part);}
    else if(referenceCanvas()&&(g.me().p-g.coveAt).len()<120)task="E RAY'S SAFE HOUSE / SAVE AND REST";
+   int property=g.nearbyProperty();
+   if(property>=0){auto &home=g.properties[property];task="E "+home.name+(home.owned?" / USE":" / BUY $"+to_string(home.price));}
    if(!task.empty())meter(task,110,84,740,mint);
    if(g.streetStars){
     box(754,148,194,36,ink,pink,1);
@@ -519,6 +575,7 @@ void blankDraw(Game &g){
    meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
    if(string racing=g.raceStatus();!racing.empty())meter(racing,220,412,728,ice);
+   if(g.job.kind)meter(g.jobTask()+" / "+to_string(max(0,int(g.job.until-g.s.time)))+" SECONDS / Y QUIT",220,380,728,gold);
    if(g.radioOn)meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){
@@ -535,6 +592,13 @@ void blankDraw(Game &g){
    if(g.s.time<g.rewindUntil)meter("<<  DEJA VU  /  TRY AGAIN  <<",270,140,420,pink);
   }
   if(g.view==1)pauseMenu(g);
+  if(g.view==15&&g.propertyOffer>=0&&g.propertyOffer<int(g.properties.size())){
+   auto &home=g.properties[g.propertyOffer];shade(170);box(140,160,680,220,ink,mint,3);
+   txt(home.name,480,200,2,mint);
+   txt("PURCHASE DEED / $"+to_string(home.price),480,244,2,gold);
+   txt(home.garage?"TWO PROTECTED VEHICLE SPACES":"REST / SAVE / WEAPON LOCKER",480,286,1,cream);
+   txt("ENTER OR Y BUY / ESC OR N CANCEL",480,335,1,ice);
+  }
   if(g.view==6){
    shade(170);g.selectWheel();
    disk(center.x,center.y,180,0x241c3c);disk(center.x,center.y,75,ink);
