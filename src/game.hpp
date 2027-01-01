@@ -5,6 +5,7 @@
 #include "dispatch.hpp"
 #include "dialogue.hpp"
 #include "motors.hpp"
+#include "vehicle_models.hpp"
 #include "earth.hpp"
 #include "driving.hpp"
 #include "reference.hpp"
@@ -62,7 +63,7 @@ string places[]={"EAST QUAY MARINA","LAST FRAME LANES","PEARL KEY CAFE","PAYDAY 
  "COUNTY JAIL","TANK FARM","GRAND PALM","CORAL KEY","KESTREL NAS","NETTLE PIER","SPOONBILL","GAZETTE","CASA LUNA"};
 constexpr int stops=size(targets);
 static_assert(size(places)==stops);
-struct Controls{int x=0,y=0;bool fast=false;};
+struct Controls{int x=0,y=0;bool fast=false,drift=false;};
 struct Game {
  State s{};
  array<TireMotion,fleet> tires{};

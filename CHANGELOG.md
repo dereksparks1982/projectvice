@@ -1,5 +1,7 @@
 # Businesses, public phones, weapons and refuge
 
+- Added varied civilian cars, pickups and vans from the Seveneves.ai vehicle pack to traffic and chop-shop jobs, while preserving older saved cars.
+- Hold Space while steering a car to drift, with tire smoke and grip returning after release.
 - Traffic can hit Ray on foot. Serious impacts can knock him out or kill him; recovery at the nearest hospital costs up to $100 or $500 respectively, without debt.
 - The prologue now ends inside the safe house with Ray's old friend offering shelter; free roam begins afterward. Prologue failure rewinds without hospital fees, and no police are waiting at the safe house.
 - The friend repaints and replates the buggy, and offers repeatable chop-shop vehicle theft jobs. Five CC0 car models come in five colors.

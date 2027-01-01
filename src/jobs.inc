@@ -1,7 +1,7 @@
 // Included inside Game. The classic side jobs: taxi fares, vigilante and fire calls.
 enum JobKind{NoJob,TaxiJob,VigilanteJob,FireJob,ChopJob};
 static constexpr U taxiYellow=0xf2c230,fireRed=0xd8262f;
-struct Job{int kind=NoJob,stage=0,done=0,hits=0,node=-1;V p;double angle=0,until=0,work=0,bumped=0;int paint=0,type=0;} job;
+struct Job{int kind=NoJob,stage=0,done=0,hits=0,node=-1;V p;double angle=0,until=0,work=0,bumped=0;int paint=0,type=0;string paintName;} job;
 static constexpr const char *chopColors[]={"BLACK","BLUE","GREEN","RED","YELLOW"};
 
 int jobVehicle()const{
@@ -47,8 +47,15 @@ void toggleJob(){
    StreetVehicle car{types[int(cityRoll()*4)%4],target,atan2(heading.y,heading.x)};
    int paint=int(cityRoll()*5)%5;
    car.color=paints[paint];car.model=1+unsigned(cityRoll()*5);car.chopTarget=true;
+   string paintName=chopColors[paint];
+   if(car.type!=ParkedMotor){
+    vector<const CityVehicleDesign*> choices;
+    for(const auto &design:cityVehicleDesigns)if(design.type==car.type)choices.push_back(&design);
+    const auto &design=*choices[size_t(cityRoll()*choices.size())%choices.size()];
+    car.model=cityModelOffset+design.sprite;car.color=design.color;paintName=design.paint;
+   }
    if(!rideGround(target,car.type,14)||carBlocks(target,target,car.angle,nullptr))continue;
-   parking.push_back(car);job={};job.kind=ChopJob;job.node=n;job.p=target;job.paint=paint;job.type=car.type;
+   parking.push_back(car);job={};job.kind=ChopJob;job.node=n;job.p=target;job.paint=paint;job.type=car.type;job.paintName=paintName;
    note("CHOP SHOP / "+jobTask(),6);
    return;
   }
@@ -83,7 +90,7 @@ void recoverTaxiCars(){
 }
 string jobTask()const{
  if(job.kind==ChopJob)return job.stage?"DELIVER STOLEN VEHICLE":
-  string("STEAL ")+chopColors[job.paint]+" "+
+  string("STEAL ")+job.paintName+" "+
   (job.type==ParkedVan?"VAN":job.type==ParkedPickup?"PICKUP":job.type==ParkedMotor?"MOTORCYCLE":"CAR");
  if(job.kind==TaxiJob)return job.stage?"DROP OFF FARE":"PICK UP FARE";
  return job.kind==FireJob?"PUT OUT FIRE":"STOP SUSPECT";

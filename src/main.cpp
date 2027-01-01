@@ -504,7 +504,8 @@ int run(bool smoke){
   bool radioArrows=terrainOnly&&g.view!=8;
   Controls c{(k[7]||(!radioArrows&&k[79]))-(k[4]||(!radioArrows&&k[80])),
    (k[22]||(!radioArrows&&k[81]))-(k[26]||(!radioArrows&&k[82])),
-   (k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
+   (k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44])),
+   bool(terrainOnly&&!g.view&&g.mounted>=0&&k[44])};
   if(smoke){lag=step;if(frames==40)action(g,'v');if(frames==90)action(g,1073741893);}
   {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
   tuneEntryRadio(g);
@@ -559,6 +560,10 @@ int main(int argc,char**argv){
  auto carAtlas=countyFile(CountyBase::Reference).parent_path()/"assets"/"cars.bmp";
  if(!readReferenceBmp(carAtlas.string(),vehicleAtlas)||vehicleAtlas.width!=160||vehicleAtlas.height!=80){
   cerr<<"Missing or invalid vehicle atlas: "<<carAtlas<<endl;return 9;
+ }
+ auto cityCarAtlas=carAtlas.parent_path()/"city-cars.bmp";
+ if(!readReferenceBmp(cityCarAtlas.string(),cityVehicleAtlas)||cityVehicleAtlas.width!=512||cityVehicleAtlas.height!=128){
+  cerr<<"Missing or invalid vehicle atlas: "<<cityCarAtlas<<endl;return 9;
  }
  if(cmd=="--test")return tests(false);
  auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";

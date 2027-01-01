@@ -142,7 +142,7 @@ static bool readStreetVehicle(istream &in,StreetVehicle &v,int version){
  if(version>=4&&!(in>>v.barricade))return false;
  if(version>=7&&(!(in>>v.flat>>v.associate>>v.recovery>>v.company)||!isfinite(v.recovery)||
     v.recovery<0||v.company<-1||v.company>2))return false;
- if(version>=9&&(!(in>>v.plate>>v.model)||v.model>5))return false;
+ if(version>=9&&(!(in>>v.plate>>v.model)||v.model>(version>=10?cityModelOffset+citySpriteCount:5)))return false;
  if(version>=3&&!readStored(in,v.cargo))return false;
  return v.type>=0&&v.type<ToolsCount&&isfinite(v.p.x)&&isfinite(v.p.y)&&isfinite(v.angle)&&inMap(v.p);
 }
@@ -153,7 +153,7 @@ bool writeSave(int slot){
  {
   std::ofstream out(temporary);out.precision(17);
   const Hero &hero=me();
-  out<<"RC9SAVE 9 "<<int(countyBase)<<'\n'
+  out<<"RC9SAVE 10 "<<int(countyBase)<<'\n'
    <<worldClock<<' '<<hero.money<<' '<<bag().coat<<' '<<health<<' '<<chapter<<'\n'
    <<hero.p.x<<' '<<hero.p.y<<' '<<hero.a<<' '<<mounted<<' '<<kitWith<<'\n';
   out<<parking.size()<<'\n';
@@ -209,7 +209,7 @@ bool readSave(int slot){
  std::ifstream in(savePath(slot));
  string tag;int version=0,base=0,money=0,coat=0,part=0,ride=-1,kit=0;
  double clock=0,life=0,angle=0;V at;
- if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>9)||base!=int(countyBase))return false;
+ if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>10)||base!=int(countyBase))return false;
  in>>clock>>money>>coat>>life>>part>>at.x>>at.y>>angle>>ride>>kit;
  size_t n=0;
  vector<StreetVehicle> cars;vector<Towed> records;vector<int> coats;
@@ -223,7 +223,7 @@ bool readSave(int slot){
  if(!(in>>n)||n>4096)return false;
  for(size_t i=0;i<n&&in;i++){
   Towed t{};in>>t.yard>>t.type>>t.color>>t.mine>>t.due;
-  if(version>=9&&(!(in>>t.plate>>t.model)||t.model>5))return false;
+  if(version>=9&&(!(in>>t.plate>>t.model)||t.model>(version>=10?cityModelOffset+citySpriteCount:5)))return false;
   if(t.yard<0||t.yard>2)return false;
   if(version>=3&&!readStored(in,t.cargo))return false;
   records.push_back(t);

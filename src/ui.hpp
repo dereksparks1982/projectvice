@@ -1,5 +1,6 @@
 #pragma once
 ReferenceImage vehicleAtlas;
+ReferenceImage cityVehicleAtlas;
 int vehiclePalette(U color){
  const U shades[]={0x303030,0x3569a0,0x4c8b49,0xb63e3e,0xe3c73c};
  int best=0,distance=INT_MAX;
@@ -25,6 +26,16 @@ void playerLights(Game &g){
 void vehicle(const Car&a,bool flash,bool night){
  if(!visible(a.p))return;
  Stamp t(a.p,a.a);U f=a.color;auto r=[&](int x,int y,int w,int h,U c){t.r(x,y,w,h,c);};
+ if(a.type>=106&&a.type<=100+int(cityModelOffset+citySpriteCount)&&
+    cityVehicleAtlas.width==512&&cityVehicleAtlas.height==128){
+  int index=a.type-106,ox=(index%16)*32,oy=(index/16)*16;
+  for(int y=0;y<16;y++)for(int x=0;x<32;x++){
+   U pixel=cityVehicleAtlas.pixels[(oy+y)*512+ox+x];
+   if(pixel!=0xff00ff)r(x*2-32,y*2-16,2,2,pixel);
+  }
+  if(night)for(int i:{-1,1})glow(a.p+dir(a.a)*57+dir(a.a).left()*(i*12),33,cream,42);
+  return;
+ }
  if(a.type>=101&&a.type<=105&&vehicleAtlas.width==160&&vehicleAtlas.height==80){
   int ox=(a.type-101)*32,oy=vehiclePalette(f)*16;
   for(int y=0;y<16;y++)for(int x=0;x<32;x++){
@@ -220,6 +231,10 @@ void blankScene(Game &g){
    int wide=3+rut->second/48;
    box(int(x)-11,int(y)-wide/2,wide,wide+6,0x2c1c10);box(int(x)+8,int(y)-wide/2,wide,wide+6,0x2c1c10);
   }
+ if(terrainOnly)for(const auto &p:g.driftSmoke)if(visible(p.p)){
+  double age=clamp((g.s.time-p.born)/.8,0.,1.);
+  disk(int(p.p.x),int(p.p.y),int(4+age*7),mix(0xd0d0cb,road,int(age*190)));
+ }
  if(terrainOnly)for(size_t i=0;i<g.yards.size();i++){
   V at=g.yards[i];
   if(!visible(at,200))continue;
@@ -252,7 +267,8 @@ void blankScene(Game &g){
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
   }else if(v.police)vehicle({v.p,v.angle,0,v.color,2},false,false);
   else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
-  else if(v.type==ParkedCar&&v.model)vehicle({v.p,v.angle,0,v.color,100+int(v.model)},false,false);
+  else if(v.model&&(v.type==ParkedCar||(v.model>cityModelOffset&&(v.type==ParkedPickup||v.type==ParkedVan))))
+   vehicle({v.p,v.angle,0,v.color,100+int(v.model)},false,false);
   else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted,v.color);
   if(v.police&&v.hp>0){Stamp lights(v.p,v.angle);lights.r(-3,-9,6,9,int(g.s.time*3)%2?red:blue);lights.r(-3,0,6,9,int(g.s.time*3)%2?blue:red);}
   if(v.hp<=2&&visible(v.p)){

@@ -17,6 +17,7 @@
   "assets/sounds/engine-v8.wav",
   "assets/sounds/police-siren.wav",
   "assets/cars.bmp",
+  "assets/city-cars.bmp",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
@@ -27,6 +28,7 @@
   "licenses/regional-music.txt",
   "licenses/fx-sounds-cc0.txt",
   "licenses/kenney-racing-pack.txt",
+  "licenses/seveneves-vehicles.txt",
   "vendor/box2d/LICENSE",
   "vendor/carphysics2d/LICENSE",
   "vendor/tracy/LICENSE",
@@ -39,6 +41,7 @@
   "build.sh",
   "src/driving.hpp",
   "src/vehicle_audio.hpp",
+  "src/vehicle_models.hpp",
   "src/reference.hpp",
   "src/city_presets.hpp",
   "vendor/box2d/src/distance.c",

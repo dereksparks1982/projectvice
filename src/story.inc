@@ -59,8 +59,9 @@ void queueRoadblockTraffic(){
  for(int side:{-1,1})for(int i=0;i<6;i++){
   TrafficAuto car{};car.road=road;car.way=-side;car.s=clamp(nodes[n].s+side*(160+i*110.),0.,lines[road].length());
   V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);
-  car.color=array<U,4>{0x718b55,0xdb9a3c,0x748f9c,0xc5ba8a}[i%4];car.roadblockQueue=true;
-  car.model=1+unsigned(i%5);
+  const auto &design=cityVehicleDesigns[i%size(cityVehicleDesigns)];
+  car.color=design.color;car.roadblockQueue=true;
+  car.model=cityModelOffset+design.sprite;car.type=design.type;
   if(none_of(traffic.begin(),traffic.end(),[&](const TrafficAuto &other){return carsTouch(car.p,car.angle,other.p,other.angle);})&&
     none_of(parking.begin(),parking.end(),[&](const StreetVehicle &other){return carsTouch(car.p,car.angle,other.p,other.angle);}))
    traffic.push_back(car);

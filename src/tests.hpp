@@ -49,10 +49,25 @@ int tests(bool images){
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
  {
   check(vehicleAtlas.width==160&&vehicleAtlas.height==80,"the 25-variant vehicle atlas loads");
+  check(cityVehicleAtlas.width==512&&cityVehicleAtlas.height==128,"the 118-sprite city vehicle atlas loads");
   origin(center-g.me().p);fill(buf.begin(),buf.end(),0);
   vehicle({g.me().p,0,0,0x3569a0,101},false,false);auto first=buf;
   fill(buf.begin(),buf.end(),0);vehicle({g.me().p,0,0,0x3569a0,102},false,false);
   check(first!=buf,"different traffic models render distinct cars");
+  fill(buf.begin(),buf.end(),0);vehicle({g.me().p,0,0,cityVehicleDesigns[0].color,106},false,false);first=buf;
+  fill(buf.begin(),buf.end(),0);vehicle({g.me().p,0,0,cityVehicleDesigns[1].color,107},false,false);
+  check(first!=buf,"new civilian vehicles render different designs");
+  first=buf;
+  fill(buf.begin(),buf.end(),0);vehicle({g.me().p,PI/2,0,cityVehicleDesigns[1].color,107},false,false);
+  check(first!=buf,"new civilian vehicles render while rotated");
+  Game::StreetVehicle old{ParkedCar,g.me().p,0};old.model=5;
+  stringstream data;Game::writeStreetVehicle(data,old);
+  Game::StreetVehicle loaded{ParkedCar,{},0};
+  check(Game::readStreetVehicle(data,loaded,9)&&loaded.model==5,"version 9 vehicle models remain readable");
+  old.model=cityModelOffset+118;stringstream newer;Game::writeStreetVehicle(newer,old);
+  check(Game::readStreetVehicle(newer,loaded,10)&&loaded.model==123,"new vehicle models round-trip through version 10");
+  stringstream invalid;Game::writeStreetVehicle(invalid,old);
+  check(!Game::readStreetVehicle(invalid,loaded,9),"version 9 rejects models outside its original range");
   origin();
  }
  {
@@ -675,8 +690,9 @@ int tests(bool images){
    check(g.traffic.empty(),"a hopelessly jammed driver leaves instead of driving through cars");
    g.mounted=-1;g.kitWith=true;g.traffic={jammed};g.me().p=jammed.p;g.cityRng=0;
    while(true){unsigned seed=g.cityRng;if(g.cityRoll()<.35){g.cityRng=seed;break;}}
-   jammed.model=4;g.traffic[0].model=4;
-   check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER"&&g.parking[g.mounted].model==4,
+   jammed.model=cityModelOffset+3;g.traffic[0].model=jammed.model;g.traffic[0].type=ParkedPickup;
+   check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER"&&
+    g.parking[g.mounted].model==cityModelOffset+3&&g.parking[g.mounted].type==ParkedPickup,
     "carjacking drags the driver out and Kit drags out the passenger");
    g.mounted=-1;g.cashDrops.clear();
    auto &victim=g.people[0];victim.weapon=Knife;V where=victim.p;size_t weapons=g.groundWeapons.size();
@@ -845,9 +861,13 @@ int tests(bool images){
   walking.phone=g.me().p+V{32,0};walking.path={walking.phone};g.reports.push_back(walking);
   g.addCasualty(g.me().p+V{64,0},0,false,true);
   g.radioOn=true;g.radioVolume=30;g.radioStation="GTA Vice City/Emotion 98.3";
+  g.towed.push_back({0,ParkedPickup,0xb69b77,true,g.worldClock+100,{},123456,cityModelOffset+3});
   check(g.writeSave(1),"the game can be saved to a slot");
   g.me().money=0;g.towed.clear();g.worldClock=0;
-  check(g.readSave(1)&&g.me().money==77&&g.towed.size()==1&&g.worldClock==3600,"loading restores the saved game");
+  check(g.readSave(1)&&g.me().money==77&&g.towed.size()==2&&g.worldClock==3600,"loading restores the saved game");
+  check(g.towed.back().type==ParkedPickup&&g.towed.back().model==cityModelOffset+3&&g.towed.back().plate==123456,
+   "impound preserves new vehicle designs and plates through saving");
+  g.towed.pop_back();
   check(g.groundWeapons.size()==1&&g.groundWeapons[0].weapon==Knife&&g.belt().weapon==Snub&&g.belt().rounds[Snub]==2&&
    g.reports.size()==1&&g.reports[0].due<0&&g.reports[0].path.size()==1,
    "saves preserve dropped weapons, ammunition and witnesses walking to a phone");
@@ -890,7 +910,7 @@ int tests(bool images){
    g.view=0;g.propertyLocker();
    check(g.view==7&&g.storageLocker==1000000000,"owned home has a separate persistent weapon locker");g.view=0;
    g.me().p=g.properties[2].p;g.propertyInteract();g.propertyOfferKey(13);
-   Game::StreetVehicle stored{ParkedCar,g.me().p,0};stored.color=0x123456;stored.mine=true;stored.plate=123456;stored.model=3;
+   Game::StreetVehicle stored{ParkedCar,g.me().p,0};stored.color=0x123456;stored.mine=true;stored.plate=123456;stored.model=cityModelOffset+115;
    stored.cargo.push_back({Snub,3,7,2,1});g.parking.push_back(stored);g.mounted=int(g.parking.size())-1;
    g.propertyInteract();
    check(g.mounted<0&&g.properties[2].cars.size()==1&&g.properties[2].cars[0].cargo.size()==1,
@@ -986,7 +1006,7 @@ int tests(bool images){
    g.properties[0].owned=false;g.properties[2].cars.clear();g.taxiCompany=-1;
    check(g.readSave(2)&&g.properties[0].owned&&g.properties[2].cars.size()==1&&
     g.properties[2].cars[0].cargo[0].finish==2&&g.properties[2].cars[0].plate==123456&&
-    g.properties[2].cars[0].model==3&&g.taxiCompany==2,"deeds, vehicle identity, garage cargo and taxi contract persist");
+    g.properties[2].cars[0].model==cityModelOffset+115&&g.taxiCompany==2,"deeds, vehicle identity, garage cargo and taxi contract persist");
    auto &home=g.properties[2];g.me().p=home.p;g.mounted=-1;
    // Clear the driveway without disturbing the stored vehicle.
    for(auto &car:g.parking)if((car.p-home.p).len()<160)car.p=car.p+V{512,0};
@@ -1066,6 +1086,21 @@ int tests(bool images){
    car.p=road;car.speed=200;car.lateral=0;
    g.rollVehicle(car,{1,0},1/60.,265);
    check(paved>230&&muddy<paved*.6&&car.lateral<-1,"pavement is quick, mud is slow and turning slides");
+   Game::StreetVehicle normal{ParkedCar,road,0},drifting=normal;
+   normal.speed=drifting.speed=180;
+   for(int i=0;i<24;i++){
+    normal.p=drifting.p=road;
+    g.rollVehicle(normal,{1,-1,false,false},1/60.,265);
+    g.rollVehicle(drifting,{1,-1,false,true},1/60.,265);
+   }
+   double slide=abs(drifting.lateral);
+   check(slide>abs(normal.lateral)*1.5&&drifting.speed>60,"holding drift produces a powered corner slide");
+   for(int i=0;i<30;i++){drifting.p=road;g.rollVehicle(drifting,{0,-1,false,false},1/60.,265);}
+   check(abs(drifting.lateral)<slide*.1,"releasing drift restores tire grip");
+   g.driftSmoke.clear();g.lastDriftSmoke=-1e9;g.emitDriftSmoke(drifting);
+   check(g.driftSmoke.size()==2,"drift smoke comes from both rear tires");
+   double savedTime=g.s.time;g.s.time+=1;g.driftSmokeTick();
+   check(g.driftSmoke.empty(),"drift smoke fades after the slide");g.s.time=savedTime;g.lastDriftSmoke=-1e9;
    car.p=swamp;car.speed=0;g.bog=0;
    for(int i=0;i<180;i++)g.churnMud(car,{0,-1},1/60.,0);
    check(g.bog>.6,"spinning wheels bog down in mud");

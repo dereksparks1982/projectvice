@@ -3,6 +3,9 @@ enum Footing {OnPavement,OnGravel,OnDirt,OnGrass,OnMud};
 unordered_set<int> looseRoads;
 unordered_map<int,unsigned char> ruts;
 double bog=0;
+struct DriftSmoke{V p;double born;};
+vector<DriftSmoke> driftSmoke;
+double lastDriftSmoke=-1e9;
 
 Footing footing(V p){
  int ink=terrainOverride(p);
@@ -59,11 +62,23 @@ V rollVehicle(StreetVehicle &v,Controls c,double dt,double top){
  double forward=speed*cos(turn)+v.lateral*sin(turn);
  double side=v.lateral*cos(turn)-speed*sin(turn);
  v.angle+=turn;
- double hold=8.*feel.grip*(c.fast?.25:1);
+ bool drifting=c.drift&&v.type!=ParkedMotor;
+ double hold=8.*feel.grip*(drifting?.12:c.fast?.25:1);
  side*=exp(-hold*dt);
  v.speed=forward;v.lateral=v.type==ParkedCycle?0:side;
  V right=dir(v.angle+PI/2);
  return v.p+dir(v.angle)*(v.speed*dt)+right*(v.lateral*dt);
+}
+void emitDriftSmoke(const StreetVehicle &v){
+ if(s.time-lastDriftSmoke<.1)return;
+ lastDriftSmoke=s.time;
+ V rear=v.p-dir(v.angle)*23,side=dir(v.angle).left()*10;
+ driftSmoke.push_back({rear+side,s.time});driftSmoke.push_back({rear-side,s.time});
+}
+void driftSmokeTick(){
+ driftSmoke.erase(remove_if(driftSmoke.begin(),driftSmoke.end(),[&](const DriftSmoke &p){
+  return s.time-p.born>=.8;
+ }),driftSmoke.end());
 }
 // Spinning wheels dig in; rocking between forward and reverse works the car free.
 void churnMud(StreetVehicle &v,Controls c,double dt,double moved){

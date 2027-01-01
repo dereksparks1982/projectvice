@@ -71,7 +71,7 @@ void grenadeTick(){
   for(size_t n=hunters.size();n-->0;)if(n<hunters.size()&&hit(hunters[n].p)){hunters[n].hp=1;hurtHunter(hunters[n]);}
   for(auto &car:parking)if(car.hp>0&&hit(car.p))while(car.hp>0)damageVehicle(car);
   for(size_t n=traffic.size();n-->0;)if(hit(traffic[n].p)){
-   auto &car=traffic[n];StreetVehicle wreck{ParkedCar,car.p,car.angle};wreck.color=car.color;wreck.hp=0;
+   auto &car=traffic[n];StreetVehicle wreck{car.type,car.p,car.angle};wreck.color=car.color;wreck.model=car.model;wreck.hp=0;
    parking.push_back(wreck);traffic.erase(traffic.begin()+n);
   }
   if(hit(me().p)){health-=gear[Grenade].damage*(1-(me().p-p).len()/140);if(health<=0)downed();}

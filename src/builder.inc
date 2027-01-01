@@ -754,6 +754,8 @@ void streetDrive(Controls c,double dt){
  double moved=(q-v.p).len();
  if(!cycle&&v.type!=Airboat)churnMud(v,c,dt,moved);
  v.travel+=moved;me().p=v.p=q;me().a=v.angle;
+ if(c.drift&&!cycle&&v.type!=ParkedMotor&&v.type!=Airboat&&moved>0&&
+    abs(v.speed)>60&&abs(v.lateral)>20)emitDriftSmoke(v);
 }
 void rideTick(double dt){
  for(auto &r:riders){
