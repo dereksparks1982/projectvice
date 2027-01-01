@@ -36,7 +36,7 @@ struct VehicleAudio {
   sirenGain+=(targetSiren-sirenGain)*.001;
   double rate=.85+clamp(engineSpeed.load(),0,300)*1.5/300.;
   return int(loop(engine,engineCursor,rate)*engineGain*.19+
-             loop(police,sirenCursor,1)*sirenGain*.16);
+             loop(police,sirenCursor,1)*sirenGain*.25);
  }
 } vehicleAudio;
 

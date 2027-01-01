@@ -652,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false,associate=false;double recovery=0;int company=-1;bool chopTarget=false;unsigned plate=0,model=0;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false,associate=false;double recovery=0;int company=-1;bool chopTarget=false;unsigned plate=0,model=0;bool rolling=false;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -700,12 +700,22 @@ void mountStreetVehicle(){
  if(mounted>=0){
   auto &v=parking[mounted];
   if(v.type==Helipad&&(!openAt(v.p,32)||serviceSolid(v.p,32))){note("LAND ON CLEAR GROUND FIRST");return;}
-  if(abs(v.speed)>12){note("STOP FIRST");return;}
+  double pace=abs(v.speed);
+  if(v.type==Helipad&&pace>12){note("STOP FIRST");return;}
   for(int side:{1,-1}){
    V exit=p.p+dir(v.angle).left()*(side*28);
    if(walk(exit)&&!serviceSolid(exit)){
     if(v.color==camaroBlue){hotrodStation=radioStation;hotrodRadioOn=radioOn;writeSettings();}
-    p.p=exit;v.speed=0;mounted=-1;return;
+    p.p=exit;mounted=-1;autopilot=false;
+    if(kitWith)kitAt=exit;
+    // A moving car carries on without its driver.
+    v.rolling=pace>12;
+    if(!v.rolling)v.speed=v.lateral=0;
+    if(pace>90){
+     health=max(1.,health-(pace-90)*.12);rayDownUntil=s.time+.8;
+     note("BAILED OUT",2);
+    }
+    return;
    }
   }
   note("EXIT BLOCKED");return;
@@ -717,6 +727,7 @@ void mountStreetVehicle(){
  }
  if(mounted<0){if(!takeTrafficCar())note("MOVE CLOSER TO A DOOR OR VEHICLE");return;}
  auto &vehicle=parking[mounted];
+ vehicle.rolling=false;
  if(vehicle.color==camaroBlue&&vehicle.mine)radioEntry=2;
  else if(!vehicle.mine)radioEntry=1;
  if(taxiCompany>=0&&!vehicle.mine&&!vehicle.police&&!vehicle.cab&&vehicle.type==ParkedCar){
@@ -756,6 +767,20 @@ void streetDrive(Controls c,double dt){
  v.travel+=moved;me().p=v.p=q;me().a=v.angle;
  if(c.drift&&!cycle&&v.type!=ParkedMotor&&v.type!=Airboat&&moved>0&&
     abs(v.speed)>60&&abs(v.lateral)>20)emitDriftSmoke(v);
+}
+void coastTick(double dt){
+ for(auto &v:parking){
+  if(!v.rolling)continue;
+  v.speed*=pow(.35,dt);v.speed-=clamp(v.speed,-40*dt,40*dt);
+  v.lateral*=exp(-6*dt);
+  V q=v.p+dir(v.angle)*(v.speed*dt)+dir(v.angle+PI/2)*(v.lateral*dt);
+  bool crash=!rideGround(q,v.type,v.type==ParkedCar?14:8)||carBlocks(v.p,q,v.angle,&v);
+  if(crash&&abs(v.speed)>170)damageVehicle(v);
+  if(crash||abs(v.speed)<8){v.speed=v.lateral=0;v.rolling=false;continue;}
+  hitKit(v.p,q,v.angle,v.speed);
+  for(auto &person:people)if(person.hp>0&&abs(v.speed)>65&&(person.p-q).len()<24)injurePerson(person);
+  v.travel+=(q-v.p).len();v.p=q;
+ }
 }
 void rideTick(double dt){
  for(auto &r:riders){
@@ -1154,7 +1179,7 @@ void blankUpdate(Controls c,double dt){
   streetCameraAngle+=remainder(streetCameraTarget-streetCameraAngle,2*PI)*min(1.,dt*6);
  }
  ttl-=dt;
- for(int n=0;n<simulationSpeed;n++){s.time+=dt;rideTick(dt);cityTick(dt);}
+ for(int n=0;n<simulationSpeed;n++){s.time+=dt;rideTick(dt);cityTick(dt);coastTick(dt);}
  if(terrainOnly&&simulationSpeed)checkIncomingCall();
  auto &p=me();
  if(s.time<arrestedUntil||(terrainOnly&&s.time<rayDownUntil)){

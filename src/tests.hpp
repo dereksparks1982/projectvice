@@ -1106,6 +1106,22 @@ int tests(bool images){
    check(g.bog>.6,"spinning wheels bog down in mud");
    car.speed=car.lateral=0;g.bog=0;g.ruts.clear();
   }
+  // Bailing out of a moving car hurts a little and the car rolls on by itself.
+  {
+   int ride=g.mounted;auto saved=g.parking;
+   V road=imageMapOrigin()+V{320,194}*imageScale;
+   g.parking[ride].p=g.me().p=road;g.parking[ride].angle=0;g.parking[ride].speed=250;
+   g.health=100;g.mountStreetVehicle();
+   check(g.mounted<0&&g.health<90&&g.health>70&&g.rayDownUntil>g.s.time,"bailing at speed injures Ray lightly");
+   for(int i=0;i<60;i++)g.coastTick(1/60.);
+   check(g.parking[ride].p.x>road.x+30&&g.parking[ride].speed<250,"the driverless car coasts and slows");
+   for(int i=0;i<600;i++)g.coastTick(1/60.);
+   check(!g.parking[ride].rolling&&g.parking[ride].speed==0,"the driverless car comes to rest");
+   g.parking=saved;g.mounted=ride;g.me().p=g.parking[ride].p=road;g.parking[ride].speed=60;
+   g.health=100;g.rayDownUntil=0;g.mountStreetVehicle();
+   check(g.mounted<0&&g.health==100&&g.rayDownUntil==0,"hopping out slowly does no damage");
+   g.parking=saved;g.mounted=ride;g.me().p=g.parking[ride].p=road;
+  }
   g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();g.kitDriving=false;
   // Drive the whole way to the city through live traffic.
   g.planRoute(imageMapOrigin()+V{725,302}*imageScale);

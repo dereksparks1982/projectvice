@@ -30,7 +30,11 @@ static bool lethalResponse(int stars,int weapon,bool yielded){
 }
 bool surrenderStreet(){
  if(!streetSurrenderAsked||streetStars<1||streetStars>3)return false;
- if(!canYield()){note("STOP TO SURRENDER / F");return true;}
+ if(!canYield()){
+  // F while still moving bails out instead.
+  if(mounted>=0&&abs(parking[mounted].speed)>12)return false;
+  note("STOP TO SURRENDER / F");return true;
+ }
  mouse.cancel();autopilot=false;file().yielded=true;belt().weapon=Fists;
  if(mounted>=0)parking[mounted].speed=0;
  note("HANDS UP / MOVE TO RESIST");return true;
