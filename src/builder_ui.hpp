@@ -88,12 +88,21 @@ void planArt(const Prop &a,double time,bool editing){
  case NoRight:txt("R",x+10,y+9,1,red);break;
  case BusRoute:if(editing)disk(x,y,4,gold);break;
  case BusStop:box(x-15,y+1,14,14,blue);txt("B",x-8,y+8,1,white);break;
- case TownBuilding:
-  box(x-16,y-16,32,32,terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()
-   ?referenceRoofColor(a.price):mix(0x9d8276,deep,a.price*14),ink,1);
-  for(int i=0;i<a.price;i++)b(x-13+i*3,y-12,2,4,cream);
+ case TownBuilding:{
+  // Neighbouring tiles join into one roof.
+  auto same=[&](V d){auto i=buildingTypes.find(terrainKey(a.p+d));return i!=buildingTypes.end()&&i->second==t;};
+  U roof=terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()
+   ?referenceRoofColor(a.price):mix(0x9d8276,deep,a.price*14);
+  b(x-16,y-16,32,32,roof);
+  bool left=same({-32,0}),right=same({32,0}),up=same({0,-32}),down=same({0,32});
+  if(!left)b(x-16,y-16,2,32,ink);
+  if(!right)b(x+14,y-16,2,32,ink);
+  if(!up)b(x-16,y-16,32,2,ink);
+  if(!down)b(x-16,y+14,32,2,ink);
+  if(!up&&!left)for(int i=0;i<a.price;i++)b(x-11+i*5,y-10,3,6,cream);
   if(editing)txt(to_string(a.price),x,y+3,1,white);
   break;
+ }
  case Sidewalk:box(x-16,y-16,32,32,planColor(t),0x868493,1);break;
  case Crosswalk:for(int i=-14;i<16;i+=6)k.r(-11,i,22,3,white);break;
  case BikeLane:k.r(-16,-16,32,32,planColor(t));k.r(-10,-1,20,2,white);break;

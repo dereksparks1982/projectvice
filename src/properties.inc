@@ -26,11 +26,23 @@ bool serviceSolid(V p,double radius=8)const{
  return false;
 }
 
+// Dry ground with no building over the sign, doorway or driveway.
+V clearLot(V around){
+ for(int r=0;r<=960;r+=32)
+  for(int i=0;i<16;i++){
+   V p=dryGround(around+dir(i*PI/8)*double(r));
+   bool clear=true;
+   for(int x=-64;x<=96&&clear;x+=32)
+    for(int y=-128;y<=32&&clear;y+=32)clear=!buildingEdits.count(terrainKey(p+V{double(x),double(y)}));
+   if(clear)return p;
+  }
+ return dryGround(around);
+}
 V serviceSpot(V around){
  int n=nearestNode(around,3000);
- if(n<0)return dryGround(around);
+ if(n<0)return clearLot(around);
  V heading;auto &node=nodes[n];lines[node.road].point(node.s,&heading);
- return dryGround(node.p+heading.left()*(roadWidth(lines[node.road].kind)*.5+96));
+ return clearLot(node.p+heading.left()*(roadWidth(lines[node.road].kind)*.5+96));
 }
 void placeProperties(){
  properties.clear();taxiDepots.clear();taxiCompany=-1;

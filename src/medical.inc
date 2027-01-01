@@ -14,7 +14,7 @@ void addCasualty(V p,double angle,bool alive,bool police,int person=0){
 }
 void injurePerson(Person &person){
  if(person.hp<=0)return;
- person.hp=0;addCasualty(person.p,person.angle,true,false,person.id);
+ person.hp=0;addCasualty(person.p,person.angle,true,false,person.id);spill(person);
  reports.erase(remove_if(reports.begin(),reports.end(),[&](const Report &r){return r.witness==person.id;}),reports.end());
  note("PERSON INJURED / AMBULANCE REQUESTED",3);
 }

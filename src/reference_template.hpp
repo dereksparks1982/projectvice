@@ -385,16 +385,28 @@ bool prepareReferenceTemplate(){
  }
  vector<V> phones;
  auto lot=[&](V p,V inward){
+  V across={-inward.y,inward.x};
+  // Buildings are several tiles across so they dwarf the cars beside them.
+  auto footprint=[&](int width,int depth){
+   vector<V> cells;
+   for(int row=0;row<depth;row++)for(int col=0;col<width;col++){
+    V cell=p+inward*(row*32.)+across*((col-(width-1)/2)*32.);
+    V map=(cell-imageMapOrigin())*(1./imageScale);
+    int x=int(map.x),y=int(map.y);
+    if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||onTrack(map,5)||swampPocket(x,y)||pier[y*w+x]||
+       pavement.count(terrainKey(cell))||(cell-safe).len()<180)return vector<V>{};
+    // Leave the Mangrove Cove and Cayo Vista tow yards open.
+    if((map-V{232,250}).len()<1.5||(map-V{481,711}).len()<1.5)return vector<V>{};
+    // Keep an alley between neighbours.
+    for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32)
+     if(built.count(terrainKey(cell+V{double(dx),double(dy)})))return vector<V>{};
+    cells.push_back(cell);
+   }
+   return cells;
+  };
   V q=(p-imageMapOrigin())*(1./imageScale);
   int x=int(q.x),y=int(q.y);
-  if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||distance[y*w+x]<2||onTrack(q,5)||
-      swampPocket(x,y)||(urbanDensity(x,y)<=30&&!village(q))||pier[y*w+x]||pavement.count(terrainKey(p)))return;
-  // Leave the Mangrove Cove and Cayo Vista tow yards open.
-  if((q-V{232,250}).len()<1.5||(q-V{481,711}).len()<1.5)return;
-  if((p-safe).len()<180)return;
-  for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32)
-   if(built.count(terrainKey(p+V{double(dx),double(dy)})))return;
-  built.insert(terrainKey(p));
+  if(x<0||y<0||x>=w||y>=h||distance[y*w+x]<2||(urbanDensity(x,y)<=30&&!village(q)))return;
   int finish=1+terrainNoise(int(p.x)/32,int(p.y)/32)%9;
   unsigned roll=terrainNoise(int(p.x)/64,int(p.y)/64);
   int type=TownBuilding;
@@ -403,22 +415,11 @@ bool prepareReferenceTemplate(){
    else if(q.y>635)type=array<int,5>{Motel,Diner,BaitShop,BoatWorks,GunStore}[(roll/12)%5];
    else type=q.x>730?WarehouseLot:array<int,5>{Bank,GeneralStore,Diner,Motel,GunStore}[(roll/12)%5];
   }
-  referenceTemplate.objects.push_back({type,p,0,finish});
+  auto cells=footprint(type==WarehouseLot||type==Motel?5:3,3);
+  if(cells.empty()&&!businessTool(type))cells=footprint(2,2);
+  if(cells.empty())return;
+  for(V cell:cells){built.insert(terrainKey(cell));referenceTemplate.objects.push_back({type,cell,0,finish});}
   if(businessTool(type)){
-   V across={-inward.y,inward.x};
-   vector<V> footprint;
-   int width=type==WarehouseLot||type==Motel?4:2;
-   for(int row=0;row<2;row++)for(int col=0;col<width;col++){
-    V cell=p+inward*(row*32.)+across*(col*32.);
-    if((cell-p).len()<1)continue;
-    V map=(cell-imageMapOrigin())*(1./imageScale);
-    int cx=int(map.x),cy=int(map.y);
-    if(cx<0||cy<0||cx>=w||cy>=h||referenceWater[cy*w+cx]||pavement.count(terrainKey(cell))||built.count(terrainKey(cell))){
-     footprint.clear();row=2;break;
-    }
-    footprint.push_back(cell);
-   }
-   for(V cell:footprint){built.insert(terrainKey(cell));referenceTemplate.objects.push_back({type,cell,0,finish});}
    int region=q.x<300?0:q.y>635?2:1;V vehicle=p-inward*32.;
    if(deliveryVehicles[region]<2&&!built.count(terrainKey(vehicle))){
     referenceTemplate.objects.push_back({region==0?ParkedPickup:ParkedVan,vehicle,abs(inward.x)>.5?1:0,5});

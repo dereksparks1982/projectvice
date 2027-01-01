@@ -155,6 +155,9 @@ int tests(bool images){
   terrainOnly=true;g.init();g.view=0;g.radioStation="GTA Vice City/Emotion 98.3";
   check(g.radioName()=="Emotion 98.3","radio display uses only the station folder, not collection or track names");
   action(g,1073741903);
+  check(!g.radioOn,"the radio cannot be tuned on foot");
+  g.mounted=0;
+  action(g,1073741903);
   check(g.radioOn&&g.radioStation=="GTA V/Flash FM"&&g.radioName()=="Flash FM","right arrow tunes the next station and wraps");
   action(g,1073741904);
   check(g.radioOn&&g.radioStation=="GTA Vice City/Emotion 98.3","left arrow tunes the previous station and wraps");
@@ -457,8 +460,23 @@ int tests(bool images){
   check(templateLoaded&&fresh.roads.size()>30&&city>1000&&country>100&&island>100&&trees>1000,
    "fresh map has editable roads, town buildings and vegetation");
   int stranded=0;
-  for(auto &a:fresh.objects)if(a.type==TownBuilding)
-   stranded+=!(editedRoad(a.p+V{64,0})||editedRoad(a.p-V{64,0})||editedRoad(a.p+V{0,64})||editedRoad(a.p-V{0,64}));
+  {
+   unordered_map<int,V> tiles;unordered_set<int> seen;
+   for(auto &a:fresh.objects)if(a.type==TownBuilding)tiles[terrainKey(a.p)]=a.p;
+   for(auto &[key,start]:tiles){
+    if(!seen.insert(key).second)continue;
+    bool fronts=false;vector<V> pending{start};
+    while(!pending.empty()){
+     V p=pending.back();pending.pop_back();
+     for(V d:{V{32,0},V{-32,0},V{0,32},V{0,-32}}){
+      fronts|=editedRoad(p+d*2);
+      int next=terrainKey(p+d);
+      if(tiles.count(next)&&seen.insert(next).second)pending.push_back(p+d);
+     }
+    }
+    stranded+=!fronts;
+   }
+  }
   check(stranded==0,"every town building fronts a street or back road");
   int village=0,drowned=0;
   for(auto &a:fresh.objects){
@@ -620,6 +638,13 @@ int tests(bool images){
    while(true){unsigned seed=g.cityRng;if(g.cityRoll()<.35){g.cityRng=seed;break;}}
    check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER",
     "carjacking drags the driver out and Kit drags out the passenger");
+   g.mounted=-1;g.cashDrops.clear();
+   auto &victim=g.people[0];victim.weapon=Knife;V where=victim.p;size_t weapons=g.groundWeapons.size();
+   g.injurePerson(victim);
+   check(g.cashDrops.size()==1&&g.groundWeapons.size()==weapons+1,"a knocked down person drops cash and their weapon");
+   int cash=g.me().money,amount=g.cashDrops[0].amount;g.me().p=where+V{16,14};g.cashTick();
+   check(g.me().money==cash+amount&&g.cashDrops.empty(),"walking over dropped cash picks it up");
+   g.me().money=cash;g.casualties.clear();g.groundWeapons.resize(weapons);
    g.traffic=traffic;g.people=people;g.parking=parking;g.mounted=ride;g.cityRng=rng;g.me().p=at;g.kitWith=kit;
   }
   g.mounted=-1;g.storyTick(1/60.);

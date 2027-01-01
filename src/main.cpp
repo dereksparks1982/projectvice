@@ -121,12 +121,12 @@ void sound(void*,uint8_t* data,int n){
  }
 }
 void action(Game&g,int key){
- if(terrainOnly&&!g.view&&(key==1073741906||key==1073741905)){
+ if(terrainOnly&&!g.view&&g.mounted>=0&&(key==1073741906||key==1073741905)){
   g.radioVolume=clamp(g.radioVolume+(key==1073741906?10:-10),0,100);radio.volume=g.radioVolume;g.showRadioBanner();
   if(g.writeSettings())g.note("RADIO VOLUME / "+to_string(g.radioVolume)+"%");
   return;
  }
- if(terrainOnly&&!g.view&&(key=='r'||key==1073741903||key==1073741904)){
+ if(terrainOnly&&!g.view&&g.mounted>=0&&(key=='r'||key==1073741903||key==1073741904)){
   if(key=='r'&&g.radioOn){g.radioOn=false;radio.enabled=false;if(g.writeSettings())g.note("RADIO OFF");return;}
   int station=radio.find(g.radioStation);
   if(key!= 'r')station=radio.stations.empty()?-1:
@@ -495,14 +495,15 @@ int run(bool smoke){
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
   int chosen=title?Music::Title:manualMusic?manualMusic:regionalMusic(g.view==8?g.camera:g.me().p);
-  if(g.radioOn&&!title&&g.view!=8){
+  if(g.radioOn&&!title&&g.view!=8&&g.mounted>=0){
    int station=radio.find(g.radioStation);
    if(station<0){g.radioOn=false;g.note("SAVED RADIO STATION NOT FOUND / CHECK ~/Music/Radio Stations",5);}
    else if((radio.station>=radio.stations.size()||radio.stations[radio.station].name!=g.radioStation||radio.kind==0||
      (musicEnabled&&!radio.enabled))&&
     !radio.start(size_t(station))){g.radioOn=false;g.note(radio.error,5);}
   }
-  bool customRadio=!title&&g.view!=8&&g.radioOn&&musicEnabled;
+  // The radio is the car's: it cuts out on foot.
+  bool customRadio=!title&&g.view!=8&&g.radioOn&&musicEnabled&&g.mounted>=0;
   radio.volume=g.radioVolume;
   radio.enabled=customRadio;
   if(customRadio&&!radio.service()){g.radioOn=false;radio.enabled=false;g.note(radio.error,5);customRadio=false;}

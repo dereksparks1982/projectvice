@@ -112,7 +112,7 @@ void beginCity(){
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
- groundWeapons.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
+ groundWeapons.clear();cashDrops.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
  streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();
  cityLive=terrainOnly&&!roadPaths.empty();
@@ -243,6 +243,8 @@ double roomAhead(V p,V heading,const TrafficAuto *self){
  for(auto &car:traffic)if(&car!=self&&dir(car.angle).dot(heading)>.85)obstacle(car.p,72);
  for(auto &v:parking)if(self||mounted<0||&v!=&parking[mounted])obstacle(v.p,72);
  if(self)obstacle(me().p,mounted>=0?72:44);
+ // Drivers stop for people instead of mowing them down.
+ if(self)for(auto &person:people)if(person.hp>0)obstacle(person.p,44);
  for(auto &c:roadCrosses){
   V d=c.p-p;if(abs(d.x)>320||abs(d.y)>320)continue;
   if(!lines[c.a].kind||!lines[c.b].kind)continue;
@@ -524,6 +526,7 @@ void cityTick(double dt){
   stepToward(w.p,w.goal,40,dt,w.angle,w.steps);
  }
  observe();
+ cashTick();
  reportTick(dt);
  civicTick(dt);
  grenadeTick();
@@ -564,6 +567,21 @@ void attack(){
  else if(person)killPerson(*person);
  else note("NOBODY IN REACH",1);
 }
+struct CashDrop{V p;int amount;};
+vector<CashDrop> cashDrops;
+// Anyone knocked down or killed spills their cash and whatever they were carrying.
+void spill(Person &person){
+ cashDrops.push_back({person.p+V{16,14},person.kind==Wealthy?60+int(cityRoll()*140):10+int(cityRoll()*50)});
+ if(person.weapon!=Fists){groundWeapons.push_back({person.p,person.weapon});person.weapon=Fists;}
+}
+void cashTick(){
+ V p=me().p;
+ cashDrops.erase(remove_if(cashDrops.begin(),cashDrops.end(),[&](const CashDrop &cash){
+  if((cash.p-p).len()>1500)return true;
+  if(mounted>=0||(cash.p-p).len()>24)return false;
+  me().money+=cash.amount;note("PICKED UP $"+to_string(cash.amount),2);return true;
+ }),cashDrops.end());
+}
 void hurtHunter(Hunter &hunter){
  if(--hunter.hp>0){note("HIT",1);return;}
  bool boss=hunter.boss;
@@ -578,7 +596,7 @@ void killPerson(Person &person){
  if(person.hp<=0)return;
  person.hp=0;
  addCasualty(person.p,person.angle,false,false,person.id);
- if(person.weapon!=Fists){groundWeapons.push_back({person.p,person.weapon});person.weapon=Fists;}
+ spill(person);
  int id=person.id;
  // A dead witness cannot pass anything on.
  reports.erase(remove_if(reports.begin(),reports.end(),[&](const Report &r){return r.witness==id;}),reports.end());

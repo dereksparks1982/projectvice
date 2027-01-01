@@ -298,6 +298,9 @@ void blankScene(Game &g){
    t.r(-2,-5,17,10,body.police?blue:cream);t.r(15,-4,7,8,0xd69c78);
    t.r(-4,-10,5,6,body.police?blue:cream);t.r(7,5,5,7,body.police?blue:cream);
   }
+  for(auto &cash:g.cashDrops)if(visible(cash.p)){
+   box(int(cash.p.x)-9,int(cash.p.y)-6,18,12,0x4f9d5a,ink,1);txt("$",cash.p.x,cash.p.y,1,cream);
+  }
   if(g.medical.active){
    auto &unit=g.medical;
    parkedArt(ParkedVan,unit.p,unit.angle,0,true,unit.subject.alive?cream:0x433b58);
@@ -607,7 +610,7 @@ void blankDraw(Game &g){
  if(terrainOnly){
   rotatedStreet(g,streetWorld);
   if(g.cityLive)eightiesSky(g);
-  string hint=g.mounted<0?"E USE / F PICKUP-RIDE / J DROP / R RADIO":"WASD DRIVE / CLICK SHOOT / F EXIT / R RADIO";
+  string hint=g.mounted<0?"E USE / F PICKUP-RIDE / J DROP":"WASD DRIVE / CLICK SHOOT / F EXIT / R RADIO";
   meter(hint+" / F12 EDIT",220,488,728,cream);
   if(g.cityLive&&!g.view){
    string task=g.claimable()>=0?"E  CLAIM YOUR CAR / $"+to_string(Game::impoundFee):"";
@@ -631,7 +634,7 @@ void blankDraw(Game &g){
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
    if(string racing=g.raceStatus();!racing.empty())meter(racing,220,412,728,ice);
    if(g.job.kind)meter(g.jobTask()+" / "+to_string(max(0,int(g.job.until-g.s.time)))+" SECONDS / Y QUIT",220,380,728,gold);
-   if(g.radioOn&&g.radioBannerShowing())meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
+   if(g.radioOn&&g.mounted>=0&&g.radioBannerShowing())meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){
    box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
