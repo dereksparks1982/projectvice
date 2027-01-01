@@ -1106,11 +1106,14 @@ int tests(bool images){
   g.blankKey('c');check(foundRoad&&abs(remainder(g.streetCameraTarget-requested,PI))<1e-8,"camera can realign with the current road on request");
   g.streetCameraAngle=PI/2;g.camera=g.me().p;g.mouse.at=center+V{100,0};
   V aim=g.mouseWorld()-g.camera;
-  check(abs(aim.x)<.001&&abs(aim.y-100/g.streetCameraScale())<.001,"aim follows the rotated camera");
+  check(abs(aim.x)<.001&&abs(aim.y-100)<.001,"aim follows the rotated camera without zooming");
   g.mounted=-1;V walkStart=g.me().p;g.stride({1,0},.1);
   check(abs(g.me().p.x-walkStart.x)<.01&&g.me().p.y>walkStart.y,"walking follows the rotated screen");
-  fill(buf.begin(),buf.end(),0);origin();b(539,264,12,12,mint);rotateStreetScene(g);
-  check(buf[156*W+480]==mint,"camera rotates the actual world view rather than only the controls");
+  rotatedStreet(g,[](Game &){fill(buf.begin(),buf.end(),0);origin();b(539,264,12,12,mint);});
+  check(buf[210*W+480]==0&&std::count(buf.begin(),buf.end(),mint)>0,"camera rotates the actual world view rather than only the controls");
+  g.streetCameraAngle=PI/2;
+  rotatedStreet(g,[](Game &){fill(buf.begin(),buf.end(),mint);origin();});
+  check(std::count(buf.begin(),buf.end(),mint)==W*H,"a turned view is filled to the corners at normal size");
   roadPaths.pop_back();applyTerrain(g.draft);
   g.startEdit();
   check(roadPaths.size()==4&&editedRoad(p),"road network survives playtest and return");
@@ -1477,7 +1480,7 @@ int tests(bool images){
   check(g.me().money==beforePurchase,"a gun-store purchase respects the carried firearm limit");
   g.view=0;
 
-  scene();g.people.clear();draw(g);auto unlit=buf;action(g,'h');draw(g);
+  scene();g.people.clear();g.me().a=0;draw(g);auto unlit=buf;action(g,'h');draw(g);
   int beamPixels=0;
   for(int y=260;y<280;y++)for(int x=510;x<620;x++)beamPixels+=buf[y*W+x]!=unlit[y*W+x];
   check(beamPixels>100,"the in-game flashlight illuminates the world rather than only changing its HUD");

@@ -71,6 +71,7 @@ enum CityView {NormalView,ZoneView,PowerView,WaterView,SewerView,FireView,Police
 bool streetTool(int t){return (t>=Sidewalk&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
 bool roadControl(int t){return (t>=OneWay&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
 bool needsRoad(int t){return markingTool(t)||roadControl(t)||t==Crosswalk||t==TrafficCar||t==PatrolCar||t==CityBus;}
+bool openTopped(int type){return type==SwampBuggy||type==Airboat;}
 bool parkedTool(int t){return (t>=ParkedCar&&t<=ParkedCycle)||t==SwampBuggy||t==Airboat||t==ParkedPickup||t==ParkedVan;}
 bool actorTool(int t){return (t>=Cyclist&&t<=MotorCop)||(t>=Walker&&t<=ParkedCycle)||t==CityBus||parkedTool(t);}
 bool directionalTool(int t){return markingTool(t)||t==OneWay||t==Parking||t==Crosswalk||t==BikeLane||actorTool(t);}

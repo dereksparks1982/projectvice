@@ -23,7 +23,7 @@ static constexpr double sightRange=280,reportDelay=25,huntDelay=45;
 
 static constexpr U camaroBlue=0x2f6396;
 
-bool kitWith=false,cameraManual=false,arrowDown=false;
+bool kitWith=false,arrowDown=false;
 struct Shot{V a,b;double until;};
 vector<Shot> shots;
 double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0,autoSqueezeUntil=0;
@@ -111,7 +111,7 @@ void beginCity(){
  traffic.clear();people.clear();reports.clear();hunters.clear();knownCoats.clear();knownCars.clear();gpsLine.clear();
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
- shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
+ shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
  groundWeapons.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
  streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoSqueezeUntil=0;

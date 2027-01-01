@@ -661,10 +661,6 @@ V streetCameraVector(V v)const{
  double c=cos(streetCameraAngle),s=sin(streetCameraAngle);
  return {v.x*c-v.y*s,v.x*s+v.y*c};
 }
-double streetCameraScale()const{
- double c=abs(cos(streetCameraAngle)),s=abs(sin(streetCameraAngle));
- return max(c+s*H/W,c+s*W/H);
-}
 bool alignStreetCamera(){
  V p=me().p;
  if(!editedRoad(p))return false;
@@ -681,13 +677,6 @@ bool alignStreetCamera(){
  streetCameraTarget+=remainder(axis-streetCameraTarget,PI);
  streetCameraPending=false;
  return true;
-}
-// Keeps the road level while driving. A road well across the car's path is
-// ignored so that passing a junction does not spin the view.
-void followRoadCamera(){
- double axis,heading=parking[mounted].angle;
- if(!cameraManual&&roadAngleAt(me().p,heading,axis)&&abs(remainder(axis-heading,PI))<.7)
-  streetCameraTarget+=remainder(axis-streetCameraTarget,PI);
 }
 #include "street_interiors.inc"
 #include "living_city.inc"
@@ -1154,7 +1143,6 @@ void blankUpdate(Controls c,double dt){
  if(phoneOpen)return;
  if(terrainOnly){
   if(streetCameraPending&&mounted>=0)alignStreetCamera();
-  else if(mounted>=0)followRoadCamera();
   streetCameraAngle+=remainder(streetCameraTarget-streetCameraAngle,2*PI)*min(1.,dt*6);
  }
  ttl-=dt;
@@ -1211,11 +1199,11 @@ void blankKey(int key){
   if(!view&&key=='h')toggleLights();
   if(!view&&key=='y')toggleJob();
   if(!view&&(key=='['||key==']')){
-   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;cameraManual=true;
+   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;
    note("CAMERA ROTATED / C ALIGNS TO ROAD");
   }
   if(!view&&key=='c'){
-   streetCameraPending=cameraManual=false;
+   streetCameraPending=false;
    note(alignStreetCamera()?"CAMERA ALIGNED TO ROAD":"MOVE ONTO A ROAD TO ALIGN");
   }
   if(!view&&key==' ')simulationSpeed=simulationSpeed?0:1;

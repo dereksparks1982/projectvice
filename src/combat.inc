@@ -6,7 +6,7 @@ Belt& belt(){return s.fight.heroes[s.active];}
 double zoom(){return mouse.zoom?1.65:1.;}
 V mouseWorld(){
  V p=(mouse.at-center)*(1./zoom());
- if(terrainOnly&&view==0)p=streetCameraVector(p)*(1/streetCameraScale());
+ if(terrainOnly&&view==0)p=streetCameraVector(p);
  return camera+p;
 }
 V facing(){return (mouseWorld()-me().p).unit();}

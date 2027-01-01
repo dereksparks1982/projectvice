@@ -262,7 +262,7 @@ void blankScene(Game &g){
  if(terrainOnly){
   if(g.kitWith){
    if(g.mounted<0)person(g.kitAt,pink,g.kitAngle,g.kitSteps,1);
-   else if(visible(g.me().p)){
+   else if(visible(g.me().p)&&openTopped(g.parking[g.mounted].type)){
     Stamp seats(g.me().p,g.me().a);
     for(int side:{-8,3}){seats.r(-8,side,7,6,ink);seats.r(-7,side+1,5,4,side<0?0x513449:pink);}
    }
@@ -384,17 +384,28 @@ void blankScene(Game &g){
  }
  origin();
 }
-void rotateStreetScene(Game &g){
- if(abs(remainder(g.streetCameraAngle,2*PI))<1e-6)return;
- static vector<U> source(W*H);
- copy(buf.begin(),buf.end(),source.begin());
- double c=cos(g.streetCameraAngle),s=sin(g.streetCameraAngle),scale=g.streetCameraScale();
- for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-  double dx=(x+.5-center.x)/scale,dy=(y+.5-center.y)/scale;
-  int sx=clamp(int(floor(center.x+dx*c-dy*s)),0,W-1);
-  int sy=clamp(int(floor(center.y+dx*s+dy*c)),0,H-1);
-  buf[y*W+x]=source[sy*W+sx];
+// Draws the world, turned to the street camera. Extra map around the screen is
+// rendered first so the corners are filled without ever zooming in.
+void rotatedStreet(Game &g,void (*scene)(Game&)){
+ if(abs(remainder(g.streetCameraAngle,2*PI))<1e-6){scene(g);return;}
+ double c=cos(g.streetCameraAngle),s=sin(g.streetCameraAngle);
+ int nx=int(ceil((W*abs(c)+H*abs(s)+2)/W-.01)),ny=int(ceil((W*abs(s)+H*abs(c)+2)/H-.01));
+ int sw=nx*W,sh=ny*H;
+ static vector<U> source;source.resize(size_t(sw)*sh);
+ V camera=g.camera;
+ for(int j=0;j<ny;j++)for(int i=0;i<nx;i++){
+  g.camera=camera+V{(i-(nx-1)*.5)*W,(j-(ny-1)*.5)*H};
+  scene(g);
+  for(int y=0;y<H;y++)copy_n(buf.begin()+y*W,W,source.begin()+size_t(j*H+y)*sw+i*W);
  }
+ g.camera=camera;
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  double dx=x+.5-center.x,dy=y+.5-center.y;
+  int sx=clamp(int(floor(sw*.5+dx*c-dy*s)),0,sw-1);
+  int sy=clamp(int(floor(sh*.5+dx*s+dy*c)),0,sh-1);
+  buf[y*W+x]=source[size_t(sy)*sw+sx];
+ }
+ origin();
 }
 // Terrain is sampled once per 64px tile and zoom level; panning only copies tiles.
 void routeTerrain(Game &g,V corner,double scale){
@@ -501,7 +512,7 @@ void eightiesSky(Game &g){
  double glow=max(max(0.,1-abs(hour-18)/1.5),max(0.,1-abs(hour-6)/1.5));
  double c=cos(g.streetCameraAngle),s=sin(g.streetCameraAngle);
  auto turned=[&](V v){return V{v.x*c+v.y*s,v.y*c-v.x*s};};
- V me=center+turned(g.me().p-g.camera)*g.streetCameraScale();
+ V me=center+turned(g.me().p-g.camera);
  V ahead=g.mounted>=0?turned(dir(g.parking[g.mounted].angle)):V{};
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   U &f=buf[y*W+x];
@@ -568,11 +579,9 @@ void streetGps(Game &g){
  path(nose,middle+side,1,white);path(nose,middle-side,1,white);path(middle+side,middle-side,1,white);
  txt(g.gpsTask(),112,484,1,gold);txt(g.gpsBearing(),112,502,1,cream);
 }
-void blankDraw(Game &g){
- if(terrainOnly&&g.view==3){routeMap(g);crosshair(g.mouse.at);return;}
+void streetWorld(Game &g){
  blankScene(g);
- if(g.view==8)return;
- if(terrainOnly){
+ if(terrainOnly&&g.view!=8){
   for(auto &drop:g.groundWeapons){
    int x=int(drop.p.x+center.x-g.camera.x),y=int(drop.p.y+center.y-g.camera.y);
    U finish=array<U,4>{gold,blue,cream,mint}[drop.finish];
@@ -586,7 +595,14 @@ void blankDraw(Game &g){
   }
   for(auto &blast:g.grenadeBlasts){double age=.6-(blast.until-g.s.time);
    disk(blast.a.x,blast.a.y,int(10+age*100),gold);glow(blast.a,70,gold,int(100*(1-age/.6)));}
-  playerLights(g);origin();rotateStreetScene(g);
+  playerLights(g);origin();
+ }
+}
+void blankDraw(Game &g){
+ if(terrainOnly&&g.view==3){routeMap(g);crosshair(g.mouse.at);return;}
+ if(g.view==8||!terrainOnly){blankScene(g);if(g.view==8)return;}
+ if(terrainOnly){
+  rotatedStreet(g,streetWorld);
   if(g.cityLive)eightiesSky(g);
   string hint=g.mounted<0?"E USE / F PICKUP-RIDE / J DROP / R RADIO":"WASD DRIVE / CLICK SHOOT / F EXIT / R RADIO";
   meter(hint+" / F12 EDIT",220,488,728,cream);

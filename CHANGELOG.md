@@ -1,5 +1,7 @@
 # Businesses, public phones, weapons and refuge
 
+- The camera no longer turns at corners or zooms; it only levels the road when you start driving.
+- Ray and Kit's heads no longer show through car roofs; only open-topped vehicles show them.
 - Far fewer pay phones: they are now spread well apart.
 - Three friends with favours, perks and permanent betrayal.
 - One stock market, traded at the Pen City exchange or by phone (bought, gifted, or stolen and later cut off).
