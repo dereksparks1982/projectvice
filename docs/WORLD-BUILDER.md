@@ -44,7 +44,7 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 A drag, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. The complete layer holds up to 1,000,000 records.
 Polygon cell membership uses Clipper2 integer geometry; boundary cells retain the editor's existing half-open fill rule.
 
-Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. Water that would cover a road, building or placed object, or a road under a building or prop, asks for **Y** to confirm or **N** to cancel; the edit does not move or delete the object.
+Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. If water reaches a road or object, or a road reaches a building or prop, the stroke stops and a warning appears. Click **Apply** (**Y**) or **Cancel** (**N** or **Esc**). Cancelling skips only the pending segment. **U** undoes the completed stroke, including any confirmed segment. The edit does not move or delete the object.
 
 Select **Eraser** and left-click to remove a placement. Dragging back over a cell in the same stroke leaves underlying placements intact. Hidden layers are protected. Select a catalogue item or press **1** to return to painting. To remove original land, paint **WATER**.
 

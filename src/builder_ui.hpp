@@ -458,7 +458,21 @@ void builderPanel(Game &g){
   }
   txt("Y  CONFIRM      N  CANCEL",480,380,2,cream);
  }
- if(g.editCanvas()){
+ if(g.paintPrompt()){
+  shade(98);
+  box(172,174,616,192,ink,gold,3);
+  txt(g.pendingErase?"REMOVE LAND UNDER OBJECTS?":g.brush==WaterPaint?"PAINT WATER UNDER OBJECTS?":"PAINT ROAD UNDER OBJECTS?",480,208,2,gold);
+  txt("THIS EDIT OVERLAPS A ROAD OR PLACED OBJECT.",480,245,2,cream);
+  txt("CANCEL SKIPS THE PENDING PAINT. YOUR EARLIER WORK STAYS.",480,269,1,ice);
+  auto button=[&](Rect r,string text,U color){
+   bool hover=r.covers(g.mouse.at);
+   box(r.x,r.y,r.w,r.h,hover?color:deep,color,2);
+   txt(text,r.x+r.w/2,r.y+r.h/2,2,hover?ink:color);
+  };
+  button(g.acceptPaint,"Y  APPLY",gold);
+  button(g.cancelPaint,"N / ESC  CANCEL",mint);
+ }
+ if(g.editCanvas()&&!g.paintPrompt()){
   if((g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
    brushSizeTag(g);
   cursor(g);

@@ -102,12 +102,18 @@ bool importConfirm=false;
 bool cityConfirm=false;
 int cityPreset=0;
 V cityAnchor;
-bool pendingErase=false;
+bool pendingErase=false,pendingContinuesStroke=false;
 V editDragLast;
 string filter;
 V editAnchor;
 vector<V> editPolygon,pendingWater;
 bool wipeConfirm=false;
+bool paintPrompt()const{return !pendingWater.empty();}
+static constexpr Rect acceptPaint{218,290,244,48},cancelPaint{498,290,244,48};
+void paintPromptClick(V p){
+ if(acceptPaint.covers(p))editKey('y');
+ else if(cancelPaint.covers(p))editKey('n');
+}
 // Campaign state set aside while the blank map runs on a disposable copy.
 shared_ptr<State> held;
 vector<int> palette(){
@@ -300,7 +306,7 @@ bool paintHazard(const vector<V> &cells,bool water){
  }
  return false;
 }
-void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
+void editCells(vector<V> cells,bool erase=false,bool confirmed=false,bool continuesStroke=false){
  if(cells.empty())return;
  unordered_set<int> visited;
  vector<V> unique;unique.reserve(cells.size());
@@ -312,7 +318,8 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
  if(indexed)indexPaint();
  bool water=erase?brush==LandPaint:brush==WaterPaint;
  if(!confirmed&&(water||(!erase&&brush==RoadPaint))&&paintHazard(cells,water)){
-  pendingWater=move(cells);editDragging=false;
+  pendingContinuesStroke=editDragging&&editDragRecorded;
+  pendingWater=move(cells);panHeld=editDragging=false;
   pendingErase=erase;
   editStatus=erase?"ERASE LAND UNDER OBJECT: Y YES N NO":
    brush==WaterPaint?"WATER UNDER ROAD/OBJECT: Y YES N NO":"ROAD UNDER OBJECT: Y YES N NO";return;
@@ -336,7 +343,7 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
   if(!changed)return;
   cells.resize(changed);
   if(total>LayerLimit){editStatus="LAYER FULL";return;}
-  if(!editDragging||!editDragRecorded)editCheckpoint();
+  if(!continuesStroke&&(!editDragging||!editDragRecorded))editCheckpoint();
   if(editDragging)editDragRecorded=true;
   for(V p:cells){
    int key=terrainKey(p);
@@ -397,6 +404,8 @@ vector<V> editStroke(V a,V z,bool boxFill){
  return out;
 }
 vector<V> expandedStroke(V a,V z){
+ double reach=brushRadius*TerrainCell;
+ if(max(a.x,z.x)+reach<0||max(a.y,z.y)+reach<0||min(a.x,z.x)-reach>=MX||min(a.y,z.y)-reach>=MY)return {};
  auto line=editStroke(a,z,false);
  if(!brushRadius)return line;
  vector<V> result;
@@ -408,8 +417,10 @@ vector<V> expandedStroke(V a,V z){
   for(int y=-brushRadius;y<=brushRadius;y++){
    int r=spans[y+brushRadius],previous=y+int(delta.y);
    int overlap=i&&abs(previous)<=brushRadius?spans[previous+brushRadius]:-1;
+   if(p.y+y*32<0||p.y+y*32>=MY)continue;
    for(int x=-r;x<=r;x++){
-    if(abs(x+int(delta.x))<=overlap)continue;
+    if(abs(x+int(delta.x))<=overlap){x=overlap-int(delta.x);continue;}
+    if(p.x+x*32<0||p.x+x*32>=MX)continue;
     if(result.size()>=250000){editStatus="STROKE TOO LARGE";return {};}
     result.push_back(p+V{x*32.,y*32.});
    }
@@ -838,8 +849,12 @@ void editKey(int key){
   return;
  }
  if(!pendingWater.empty()){
-  if(key=='y'){auto cells=move(pendingWater);pendingWater.clear();editCells(move(cells),pendingErase,true);}
-  else if(key=='n'||key==27){pendingWater.clear();editStatus="EDIT CANCELLED";}
+  if(key=='y'){
+   auto cells=move(pendingWater);pendingWater.clear();
+   editStatus="NO CHANGE";editCells(move(cells),pendingErase,true,pendingContinuesStroke);
+  }else if(key=='n'||key==27){pendingWater.clear();editStatus="EDIT CANCELLED";}
+  else return;
+  editDragRecorded=false;
   return;
  }
  if(typing){

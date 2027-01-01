@@ -229,6 +229,32 @@ int tests(bool images){
  #include "tale_tests.inc"
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
+ {
+  g.camera=g.me().p;g.mouse.at=center;V originCell=g.spot(),obstacle=originCell+V{64,0};
+  g.brush=Crate;g.editCells({obstacle});g.brush=WaterPaint;
+  auto dragToCrate=[&](){
+   point(0x401,1,center);point(0x400,0,center+V{64,0});point(0x402,1,center+V{64,0});
+  };
+  dragToCrate();draw(g);
+  check(g.paintPrompt()&&!g.editDragging&&buf[290*W+510]==mint,"water overlap shows a visible cancel button and ends the drag");
+  point(0x401,1,{600,314});point(0x402,1,{600,314});
+  check(!g.paintPrompt()&&land(obstacle)&&!land(originCell),"click cancel preserves the object and completed paint");
+  point(0x401,1,{46,524});point(0x402,1,{46,524});
+  check(land(originCell),"toolbar responds immediately after cancelling water warning");
+  dragToCrate();point(0x401,1,{334,314});point(0x402,1,{334,314});
+  check(!g.paintPrompt()&&!land(obstacle)&&!g.editDragging,"click apply resolves water overlap without starting another stroke");
+  g.editKey('u');check(land(originCell)&&land(obstacle)&&g.draft.size()==1,"confirmed water drag undoes as one stroke");
+  g.editKey('u');g.overview();g.brushRadius=12;
+  for(int i=0;i<4;i++){
+   point(0x401,1,center);
+   for(int x=1;x<=48;x++)point(0x400,0,center+V{double(x),double(i*12)});
+   point(0x402,1,center+V{48.,double(i*12)});draw(g);
+  }
+  check(!g.paintPrompt()&&!g.editDragging&&g.draft.size()>100000,"dense overview water strokes finish without locking the editor");
+  point(0x401,1,{805,201});point(0x402,1,{805,201});
+  check(g.editMode==EditErase,"tools still respond after large water drags");
+  g.init();g.startEdit();
+ }
  V island=parrotCoveCenter*terrainScale,channel=V{3150,960}*terrainScale;
  check((MX/TerrainCell)*(MY/TerrainCell)>=7168*4096&&1LL*MX*sourceHeight==1LL*MY*sourceWidth,
   "expanded canvas preserves the original aspect ratio and meets the tile target");

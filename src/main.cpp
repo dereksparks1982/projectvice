@@ -194,7 +194,15 @@ void capture(Game&g,string name){
 void pointerEvent(Game&g,const Event& ev){
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
-  if(!g.pendingWater.empty()||g.importConfirm||g.wipeConfirm||g.cityConfirm){
+  if(g.paintPrompt()){
+   g.panHeld=g.editDragging=false;
+   if(ev.type>=0x400&&ev.type<=0x402){
+    int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+    if(ev.type==0x401&&(ev.scan&255)==1)g.paintPromptClick(g.mouse.at);
+   }
+   return;
+  }
+  if(g.importConfirm||g.wipeConfirm||g.cityConfirm){
    g.panHeld=g.editDragging=false;return;
   }
   if(ev.type>=0x400&&ev.type<=0x402){
@@ -303,7 +311,12 @@ int run(bool smoke){
    if(ev.type==0x100)loop=false;
    if(ev.type==0x200&&ev.state==13&&g.view==8)g.panHeld=g.editDragging=false;
    if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
-   if(ev.type>=0x400&&ev.type<=0x403){pointerEvent(g,ev);continue;}
+   if(ev.type>=0x400&&ev.type<=0x403){
+    pointerEvent(g,ev);
+    // Dense motion streams must yield to redraw even while new events arrive.
+    if(g.view==8&&ev.type==0x400&&steady_clock::now()-t>=milliseconds(8))break;
+    continue;
+   }
    if(ev.type!=0x300||ev.repeat)continue;
    if(ev.scan==67){g.film=!g.film;g.note(g.film?"FILM EFFECT ON":"FILM EFFECT OFF");continue;}
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
