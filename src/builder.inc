@@ -265,29 +265,38 @@ bool editOne(V q,bool erase){
  draft.insert(draft.begin()+selected,item);
  editLayer=propLayer(brush);editVisible|=1u<<editLayer;return true;
 }
-bool waterHazard(const vector<V> &cells){
- for(auto q:cells){
-  if(q.x<0||q.x>=MX||q.y<0||q.y>=MY)continue;
-  if(!worldWiped&&q.y>=shoreY&&terrain(q).street)return true;
-  if(!builderWorld()&&q.y<shoreY&&land(q)){
-   if(mainlandStreet(q,112))return true;
-  }
-  if(!worldWiped)for(auto &s:sites)if(s.r.covers(q,32))return true;
-  for(auto &a:draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=ClearNature&&samePlace(a.p,q,32))return true;
- }
- return false;
-}
-bool roadHazard(const vector<V> &cells){
- unordered_set<int> tiles;
- for(auto q:cells){
-  if(!worldWiped)for(auto &s:sites)if(s.r.covers(q,32))return true;
-  tiles.insert(terrainKey(q));
- }
- for(auto &a:draft)if(a.type!=WorldWipe&&a.type>Paving&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&!zoneTool(a.type)&&!streetTool(a.type)&&!utilityTool(a.type)){
+// Draft offsets survive vector growth. Rebuild after undo/import or other structural edits.
+unordered_map<int,size_t> paintOffsets;
+unordered_set<int> paintObstacles;
+unsigned paintRevision=0;
+int paintSlot=-1;
+void indexPaint(){
+ int slot=placementSlot(brush);
+ if(paintRevision==terrainRevision&&paintSlot==slot)return;
+ paintOffsets.clear();paintObstacles.clear();
+ for(size_t i=0;i<draft.size();i++){
+  auto &a=draft[i];int t=a.type;
+  if(t==WorldWipe)continue;
+  if(placementSlot(t)==slot)paintOffsets[terrainKey(a.p)]=i;
+  if(terrainProp(t)||t==ClearNature)continue;
+  if(brush==RoadPaint&&(t<=Paving||t==RoadPaint||zoneTool(t)||streetTool(t)||utilityTool(t)))continue;
+  if(!terrainProp(brush)&&brush!=RoadPaint)continue;
+  // Legacy objects may be off-grid and overlap more than one snapped brush cell.
+  V center{floor(a.p.x/32)*32+16,floor(a.p.y/32)*32+16};
+  if(center.x==a.p.x&&center.y==a.p.y){paintObstacles.insert(terrainKey(a.p));continue;}
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-   V p{floor(a.p.x/32)*32+16+x*32,floor(a.p.y/32)*32+16+y*32};
-   if(p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&tiles.count(terrainKey(p))&&samePlace(a.p,p,32))return true;
+   V p=center+V{x*32.,y*32.};
+   if(streetKey(p)>=0&&samePlace(a.p,p,32))paintObstacles.insert(terrainKey(p));
   }
+ }
+ paintRevision=terrainRevision;paintSlot=slot;
+}
+bool paintHazard(const vector<V> &cells,bool water){
+ for(auto q:cells){
+  if(paintObstacles.count(terrainKey(q)))return true;
+  if(water&&!worldWiped&&q.y>=shoreY&&terrain(q).street)return true;
+  if(water&&!builderWorld()&&q.y<shoreY&&land(q)&&mainlandStreet(q,112))return true;
+  if(!worldWiped)for(auto &s:sites)if(s.r.covers(q,32))return true;
  }
  return false;
 }
@@ -298,36 +307,54 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false){
  for(auto q:cells)if(q.x>=0&&q.x<MX&&q.y>=0&&q.y<MY&&visited.insert(terrainKey(q)).second)unique.push_back(q);
  cells.swap(unique);
  if(cells.empty())return;
- bool hazardous=!erase?((brush==WaterPaint&&waterHazard(cells))||(brush==RoadPaint&&roadHazard(cells))):
-  (brush==LandPaint&&waterHazard(cells));
- if(!confirmed&&hazardous){
+ bool indexed=terrainProp(brush)||brush==RoadPaint||brush<=Lamp||brush==Pine||brush==Rock||brush==ClearNature||
+              zoneTool(brush)||streetTool(brush)||utilityTool(brush);
+ if(indexed)indexPaint();
+ bool water=erase?brush==LandPaint:brush==WaterPaint;
+ if(!confirmed&&(water||(!erase&&brush==RoadPaint))&&paintHazard(cells,water)){
   pendingWater=move(cells);editDragging=false;
   pendingErase=erase;
   editStatus=erase?"ERASE LAND UNDER OBJECT: Y YES N NO":
    brush==WaterPaint?"WATER UNDER ROAD/OBJECT: Y YES N NO":"ROAD UNDER OBJECT: Y YES N NO";return;
  }
- // Index long construction strokes once instead of scanning every placement for each tile.
- if(!erase&&cells.size()>1&&(brush==RoadPaint||zoneTool(brush)||streetTool(brush)||utilityTool(brush))){
+ if(!erase&&indexed){
   if(!layerShown(brush)){editStatus="LAYER LOCKED";return;}
-  unordered_map<int,size_t> prior;
-  for(size_t i=0;i<draft.size();i++)if(placementSlot(draft[i].type)==placementSlot(brush))prior[terrainKey(draft[i].p)]=i;
   size_t total=draft.size();
+  size_t changed=0;
   for(V p:cells){
    if(zoneTool(brush)&&!land(p)){editStatus="ZONE NEEDS LAND";return;}
    if(streetTool(brush)&&!openAt(p)){editStatus="NEED OPEN LAND";return;}
    if(needsRoad(brush)&&!editedRoad(p)){editStatus="PAINT ROAD FIRST";return;}
-   if(!prior.count(terrainKey(p)))total++;
+   auto it=paintOffsets.find(terrainKey(p));
+   if(it==paintOffsets.end())total++;
+   else{
+    auto &a=draft[it->second];
+    if(a.type==brush&&a.owner==operatorId&&a.price==price)continue;
+   }
+   cells[changed++]=p;
   }
+  if(!changed)return;
+  cells.resize(changed);
   if(total>LayerLimit){editStatus="LAYER FULL";return;}
   if(!editDragging||!editDragRecorded)editCheckpoint();
   if(editDragging)editDragRecorded=true;
   for(V p:cells){
-   auto i=prior.find(terrainKey(p));
-   selected=i==prior.end()?int(draft.size()):int(i->second);
+   int key=terrainKey(p);
+   auto [i,added]=paintOffsets.try_emplace(key,draft.size());
+   selected=int(i->second);
    Prop a{brush,p,operatorId,price};
-   if(i==prior.end())draft.push_back(a);else draft[i->second]=a;
+   if(added)draft.push_back(a);
+   else{
+    if(solidPanel(draft[i->second].type))buildingEdits.erase(key);
+    draft[i->second]=a;
+   }
+   if(terrainProp(brush))terrainEdits[key]=brush==LandPaint;
+   else if(brush==RoadPaint)roadEdits.insert(key);
+   else if(brush==ClearNature)clearedNature.insert(key);
+   else if(streetTool(brush))applyStreet(a);
   }
-  editLayer=propLayer(brush);applyTerrain(draft);editStatus="UNSAVED";return;
+  paintRevision=++terrainRevision;
+  editLayer=propLayer(brush);editStatus="UNSAVED";return;
  }
  if(draft.size()+cells.size()>LayerLimit&&(!erase||brush==LandPaint||vegetationBrush(brush))){
   size_t total=draft.size();
@@ -373,10 +400,20 @@ vector<V> expandedStroke(V a,V z){
  auto line=editStroke(a,z,false);
  if(!brushRadius)return line;
  vector<V> result;
- for(auto p:line){
-  auto area=brushCells(p);
-  if(result.size()+area.size()>250000){editStatus="STROKE TOO LARGE";return {};}
-  result.insert(result.end(),area.begin(),area.end());
+ // Emit only the leading edge of overlapping brush disks along the stroke.
+ int spans[25];
+ for(int y=-brushRadius;y<=brushRadius;y++)spans[y+brushRadius]=int(sqrt(brushRadius*brushRadius-y*y));
+ for(size_t i=0;i<line.size();i++){
+  V p=line[i],delta=i?(p-line[i-1])*(1./32):V{};
+  for(int y=-brushRadius;y<=brushRadius;y++){
+   int r=spans[y+brushRadius],previous=y+int(delta.y);
+   int overlap=i&&abs(previous)<=brushRadius?spans[previous+brushRadius]:-1;
+   for(int x=-r;x<=r;x++){
+    if(abs(x+int(delta.x))<=overlap)continue;
+    if(result.size()>=250000){editStatus="STROKE TOO LARGE";return {};}
+    result.push_back(p+V{x*32.,y*32.});
+   }
+  }
  }
  return result;
 }

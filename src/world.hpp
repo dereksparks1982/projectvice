@@ -345,14 +345,14 @@ void street(int x,int y,int w,bool island){
 #include "coast_art.hpp"
 #include "glades.hpp"
 void paintedTerrain(){
- for(auto [key,solid]:terrainEdits){
-  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
-  if(visible({x+16.,y+16.},32))b(x,y,32,32,solid?0xc0b47c:0x158aa6);
- }
- for(auto key:roadEdits){
-  int x=key%(MX/TerrainCell)*TerrainCell,y=key/(MX/TerrainCell)*TerrainCell;
-  if(visible({x+16.,y+16.},32))b(x,y,32,32,road);
- }
+ if(terrainEdits.empty()&&roadEdits.empty())return;
+ for(int y=max(0,-oy/TerrainCell)*TerrainCell;y<min(MY,H-oy);y+=TerrainCell)
+  for(int x=max(0,-ox/TerrainCell)*TerrainCell;x<min(MX,W-ox);x+=TerrainCell){
+   int key=terrainKey({double(x),double(y)});
+   if(roadEdits.count(key))b(x,y,TerrainCell,TerrainCell,road);
+   else if(auto it=terrainEdits.find(key);it!=terrainEdits.end())
+    b(x,y,TerrainCell,TerrainCell,it->second?0xc0b47c:0x158aa6);
+  }
 }
 void scenery(V cam,double t,double night){
  origin({W*.5-cam.x,H*.5-cam.y});

@@ -25,7 +25,7 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | **8** Ring | Click the centre, then a point on the circumference |
 | **9** Block copy | Click two opposite corners. **Y** rotates the copy, **I** mirrors it. Click to paste, **Esc** cancels the selection |
 | Right-drag | Pan the map without editing, even with Eraser selected |
-| **[ / ]** | Decrease / increase brush radius |
+| **[ / ]** or **Brush - / +** | Resize the brush. Paint and Eraser outline the snapped footprint and show its diameter in cells and world units beside the pointer, even at overview zoom. |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **, / .** | Zoom out / in |
 | **K** | Centre the editor on Parrot Cove and show its outline |

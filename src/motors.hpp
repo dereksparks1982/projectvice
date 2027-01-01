@@ -105,13 +105,7 @@ bool wipedList(const vector<Prop> &list){
  return false;
 }
 bool terrainProp(int type){return type==LandPaint||type==WaterPaint;}
-void applyTerrain(const vector<Prop> &list){
- terrainEdits.clear();roadEdits.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
- for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
- else if(a.type==RoadPaint)roadEdits.insert(terrainKey(a.p));
- else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
- else if(a.type==TownBuilding||facilityTool(a.type)||solidPanel(a.type))buildingEdits.insert(terrainKey(a.p));
- else if(streetTool(a.type)){
+void applyStreet(const Prop &a){
   auto &cell=streetCells[terrainKey(a.p)];
   if(a.type==OneWay)cell.heading=a.owner;
   else if(a.type==SpeedLimit)cell.limit=a.price;
@@ -121,7 +115,14 @@ void applyTerrain(const vector<Prop> &list){
   else if(a.type==BusStop)cell.stop=cell.bus=true;
   else if(roadControl(a.type))cell.control=a.type;
   else cell.surface=a.type;
- }
+}
+void applyTerrain(const vector<Prop> &list){
+ terrainEdits.clear();roadEdits.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
+ for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
+ else if(a.type==RoadPaint)roadEdits.insert(terrainKey(a.p));
+ else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
+ else if(a.type==TownBuilding||facilityTool(a.type)||solidPanel(a.type))buildingEdits.insert(terrainKey(a.p));
+ else if(streetTool(a.type))applyStreet(a);
  worldWiped=wipedList(list);
  ++terrainRevision;
 }

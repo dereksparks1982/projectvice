@@ -214,7 +214,7 @@ void pointerEvent(Game&g,const Event& ev){
     g.editDragging=g.editCanvas()&&(g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);
-   }else if(ev.type==0x400&&g.editDragging&&g.editCanvas()){
+   }else if((ev.type==0x400||(ev.type==0x402&&button==1))&&g.editDragging&&g.editCanvas()){
     V q=g.spot();
     if((q-g.editDragLast).len()>=32){
      vector<V> cells=g.expandedStroke(g.editDragLast,q);
@@ -222,7 +222,8 @@ void pointerEvent(Game&g,const Event& ev){
      else g.editCells(move(cells));
      g.editDragLast=q;
     }
-   }else if(ev.type==0x402&&button==1){g.editDragging=false;g.editDragRecorded=false;}
+   }
+   if(ev.type==0x402&&button==1){g.editDragging=false;g.editDragRecorded=false;}
   }
   if(ev.type==0x403&&!g.panHeld){
    if(g.mouse.at.x<184)g.scrollPalette(ev.key<0?1:-1);

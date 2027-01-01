@@ -275,6 +275,36 @@ void studioInspector(Game &g){
  b(753,421,95,30,road);b(854,421,96,30,road);
  txt("-  "+value,800,436,1,cream);txt("+  "+value,902,436,1,cream);
 }
+void brushFootprint(Game &g,V q){
+ U color=g.editMode==EditErase?pink:g.brush==WaterPaint?ice:mint;
+ double scale=g.editorScale(),cellSize=TerrainCell*scale;
+ int radius=g.brushRadius;
+ V middle=(q-g.camera)*scale+center;
+ auto inside=[&](int x,int y){
+  V p=q+V{x*32.,y*32.};
+  return x*x+y*y<=radius*radius&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY;
+ };
+ for(int y=-radius;y<=radius;y++)for(int x=-radius;x<=radius;x++){
+  if(!inside(x,y))continue;
+  int left=round(middle.x+(x-.5)*cellSize),right=round(middle.x+(x+.5)*cellSize);
+  int top=round(middle.y+(y-.5)*cellSize),bottom=round(middle.y+(y+.5)*cellSize);
+  if(!inside(x-1,y))b(left,top,1,bottom-top+1,color);
+  if(!inside(x+1,y))b(right,top,1,bottom-top+1,color);
+  if(!inside(x,y-1))b(left,top,right-left+1,1,color);
+  if(!inside(x,y+1))b(left,bottom,right-left+1,1,color);
+ }
+ if(!g.editZoom&&g.editMode==EditPaint&&studioTool(g.brush))
+  studioArt({g.brush,middle,g.brushFacing,g.finish});
+}
+void brushSizeTag(Game &g){
+ int diameter=2*g.brushRadius+1;
+ string text=to_string(diameter)+(diameter==1?" CELL / ":" CELLS / ")+to_string(diameter*TerrainCell)+" U";
+ int w=width(text,1)+12,x=g.mouse.at.x+16,y=g.mouse.at.y+16;
+ if(x+w>=744)x=int(g.mouse.at.x)-w-16;
+ if(y+19>=458)y=int(g.mouse.at.y)-35;
+ box(x,y,w,19,ink,g.editMode==EditErase?pink:mint,1);
+ txt(text,x+6,y+9,1,white,-1);
+}
 void builderPanel(Game &g){
  if(g.cityView){
   origin();g.cityStats();
@@ -343,10 +373,7 @@ void builderPanel(Game &g){
     if(screen.x>=184&&screen.x<744&&screen.y>=40&&screen.y<458)preview(p,tile.kind?gold:mint);
    }
   }
-  else if(g.editMode==EditPaint||g.editMode==EditErase){
-   for(auto p:g.brushCells(q))preview(p,g.editMode==EditErase||g.brush==WaterPaint?pink:mint);
-   if(!g.editZoom&&g.editMode==EditPaint&&studioTool(g.brush))studioArt({g.brush,q-g.camera+center,g.brushFacing,g.finish});
-  }
+  else if(g.editMode==EditPaint||g.editMode==EditErase)brushFootprint(g,q);
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
    for(size_t i=1;i<g.editPolygon.size();i++)line(screen(g.editPolygon[i-1]),screen(g.editPolygon[i]),2,gold);
@@ -366,7 +393,7 @@ void builderPanel(Game &g){
   }else preview(q,gold);
   origin();
  }
- if(g.hasSelection()&&g.layerShown(g.draft[g.selected].type)){
+ if(g.editMode==EditSelect&&g.hasSelection()&&g.layerShown(g.draft[g.selected].type)){
   V p=(g.draft[g.selected].p-g.camera)*g.editorScale()+center;
   int r=max(3,int(16*g.editorScale()));
   for(int d:{-r,r}){b(p.x-r,p.y+d,2*r+1,1,gold);b(p.x+d,p.y-r,1,2*r+1,gold);}
@@ -409,7 +436,7 @@ void builderPanel(Game &g){
   txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
  }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
  txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OF "+to_string(LayerLimit)+" RECORDS",14,500,1,cream,-1);
- txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
+ txt(worldWiped?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
  for(int i=0;i<int(size(studioActions));i++){
   int x=i*actionWidth;
   bool hover=g.mouse.at.y>=510&&g.mouse.at.x>=x&&g.mouse.at.x<x+actionWidth;
@@ -431,7 +458,11 @@ void builderPanel(Game &g){
   }
   txt("Y  CONFIRM      N  CANCEL",480,380,2,cream);
  }
- if(g.editCanvas())cursor(g);
+ if(g.editCanvas()){
+  if((g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
+   brushSizeTag(g);
+  cursor(g);
+ }
  else{
   int x=g.mouse.at.x,y=g.mouse.at.y;
   for(int i=0;i<15;i++){

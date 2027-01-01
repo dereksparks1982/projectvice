@@ -184,6 +184,33 @@
  g.editKey('u');check(!land({4000,27000})&&!land({4096,27000}),"mouse drag undo restores original shoreline");
  g.editKey(27);world={};applyTerrain({});
 
+ {
+  g.init();g.startEdit();g.camera={8016,27024};g.mouse.at=center;
+  V start=g.spot();g.brush=WaterPaint;g.brushRadius=12;
+  point(0x401,1,center);point(0x400,0,center+V{96,64});point(0x402,1,center+V{160,64});
+  unordered_set<int> expected;
+  for(V offset:{V{},V{32,32},V{64,32},V{96,64},V{128,64},V{160,64}})
+   for(V p:g.brushCells(start+offset))expected.insert(terrainKey(p));
+  bool correct=g.draft.size()==expected.size()&&g.history.size()==1&&!g.editDragging;
+  for(auto &a:g.draft)correct&=expected.erase(terrainKey(a.p))==1&&terrainOverride(a.p)==0;
+  check(correct&&expected.empty(),"wide diagonal paint covers exact disks through release without duplicates");
+  point(0x400,0,center+V{224,64});
+  check(terrainOverride(start+V{608,64})<0,"moving after release does not extend paint");
+  g.brush=LandPaint;g.editCells({start});g.editKey('u');g.editKey('u');
+  check(terrainOverride(start)<0,"overpaint and whole stroke undo restore terrain");
+  g.editKey('r');g.editCells({start});
+  check(terrainOverride(start)==1&&g.draft.size()==terrainEdits.size(),"redo rebuilds paint offsets before overwriting");
+  g.brush=WaterPaint;g.mouse.at=center;g.camera=start;
+  origin();fill(buf.begin(),buf.end(),0);g.brushRadius=0;brushFootprint(g,start);
+  bool small=buf[270*W+496]==ice;
+  g.editKey(']');fill(buf.begin(),buf.end(),0);brushFootprint(g,start);
+  check(small&&buf[270*W+528]==ice&&!buf[270*W+496],"paint pointer grows immediately with the current brush");
+  g.editZoom=5;fill(buf.begin(),buf.end(),0);brushSizeTag(g);
+  auto smallTag=buf;g.brushRadius=12;brushSizeTag(g);
+  check(buf!=smallTag,"pointer size readout distinguishes brush sizes at distant zoom");
+  g.discardDraft();world={};applyTerrain({});
+ }
+
  g.init();g.startEdit();g.camera={4000,27000};
  string bmpPath=file+".bmp";
  vector<unsigned char> bmp(70,0);
