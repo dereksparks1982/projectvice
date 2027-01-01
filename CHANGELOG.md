@@ -1,3 +1,9 @@
+# Reference peninsula map
+
+- Made the editable reference-inspired peninsula the default, with Cypress Creek, Pen City, the Everglades, Cayo Vista, inland lakes, I-75 and I-95.
+- Preserved the previous county as an editor-selectable classic base; each base has an independent working layer.
+- Fitted the reference map to the full atlas overview and retained the classic county’s existing overview behavior.
+
 # Town layouts
 
 - Retain the original coast and highway. Add distinct street networks for Pen City, Cypress Crossing and Parrot Cove, including farm tracks, freight access and an island loop.

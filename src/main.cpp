@@ -2,6 +2,7 @@
 #include "paint.hpp"
 #include "world.hpp"
 #include <clipper2/clipper.core.h>
+string worldName(CountyBase base=countyBase);
 #include "game.hpp"
 #include "ui.hpp"
 #include "../vendor/tracy/public/tracy/Tracy.hpp"
@@ -19,8 +20,18 @@ string pathName(){
  if(dir&&*dir)return string(dir)+"/projectvice/sunshine13.pv";
  return (home?string(home)+"/.local/share/":string("./"))+"projectvice/sunshine13.pv";
 }
-string worldName(){
- fs::path p(pathName());return (p.parent_path()/"terrain.world").string();
+string worldName(CountyBase base){
+ fs::path p(pathName());
+ return (p.parent_path()/(base==CountyBase::Reference?"terrain.reference.world":"terrain.classic.world")).string();
+}
+bool preservePreviousWorld(){
+ fs::path directory=fs::path(pathName()).parent_path();
+ fs::path old=directory/"terrain.world",classic=directory/"terrain.classic.world";
+ error_code ec;
+ if(!fs::exists(old,ec)||ec||fs::exists(classic,ec))return !ec;
+ fs::create_directories(directory,ec);if(ec)return false;
+ fs::copy_file(old,classic,fs::copy_options::none,ec);
+ return !ec;
 }
 template<class T> U fingerprint(const T &s,size_t n=sizeof(T)){
  auto ptr=reinterpret_cast<const unsigned char*>(&s);U a=2166136261u;
@@ -313,7 +324,7 @@ int run(bool smoke){
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
- if(!smoke&&!world.read(worldName())){
+ if(!smoke&&(!preservePreviousWorld()||!world.read(worldName()))){
   cerr<<"Cannot read "<<worldName()<<". Saving disabled."<<endl;world.path.clear();
  }
  g.startEdit();g.workingView();

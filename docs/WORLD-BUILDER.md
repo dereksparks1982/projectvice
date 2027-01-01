@@ -8,6 +8,8 @@ Press **Enter** or click on the title screen to open the builder on terrain and 
 
 The category bar stays visible. **Terrain** opens first: blue Water, tan Land, green Grass, yellow Sand, brown Dirt, gray Rock and olive Swamp. These colors change playable ground. **Nature** contains trees and individual rocks; **Roads** contains streets, tarmac and paving. Use **Transport** for bus routes and stops, **Vehicles** for cars and parked rides, and **People** for pedestrians and riders.
 
+The default base is the reference-inspired peninsula map. Press **G** to switch to the classic county base. Save the current draft before switching; the bases use separate `terrain.reference.world` and `terrain.classic.world` files, so edits do not cross between them. On first launch, an existing `terrain.world` is copied into the classic slot if that slot is empty.
+
 To draw an island, choose **Terrain → Wipe Map**, then confirm. Zoom in and trace a closed shore with **Land** and **Pencil / 1 Cell**. Choose **Grass**, click **Bucket Fill**, then click inside. The bucket follows matching ground up, down, left and right, not through diagonal corners. If the fill reaches the map edge, check for gaps before applying. **Esc** cancels a running or pending fill. Choose **Paint** to return to brushing.
 
 ## Road networks
@@ -43,8 +45,9 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **- / +** or **, / .** | Zoom out / in |
 | **SET START** | Click open land or road to set the playtest character's start; **Esc** cancels |
-| **K** | Centre the editor on Parrot Cove and show its outline |
-| **C** | Toggle the stylised Parrot Cove outline guide |
+| **G** | Switch between the default reference map and the classic county; requires a saved or clean draft |
+| **K** | Centre the editor on Cayo Vista and show its outline |
+| **C** | Toggle the stylised Cayo Vista outline guide |
 | **F** | Load and centre your reference image at the camera |
 | **N** | Show / hide the loaded reference image |
 | **; / '** | Shrink / enlarge the reference image |
@@ -69,7 +72,7 @@ Press **0**, read the warning, then **Y** to confirm or **N** to cancel. Nothing
 
 The wiped world is open water. Paint land, point at it and press **T** to move there, then **V** to walk. Restoring the terrain does not bring back any cities or activities. Playtest positions are temporary. Save edits with **S** before quitting.
 
-Saving a wipe over an existing world layer first copies that file to `terrain.world.bak`, or the first free numbered backup. If the copy fails, the wipe is not saved. Press **0** to restore terrain or replace `terrain.world` with a backup to recover previous edits.
+Saving a wipe over an existing world layer first copies that file to the matching `.bak` file, or the first free numbered backup. If the copy fails, the wipe is not saved. Press **0** to restore terrain or replace the active `terrain.reference.world` / `terrain.classic.world` with a backup to recover previous edits.
 
 **Wipe Map** always starts over, even on a custom ocean map. **Restore Original** restores the built-in geography beneath your edits. A wiped map uses reserved record type 1000.
 
@@ -81,7 +84,7 @@ The whole road layout must fit on land and avoid existing structures and placed 
 
 ## Trace a reference image
 
-Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/ProjectVice/Key-West-reference.bmp`. Images can be up to 4096 by 4096 pixels. Press **K** to go to Parrot Cove, then **F** to load the image centred on the camera. Press **C** to hide the built-in outline if it gets in the way. Use **; / '** to change the image scale; pan with WASD and press **F** again to centre the image at the new camera position. Press **N** to hide or show it while painting.
+Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/ProjectVice/Key-West-reference.bmp`. Images can be up to 4096 by 4096 pixels. Press **K** to go to Cayo Vista, then **F** to load the image centred on the camera. Press **C** to hide the built-in outline if it gets in the way. Use **; / '** to change the image scale; pan with WASD and press **F** again to centre the image at the new camera position. Press **N** to hide or show it while painting.
 
 The reference is a translucent editor guide only. It does not change the terrain, appear in playtest, or travel with a `.pvmap` export. Reload it after restarting the game; send the image separately if you want to share it.
 
@@ -134,7 +137,7 @@ A hidden layer is locked: it cannot be selected or erased. This lets you repaint
 | **E** | Export a human-readable map hand-off |
 | **B** | Import that hand-off into the draft after confirmation |
 
-The working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.world` (normally `~/.local/share/projectvice/terrain.world`). Earlier campaign files are not loaded or overwritten. The export is written to:
+The active working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.reference.world` or `terrain.classic.world` (normally under `~/.local/share/projectvice/`). Earlier campaign files are not loaded or overwritten. The export is written to:
 
 ```text
 ~/Documents/ProjectVice/Peninsula-City.pvmap

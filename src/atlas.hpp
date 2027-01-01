@@ -1,19 +1,21 @@
 #pragma once
 struct Atlas {
- double scale;
+ double scale,scaleX,scaleY;
  V centre;
- Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):416./MY),centre(g.me().p){
+ Atlas(Game &g):scale(g.mapScale?.024*(1<<g.mapScale):416./MY),scaleX(scale),scaleY(scale),centre(g.me().p){
   if(!g.mapScale)centre={MX/2.,MY/2.};
   else{centre=centre+g.mapPan;centre.x=clamp(centre.x,300/scale,MX-300/scale);centre.y=clamp(centre.y,208/scale,MY-208/scale);}
+  if(!g.mapScale&&countyBase==CountyBase::Reference)scaleX=600./MX;
  }
- V point(V p){return (p-centre)*scale+V{334,273};}
+ V point(V p){return {334+(p.x-centre.x)*scaleX,273+(p.y-centre.y)*scaleY};}
+ V world(V screen){return centre+V{(screen.x-334)/scaleX,(screen.y-273)/scaleY};}
  bool inside(V q,int d=0){return q.x>34+d&&q.y>65+d&&q.x<634-d&&q.y<481-d;}
 };
 void pinMap(Game &g,int button){
  Atlas m(g);V p=g.mouse.at;
  if(button==3){g.trip().pin={};return;}
  if(button!=1||!m.inside(p))return;
- V q=m.centre+(p-V{334,273})*(1/m.scale);
+ V q=m.world(p);
  if(q.x>=1&&q.x<MX&&q.y>0&&q.y<MY){
   g.trip().pin=q;g.view=0;g.mouse.cancel();g.note("WAYPOINT SET",1);
  }
@@ -30,7 +32,7 @@ void mapPointer(Game &g,unsigned type,int button){
  if(type==0x400&&(g.mapDragged||moved.len()>5)){
   if(!g.mapScale){g.mapScale=1;g.mapPan=V{MX/2.,MY/2.}-g.me().p;}
   Atlas m(g);
-  g.mapPan=m.centre-moved*(1/m.scale)-g.me().p;
+  g.mapPan=m.centre-V{moved.x/m.scaleX,moved.y/m.scaleY}-g.me().p;
   g.mapDragged=true;g.dragFrom=g.mouse.at;
   g.mapPan=Atlas(g).centre-g.me().p;
  }else if(type==0x402&&button==1){
@@ -55,14 +57,14 @@ void atlasRoads(Atlas m,bool detail=true){
   for(int a:rows)if(a>y&&a<y+h)patch(x,a-53,i==5?1780:w,106,0x354155);
  }
  for(int y=65;y<481;y+=4)for(int x=34;x<634;x+=4){
-  V p=m.centre+(V{double(x-334),double(y-273)})*(1./m.scale);
+  V p=m.world({double(x),double(y)});
   if(!mainIslandLand(p))continue;
   bool district=false;
   for(int i=0;i+1<int(zones.size());i++)if(zones[i].r.covers(p)){district=true;break;}
   if(!district)b(x,y,4,4,mainlandGround(p));
  }
  for(int id=0;id<int(size(zones));id++){
-  auto r=zones[id].r;int h=max(1,int(1/m.scale));
+  auto r=zones[id].r;int h=max(1,int(1/m.scaleY));
   for(int y=0;y<r.h;y+=h)for(int k:{0,1}){
    int cut=trimEdge(id,y,k);if(!cut)continue;
    int edge=k?r.x+r.w-cut:r.x+cut;
@@ -74,15 +76,19 @@ void atlasRoads(Atlas m,bool detail=true){
   auto [x,y,w,h]=s.strip(s.radius());
   patch(x,y,w,h,s.kind==Farm?0xbc975f:s.kind==Boulevard?0xead19b:0x354155);
  };
+ for(auto &s:interstateStreets){
+  auto [x,y,w,h]=s.strip(s.radius()+22);
+  patch(x,y,w,h,0x354155);
+ }
  for(auto &s:countryStreets)drawStreet(s);
  for(auto &s:cityStreets)drawStreet(s);
  for(auto r:spans){
   auto c=channelAround(r);patch(c.x,c.y,c.w,c.h,0x10536a);
  }
  for(auto r:spans)patch(r.x,r.y,r.w,r.h,0xf1c684);
- if(m.centre.y+210/m.scale>shoreY){
+ if(m.centre.y+210/m.scaleY>shoreY){
   for(int y=65;y<481;y+=2)for(int x=34;x<634;x+=2){
-   V p=m.centre+(V{double(x-334),double(y-273)})*(1./m.scale);
+   V p=m.world({double(x),double(y)});
    if(p.y<11500)continue;
    auto tile=terrain(p);
    if(tile.soil)b(x,y,2,2,tile.soil==Wetland||tile.soil==Reed?0x488663:0x78b787);
@@ -138,19 +144,23 @@ void mapScreen(Game &g){
  if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
-  mark({3540,5980},"CYPRESS CROSSING",gold);
+  mark({3540,5980},countyBase==CountyBase::Reference?"CYPRESS CREEK":"CYPRESS CROSSING",gold);
   mark({9680,2720},"PEN CITY",cream);
   mark(ruralRacePath[0],"T",gold);
   mark({14400,4480},"AIRPORT",cream);
   mark({6870,9880},"PORT",cream);
-  mark({4620,14500},"BLACKWATER SWAMP",mint);
-  mark(parrotCoveCenter,"PARROT COVE",gold);
+  mark({4620,14500},countyBase==CountyBase::Reference?"EVERGLADES":"BLACKWATER SWAMP",mint);
+  mark(parrotCoveCenter,countyBase==CountyBase::Reference?"CAYO VISTA":"PARROT COVE",gold);
+  mark({7200,4160},"I75",gold);
+  mark({11200,3840},"I95",gold);
  }else{
   mark({9600,1920},"DOWNTOWN",cream);
   mark({10860,320},"QUAY",ice);
   mark({7680,3840},"FREIGHT",gold);
   mark({14400,4480},"AIRPORT",cream);
-  mark({3800,5440},"MAIN STREET",gold);
+  mark({3800,5440},countyBase==CountyBase::Reference?"CYPRESS CREEK":"MAIN STREET",gold);
+  mark({7200,4160},"I75",gold);
+  mark({11200,3840},"I95",gold);
   mark({5140,31040},"MARINA",ice);
  }
  if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){

@@ -41,7 +41,7 @@ struct RegionState {
 constexpr V racePath[]={{640,2245},{1600,4160},{1600,8000},{1600,9920},{4800,9920},{7040,9920}};
 constexpr V ruralRacePath[]={{3520,4800},{4800,5440},{4800,7360},{2240,7360},{2240,5440},{3520,4800}};
 constexpr V cargo[]={{3840,4074},{7040,6809},signalBox,{8960,10146},{5760,10148},parrotCoveCenter};
-const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE","PARROT COVE UNION"};
+const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE","CAYO VISTA UNION"};
 constexpr V directions[]={{1,0},{0,1},{-1,0},{0,-1}};
 struct Crossing {
  V p;

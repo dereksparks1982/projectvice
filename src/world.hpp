@@ -76,6 +76,8 @@ unsigned terrainRevision=0;
 bool terrainOnly=false;
 bool worldWiped=false;
 bool builderWorld(){return terrainOnly||worldWiped;}
+enum class CountyBase{Reference,Classic};
+CountyBase countyBase=CountyBase::Reference;
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
@@ -137,7 +139,7 @@ void setup(){
  sites.push_back({{3890,681,150,142},0xd9837d,"PEARL",false});
  sites.push_back({{5590,9640,340,130},0xd8cbb0,"MASON'S",false});
  sites.push_back({{4270,1090,158,160},0xc1986d,"ICE",true});
- // Cypress Crossing grew around the county road, feed store and boat ramp.
+ // Cypress Creek grew around the county road, feed store and boat ramp.
  sites.push_back({{3000,5140,270,155},0xa95646,"CYPRESS FEED",false,Barn});
  sites.push_back({{3640,5190,200,130},0xb96c49,"TIN ROOF DINER",false});
  sites.push_back({{3850,5200,155,120},0x8f7658,"POST",false});
@@ -240,7 +242,7 @@ bool openAt(V p,int k=8){
 string region(V p){
  if(p.y>=11500)return southernName(p);
  if(penCityAt(p))return "PEN CITY";
- if(ruralTownAt(p))return "CYPRESS CROSSING";
+ if(ruralTownAt(p))return countyBase==CountyBase::Reference?"CYPRESS CREEK":"CYPRESS CROSSING";
  for(auto &zone:zones)if(zone.r.covers(p)){
   if(zone.r.x==20&&p.y<1920)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
   if(zone.r.x==5780&&p.y<1920&&p.x<8320)return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";
@@ -299,7 +301,7 @@ void sawgrassTuft(int x,int y,unsigned n){
 }
 bool builtDistrictAt(V p){
  for(int i=0;i+1<int(zones.size());i++)
-  if(zones[i].name!="CYPRESS CROSSING"&&zones[i].r.covers(p))return true;
+  if(zones[i].name!="CYPRESS CROSSING"&&zones[i].name!="CYPRESS CREEK"&&zones[i].r.covers(p))return true;
  for(auto &s:sites)if(s.r.covers(p,48))return true;
  return false;
 }

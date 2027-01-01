@@ -7,7 +7,7 @@ string regionalHint(Game &g){
  if(g.me().car<0&&!g.afloat()&&g.service(Clinic))return "F FIRST AID $10";
  int station=g.station(),k=g.pier();
  if(g.atStory())return g.s.coast.stage==4?
-  (samePlace(g.me().p,cargo[5],86)?"F  DELIVER LEDGER TO PARROT COVE UNION":
+  (samePlace(g.me().p,cargo[5],86)?(countyBase==CountyBase::Reference?"F  DELIVER LEDGER TO CAYO VISTA UNION":"F  DELIVER LEDGER TO PARROT COVE UNION"):
    samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
  if(station>=0){
   if(g.me().car>=0)return (g.fuelPrice()?"F  GAS "+g.money(min(g.fuelPrice(),g.me().money)):"TANK FULL")+string("   B  REPAIR $35");

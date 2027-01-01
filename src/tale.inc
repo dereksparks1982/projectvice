@@ -60,7 +60,7 @@ void startStory(){
 }
 string taleName(){
  if(s.tale.step==TaleStore)return "MASON'S";
- if(s.tale.step==TaleRun)return "BLACKWATER SWAMP";
+ if(s.tale.step==TaleRun)return countyBase==CountyBase::Reference?"EVERGLADES":"BLACKWATER SWAMP";
  if(s.tale.step==TaleLieLow)return "OLD SHACK";
  return "LUCERO GAS";
 }
@@ -70,7 +70,8 @@ string taleObjective(){
   case TaleStore:return "HELP KIT   /   F AT THE GUARD";
   case TaleDrive:return "FIRST JOB TOGETHER   /   LUCERO GAS";
   case TaleHoldup:return "AT THE TILL, WITH A GUN, PRESS F";
-  case TaleRun:return "GET OUT   /   DRIVE TO THE BLACKWATER SWAMP";
+  case TaleRun:return countyBase==CountyBase::Reference?"GET OUT   /   DRIVE TO THE EVERGLADES":
+   "GET OUT   /   DRIVE TO THE BLACKWATER SWAMP";
   case TaleDitch:return me().car>=0?"STOP AND DITCH THE CAR   /   E":"WALK AWAY FROM THE CAR";
   case TaleLieLow:return "FIND THE OLD SHACK AND LIE LOW   /   F";
  }
@@ -242,7 +243,7 @@ void taleTick(double dt){
   else if(guard.hp<Bystander{}.hp)kitBreaksFree("KIT: GOOD SWING. COME ON, BEFORE HE GETS UP.");
   return;
  }
- if(t.step==TaleRun&&me().p.y>13600&&region(me().p)=="BLACKWATER SWAMP"){
+ if(t.step==TaleRun&&me().p.y>13600&&region(me().p)==taleName()){
   t.step=TaleDitch;t.car=me().car;note("THE GLADES. THE CAR HAS TO GO.",4);
  }
  if(t.step==TaleDrive||t.step==TaleHoldup){

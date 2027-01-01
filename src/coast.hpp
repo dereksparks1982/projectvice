@@ -15,6 +15,10 @@ struct Street{
   return vertical?Rect{x-r,y-r,2*r,end-y+2*r}:Rect{x-r,y-r,end-x+2*r,2*r};
  }
 };
+constexpr Street interstateStreets[]={
+ {1600,4160,12480,false,Boulevard},
+ {11200,1600,16000,true,Boulevard}
+};
 // The freight road continues to the airfield. Local streets stop at the
 // warehouse yards and the park rather than cutting through every block.
 constexpr Street cityStreets[]={
@@ -36,7 +40,8 @@ constexpr Street countryStreets[]={
 };
 bool plannedArea(V p){
  return penCity.covers(p,1)||ruralTown.covers(p,1)||Rect{5760,5100,1400,700}.covers(p)||
-  Rect{8310,5100,660,3880}.covers(p);
+  Rect{8310,5100,660,3880}.covers(p)||Rect{1500,4076,11000,168}.covers(p)||
+  Rect{11116,1600,168,14400}.covers(p);
 }
 template<size_t N> const Street* streetAt(const Street (&streets)[N],V p,int radius){
  const Street *found=nullptr;
@@ -46,11 +51,14 @@ template<size_t N> const Street* streetAt(const Street (&streets)[N],V p,int rad
  return found;
 }
 const Street* plannedStreet(V p,int radius=100){
+ if(auto s=streetAt(interstateStreets,p,radius))return s;
  if(p.x>=7200&&p.y<=11284)if(auto s=streetAt(cityStreets,p,radius))return s;
  if(p.x<7500&&p.y>=4000&&p.y<7500)return streetAt(countryStreets,p,radius);
  return nullptr;
 }
+bool channelWater(V p);
 bool mainlandStreet(V p,int radius){
+ if(channelWater(p))return false;
  if(plannedStreet(p,radius))return true;
  for(auto r:spans)if(r.covers(p))return true;
  if(plannedArea(p))return false;
@@ -68,6 +76,11 @@ Rect channelAround(Rect r){
 bool channelWater(V p){
  if(!terrainOnly)for(auto r:spans)if(r.covers(p))return false;
  for(auto r:spans)if(channelAround(r).covers(p))return true;
+ for(auto [cx,cy,rx,ry]:array<array<int,4>,2>{{
+      {{6200,2150,420,250}},{{4520,2650,230,165}}}}){
+  double dx=(p.x-cx)/rx,dy=(p.y-cy)/ry;
+  if(dx*dx+dy*dy<1)return true;
+ }
  return false;
 }
 int trimEdge(int id,int row,bool east);
@@ -119,10 +132,18 @@ bool readCounty(istream &input){
  if(input>>tag)return false;
  zones.swap(landmass);spans.swap(bridges);cuts.swap(corners);return true;
 }
-bool loadCounty(){
- ifstream in(filesystem::read_symlink("/proc/self/exe").parent_path()/"county.map");
+const char* countyBaseName(CountyBase base){
+ return base==CountyBase::Reference?"REFERENCE MAP":"CLASSIC COUNTY";
+}
+filesystem::path countyFile(CountyBase base){
+ return filesystem::read_symlink("/proc/self/exe").parent_path()/
+  (base==CountyBase::Reference?"county.map":"county-classic.map");
+}
+bool loadCounty(CountyBase base){
+ ifstream in(countyFile(base));
  return readCounty(in);
 }
+bool loadCounty(){return loadCounty(countyBase);}
 constexpr int cols[]={320,960,1600,2240,2880,3520,4160,4800,5440,6080,6720,7360,8000,8640,9280,9920,10560,11200,11840,12480,13120,13760,14400,15040,15680,16320};
 constexpr int rows[]={320,960,1600,2240,2880,3520,4160,4800,5440,6080,6720,7360,8000,8640,9280,9920,10560,11200};
 // Sloped headlands are cut from the same ground mask used by the map,
@@ -135,6 +156,8 @@ int trimEdge(int id,int row,bool east){
   double t=clamp(row/double(limit),0.,1.);
   double coast=east?660+920*sin(t*2*PI+1.15)+380*sin(t*5*PI):
    520+780*sin(t*2*PI-.25)+320*sin(t*5*PI+1.4);
+  if(countyBase==CountyBase::Reference)
+   coast+=east?2600*pow(t,1.65):1050*pow(t,1.55);
   n=max(n,max(150,int(coast)));
  }
  return n<=0?0:n+((row/16+id*7)%5)*3;

@@ -258,6 +258,22 @@ void startEdit(){
  if(terrainOnly){catalogue=TerrainTab;paletteTop=0;pickBrush(LandPaint);}
  applyTerrain(draft);
 }
+bool switchCountyBase(CountyBase next){
+ if(next==countyBase)return true;
+ if(!history.empty()||!roadDraftNodes.empty()||!pendingWater.empty()||fillJob.target){
+  editStatus="SAVE OR DISCARD MAP EDITS FIRST";return false;
+ }
+ CountyBase previous=countyBase;
+ if(!loadCounty(next)){editStatus="MAP DATA INVALID / BASE UNCHANGED";return false;}
+ countyBase=next;setup();world={};
+ if(!world.read(worldName())){
+  countyBase=previous;loadCounty(previous);setup();world={};world.read(worldName());
+  editStatus="MAP LAYER INVALID / BASE UNCHANGED";return false;
+ }
+ startEdit();workingView();
+ editStatus=string("BASE: ")+countyBaseName(countyBase)+" / MAP EDITS SEPARATE";
+ return true;
+}
 V spot(){
  V q=camera+(mouse.at-center)*(1/editorScale());
  return {floor(q.x/32)*32+16,floor(q.y/32)*32+16};
@@ -1186,7 +1202,7 @@ void editKey(int key){
   if(key==13){finishRoad();return;}
   if(key==27){roadDraftNodes.clear();editStatus="ROAD CANCELLED";return;}
   if(key=='u'){roadDraftNodes.pop_back();editStatus="LAST ROAD POINT REMOVED";return;}
-  if(key=='s'||key=='v'||key=='e'||key=='b'||key=='0'||key=='r'||key==1073741893){
+  if(key=='s'||key=='v'||key=='e'||key=='b'||key=='g'||key=='0'||key=='r'||key==1073741893){
    editStatus="FINISH OR CANCEL THE ROAD FIRST";return;
   }
  }
@@ -1225,6 +1241,10 @@ void editKey(int key){
   editStatus="BRUSH "+to_string(brushRadius*2+1)+" CELLS";return;
  }
  if(terrainOnly&&key=='m'){overview();return;}
+ if(key=='g'){
+  switchCountyBase(countyBase==CountyBase::Reference?CountyBase::Classic:CountyBase::Reference);
+  return;
+ }
  if(key=='k'){camera=terrainOnly?terrainWorld(parrotCoveCenter):parrotCoveCenter;editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
  if(key=='f'){loadReference(referencePath());return;}

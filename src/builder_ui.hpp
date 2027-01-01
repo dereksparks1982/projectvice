@@ -573,7 +573,8 @@ void builderPanel(Game &g){
    overlay=string(brushes[PowerLine+n])+" "+to_string(g.connectedBuildings[n])+"/"+to_string(g.buildingCount)+" LINKED  PINK OFFLINE";
   }
   txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
- }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
+ }else if(terrainOnly)txt("G SWITCH BASE: "+string(countyBaseName(countyBase))+"   / FIND   P SAMPLE   F REF   B IMPORT   E EXPORT",14,486,1,ice,-1);
+ else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
  if(networkTool(g.brush))
   txt(g.editMode==EditErase?"BULLDOZE / CLICK REMOVES WHOLE ROAD / U UNDO":string(brushes[g.brush])+" / DRAG AND RELEASE TO BUILD / SELECT DRAGS POINTS",14,500,1,cream,-1);
  else txt(string(g.editMode==EditErase?"BULLDOZE":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);

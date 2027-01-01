@@ -137,17 +137,61 @@ int tests(bool images){
  }
  check(g.s.count>20&&g.s.count<=fleet,"vehicle capacity");
  check(keys.size()==size(chars),"font");
- for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),"valid parked vehicle "+to_string(i));
+ for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),
+  "valid parked vehicle "+to_string(i)+" @ "+to_string(int(g.s.cars[i].p.x))+"/"+to_string(int(g.s.cars[i].p.y)));
  check(g.walk(g.me().p)&&g.walk(g.other().p),"spawn on pavement");
  check(!openAt({1280,730}),"building walls");
  check(land({3400,1400})&&land({9500,6000})&&land({6800,11480}),"continuous main island");
  check(mainIslandLand({11640,6240})&&mainIslandLand({1500,8000}),"main island terrain mask");
  check(!land({90,9000})&&!land({16620,9000}),"open water outside main island");
+ check(mainIslandLand({14500,1000})&&!mainIslandLand({14500,11000}),
+  "reference peninsula narrows toward its southern point");
+ check(channelWater({6200,2150})&&!land({6200,2150})&&land({7000,2150}),
+  "reference map has a navigable inland lake");
+ check(mainlandStreet({7000,4160},90)&&mainlandStreet({11200,9000},90),
+  "I-75 and I-95 are part of the traversable road plan");
+ Atlas referenceAtlas(g);V mapStart=referenceAtlas.point({0,0}),mapEnd=referenceAtlas.point({double(MX),double(MY)});
+ check(abs(mapStart.x-34)<1&&abs(mapStart.y-65)<1&&abs(mapEnd.x-634)<1&&abs(mapEnd.y-481)<1,
+  "reference map overview fills the atlas with the full peninsula and Keys");
  check(mainlandBiome({1500,8000})==MangroveCoast&&mainlandBiome({5000,9000})==BlackwaterMarsh&&
   mainlandBiome({12000,5000})==PineFlatwoods&&mainlandBiome({14500,5000})==CoastalBeach,
   "south Florida mainland biomes");
- check(region({3540,5980})=="CYPRESS CROSSING"&&ruralTownAt({3000,6000}),
-  "distinct rural town region");
+ check(region({3540,5980})=="CYPRESS CREEK"&&ruralTownAt({3000,6000})&&
+  region({5000,14500})=="EVERGLADES"&&region(parrotCoveCenter)=="CAYO VISTA",
+  "reference map has distinct Cypress Creek, Everglades, and Cayo Vista regions");
+ auto referenceZones=zones;auto referenceSpans=spans;auto referenceCuts=cuts;
+ CountyBase previousBase=countyBase;
+ bool classicLoaded=loadCounty(CountyBase::Classic);
+ countyBase=CountyBase::Classic;
+ bool classicNames=classicLoaded&&region({3540,5980})=="CYPRESS CROSSING"&&
+  region({5000,14500})=="BLACKWATER SWAMP"&&region(parrotCoveCenter)=="PARROT COVE";
+ countyBase=CountyBase::Reference;
+ bool referenceLoaded=loadCounty(CountyBase::Reference);
+ zones=move(referenceZones);spans=move(referenceSpans);cuts=move(referenceCuts);
+ countyBase=previousBase;
+ check(classicNames&&referenceLoaded&&worldName(CountyBase::Reference)!=worldName(CountyBase::Classic),
+  "classic county remains selectable with an independent editor layer");
+ {
+  auto data=fs::temp_directory_path()/("pv-map-base-"+to_string(steady_clock::now().time_since_epoch().count()));
+  fs::create_directories(data);
+  const char* previousData=getenv("XDG_DATA_HOME");
+  bool hadPreviousData=previousData!=nullptr;string previousDataPath=hadPreviousData?previousData:"";
+  setenv("XDG_DATA_HOME",data.c_str(),1);
+  Canvas referenceLayer,classicLayer;
+  referenceLayer.path=worldName(CountyBase::Reference);
+  classicLayer.path=worldName(CountyBase::Classic);
+  bool madeLayers=referenceLayer.write({{Crate,{15100,9500},0,5}})&&
+   classicLayer.write({{Bench,{15100,9500},0,5}});
+  world={};g.startEdit();g.editKey('g');
+  bool classicSelected=countyBase==CountyBase::Classic&&world.objects.size()==1&&world.objects[0].type==Bench;
+  g.editKey('g');
+  bool referenceSelected=countyBase==CountyBase::Reference&&world.objects.size()==1&&world.objects[0].type==Crate;
+  check(madeLayers&&classicSelected&&referenceSelected,"editor switches bases without mixing saved edits");
+  countyBase=CountyBase::Reference;loadCounty(countyBase);setup();world={};terrainImage={};roadPaths.clear();
+  applyTerrain({});g.init();
+  if(hadPreviousData)setenv("XDG_DATA_HOME",previousDataPath.c_str(),1);else unsetenv("XDG_DATA_HOME");
+  fs::remove_all(data);
+ }
  check(region({9680,2720})=="PEN CITY"&&penCityAt({9680,2720})&&
   penCity.w*penCity.h>=2*ruralTown.w*ruralTown.h,
   "dense city is distinct and at least twice the rural town footprint");
@@ -180,6 +224,8 @@ int tests(bool images){
   });
  };
  check(pavedRoute({3520,5440},{12480,4160}),"GPS follows Main Street to the airport without crossing fields");
+ check(pavedRoute({1600,4160},{12480,4160})&&pavedRoute({11200,1600},{11200,10000}),
+  "I-75 and I-95 connect across the playable mainland");
  check(pavedRoute({8640,4160},mile[0]),"Pen City connects to the coastal highway");
  check(pavedRoute(parrotCoveCenter,{5940,31040}),"island main street reaches the marina");
  check(baseSurface({2880,6500})==SurfaceDirt&&baseSurface({5440,6080})==SurfaceGrass&&

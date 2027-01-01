@@ -51,8 +51,8 @@
  check(g.me().money==415,"wreck paid once");
  g.init();g.me().p=ports[2].quay();g.s.time=156;action(g,'f');check(g.pier()==2,"ferry delayed by storm");
  g.s.time=197;action(g,'f');check(g.pier()==8,"ferry returns after storm");
- check(region(parrotCoveCenter)=="PARROT COVE"&&land(parrotCoveCenter)&&openAt(cargo[5]),
-  "Parrot Cove is a traversable story destination");
+ check(region(parrotCoveCenter)=="CAYO VISTA"&&land(parrotCoveCenter)&&openAt(cargo[5]),
+  "Cayo Vista is a traversable story destination");
  for(int ending:{1,2,3}){
   g.init();action(g,'p');action(g,'5');
   for(int n=0;n<3;n++){g.me().p=cargo[n];check(openAt(g.me().p),"story point");action(g,'f');}
@@ -86,7 +86,10 @@
   auto &a=g.s.cars[j];if(!a.traffic)continue;
   V old=a.p;double ang=a.a;g.trafficTick(j,step);
   double moved=(old-a.p).len();mileage[j]+=moved;
-  if(!land(a.p,14)||moved>5)bounded=false;
+  if(!land(a.p,14)||moved>5){
+   if(bounded)cout<<"Traffic boundary: "<<j<<" @ "<<a.p.x<<"/"<<a.p.y<<" moved "<<moved<<endl;
+   bounded=false;
+  }
   if(abs(sin(ang-a.a))>.001)turns++;
  }
  for(int j=0;j<g.s.count;j++)if(g.s.cars[j].traffic){

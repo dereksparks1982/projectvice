@@ -146,14 +146,16 @@ void dispatch(){
  view=0;
  if(s.coast.ending){
   const char* ending[]={"","CASA LUNA OWNS THE WATERFRONT","COUNTY BOSS INDICTED   /   FRONT PAGE",
-   "PARROT COVE UNION KEEPS THE LEDGER OFF THE BOOKS"};
+   countyBase==CountyBase::Reference?"CAYO VISTA UNION KEEPS THE LEDGER OFF THE BOOKS":
+    "PARROT COVE UNION KEEPS THE LEDGER OFF THE BOOKS"};
   note(ending[s.coast.ending]);return;
  }
  if(!s.coast.stage)s.coast.stage=1;
  trip().pin={};
  const char* tips[]={"","A TRUCK VANISHED. CHECK TANK FARM ON FOOT.",
   "ASK THE FISHERMAN ON NETTLE KEY.","TAKE A BOAT EAST TO RADIO CAY. CHECK THE MAST.",
-  "SELL TO CASA LUNA, TELL THE GAZETTE OR TAKE IT TO PARROT COVE. M FOR MAP."};
+  countyBase==CountyBase::Reference?"SELL TO CASA LUNA, TELL THE GAZETTE OR TAKE IT TO CAYO VISTA. M FOR MAP.":
+   "SELL TO CASA LUNA, TELL THE GAZETTE OR TAKE IT TO PARROT COVE. M FOR MAP."};
  note(tips[s.coast.stage],6);
 }
 void investigate(){
@@ -161,7 +163,9 @@ void investigate(){
  if(c.stage==4){
   bool press=samePlace(me().p,cargo[4],86);
   bool unionHall=samePlace(me().p,cargo[5],86);
-  if(unionHall){me().money+=650;c.ending=3;news(5);note("PARROT COVE UNION BUYS THE LEDGER   /   +$650",7);}
+  if(unionHall){me().money+=650;c.ending=3;news(5);
+   note(countyBase==CountyBase::Reference?"CAYO VISTA UNION BUYS THE LEDGER   /   +$650":
+    "PARROT COVE UNION BUYS THE LEDGER   /   +$650",7);}
   else if(press){me().money+=480;c.ending=2;news(3);note("GAZETTE EXPOSES COUNTY BOSS   /   +$480",7);}
   else{me().money+=900;c.ending=1;report(s.active,2,me().p);news(2);
    note("CASA LUNA PAYS $900. THE SHERIFF KNOWS.",7);}

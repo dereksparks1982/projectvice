@@ -504,7 +504,7 @@
  }
  check(abs(corner.lateral)<2&&abs(corner.yaw)<.5,"ordinary fast corner keeps rear stable");
  check(abs(handbrake.lateral)>abs(corner.lateral)+1.5,"handbrake retains deliberate slide response");
- check(inParrotCove({5800,30900})&&!inParrotCove({3520,32700})&&region({5800,30900})=="PARROT COVE",
-  "Parrot Cove has an elongated outline and correct region");
+ check(inParrotCove({5800,30900})&&!inParrotCove({3520,32700})&&region({5800,30900})=="CAYO VISTA",
+  "Cayo Vista has an elongated outline and correct region");
  fs::remove(file+".bak");fs::remove(file);fs::remove(tmp);
 }

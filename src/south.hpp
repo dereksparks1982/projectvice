@@ -29,7 +29,7 @@ constexpr V mile[]={{8640,11170},{8640,13500},{11800,13500},{12480,14500},
 constexpr V trail[]={{11520,15500},{8550,15500},{6880,14600},{4710,15200},{2640,15140},{2030,16800}};
 constexpr V creek[]={{200,16900},{2260,16900},{3680,16240},{5200,15400},{5870,13720},{7740,13200}};
 constexpr V fuelStops[]={{12395,14200},{4820,15163},{14170,21550},{9770,27142},{1600,29290},{3520,31180}};
-constexpr const char* keyNames[]={"GATEWAY","SAWGRASS","TARPON","GULL REEF","LAST STOP","PARROT COVE"};
+constexpr const char* keyNames[]={"GATEWAY","SAWGRASS","TARPON","GULL REEF","LAST STOP","CAYO VISTA"};
 Tile sourceTile(V p){
  if(p.y<shoreY||p.x<0||p.x>=sourceWidth||p.y>=sourceHeight)return {};
  return south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
@@ -111,8 +111,10 @@ void southernCounty(){
  lane({3910,30200},{3910,30680});
 }
 string southernName(V p){
- if(parrotCove.covers(p))return "PARROT COVE";
- if(p.y<19750)return p.x<10100?"BLACKWATER SWAMP":p.x>13700?"GULL BEACH":"REED BAY";
+ if(parrotCove.covers(p))return countyBase==CountyBase::Reference?"CAYO VISTA":"PARROT COVE";
+ if(p.y<19750)return p.x<10100?
+  countyBase==CountyBase::Reference?"EVERGLADES":"BLACKWATER SWAMP":
+  p.x>13700?"GULL BEACH":"REED BAY";
  return "GULL REEF CAUSEWAY";
 }
 void southSites(){
@@ -133,7 +135,7 @@ void southSites(){
  sites.push_back({{4160,30760,244,158},0xe2b461,"DAILY GULL",false});
  sites.push_back({{4040,30440,326,196},0x879db2,"OLD CUSTOMS",true});
  sites.push_back({{4730,30610,272,240},0xe2ac80,"BEACH HOTEL",false});
- sites.push_back({{5140,30770,234,142},0x63b7cc,"COVE MARINA",false});
+ sites.push_back({{5140,30770,234,142},0x63b7cc,"CAYO MARINA",false});
  sites.push_back({{4770,31200,324,124},0xc66d56,"FISH MARKET",true});
  sites.push_back({{2380,30790,310,118},0xdd9561,"BOAT WORKS",false,Warehouse});
 }
