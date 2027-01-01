@@ -10,6 +10,16 @@ The category bar stays visible. **Terrain** opens first: blue Water, tan Land, g
 
 To draw an island, choose **Terrain → Wipe Map**, then confirm. Zoom in and trace a closed shore with **Land** and **Pencil / 1 Cell**. Choose **Grass**, click **Bucket Fill**, then click inside. The bucket follows matching ground up, down, left and right, not through diagonal corners. If the fill reaches the map edge, check for gaps before applying. **Esc** cancels a running or pending fill. Choose **Paint** to return to brushing.
 
+## Road networks
+
+Choose **Roads → 2 Lane, 4 Lane, 6 Lane or Dirt Road**. Click points to trace the road; the preview bends through them. Click **Finish** or press **Enter** to build it, **U** removes the last point before building, and **Cancel** or **Esc** abandons the preview. Endpoints snap to nearby existing road points, and crossing roads connect. Roads over water are driveable bridges. The existing **Road** paint brush remains available for free-form surfaces.
+
+Choose **Select** and drag a road's points to reshape it; **X** deletes the selected road and **U** undoes a change. Asphalt roads get automatic center and lane markings; dirt roads are unmarked. **Yellow Line**, **White Line** and **Erase Lines** let you paint over or hide markings. Press **O** to rotate manual markings, or use **Line** for a straight run. Erasing a manual marking with the general Eraser restores the automatic marking underneath.
+
+These roads provide a driveable surface and connect to the existing road-cell traffic preview. Lane markings and widths do not yet give traffic lane-changing, intersection priority, or collision avoidance.
+
+In playtest, entering a vehicle aligns the camera once when it reaches a road. It stays fixed when you turn. Press **[ / ]** for quarter-turns, or **C** on a road to align it again. Walking and aiming follow the rotated view.
+
 Place a **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** on open land or a painted road using the Props layer. In **V** playtest they follow connected road cells, turning back at dead ends, or ride across open ground. Each playtest starts at the saved or draft placements. Officers ride without pursuing the player.
 
 The top tabs switch departments. Click a thumbnail on the left to paint, or its **+** to pin it to **Favorites** for the current session. **-** unpins it. Scroll the catalogue or use **Prev / Next**. Click the search field or press **/** to search all departments. Click a result or press Enter to use the first match. The lower toolbar provides undo, redo, brush size, zoom, overview, planning views, save and playtest.
@@ -129,7 +139,7 @@ The working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.world` (norma
 ~/Documents/ProjectVice/Peninsula-City.pvmap
 ```
 
-The `.pvmap` file is plain text. Maps with painted terrain use PEN7, which stores runs of matching colors separately from objects. Maps without terrain paint still use PEN6. PEN1 through PEN6 maps load without rewriting the original file. Older builds cannot read PEN7. Export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
+The `.pvmap` file is plain text. Maps with road networks or manual markings use PEN8, preserving editable road points and types. Maps with painted terrain use PEN7; maps with neither still use PEN6. PEN1 through PEN7 maps load without rewriting the original file. Older builds cannot read PEN8. Export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
 
 To share the whole local project, run `sh tools/export-project.sh` from the project directory. It creates `~/Documents/ProjectVice/ProjectVice-local.tgz`; give a different output path as an argument to keep multiple exports. It includes tracked files and non-ignored untracked files, including uncommitted changes. Review untracked files first with `git ls-files --others --exclude-standard`: they may be included. Ignored game saves, editor drafts and Git history are excluded; export the map separately with **E**. Existing archives are not overwritten.
 

@@ -150,11 +150,15 @@ void blankScene(Game &g){
   }
  }
  paintedTerrain();
+ if(terrainOnly&&(g.view!=8||g.layerShown(RoadPaint))){
+  drawNetworkMarkings(g.camera,1.);
+  origin({W*.5-g.camera.x,H*.5-g.camera.y});
+ }
  earthArt(s.earth,g.camera);
  auto &objects=g.view==8?g.draft:world.objects;
  if(g.view==8&&g.layerShown(Residential))for(auto &a:objects)if(zoneTool(a.type))planArt(a,s.time,true);
  for(auto &a:objects)
-  if(a.type!=WorldWipe&&!zoneTool(a.type)&&(g.view!=8||g.layerShown(a.type))&&
+  if(a.type!=WorldWipe&&!zoneTool(a.type)&&!markingTool(a.type)&&(g.view!=8||g.layerShown(a.type))&&
      (!terrainOnly||g.view==8||!actorTool(a.type)))planArt(a,s.time,g.view==8);
  if(terrainOnly&&g.view==8){origin();return;}
  for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
@@ -193,12 +197,25 @@ void blankScene(Game &g){
  }
  origin();
 }
+void rotateStreetScene(Game &g){
+ if(abs(remainder(g.streetCameraAngle,2*PI))<1e-6)return;
+ static vector<U> source(W*H);
+ copy(buf.begin(),buf.end(),source.begin());
+ double c=cos(g.streetCameraAngle),s=sin(g.streetCameraAngle),scale=g.streetCameraScale();
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  double dx=(x+.5-center.x)/scale,dy=(y+.5-center.y)/scale;
+  int sx=clamp(int(floor(center.x+dx*c-dy*s)),0,W-1);
+  int sy=clamp(int(floor(center.y+dx*s+dy*c)),0,H-1);
+  buf[y*W+x]=source[sy*W+sx];
+ }
+}
 void blankDraw(Game &g){
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
+  rotateStreetScene(g);
   string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  F EXIT";
-  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  F12 EDIT  SPACE SIM  1-3 "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  [ ] CAMERA  C ALIGN  F12 EDIT  SPACE SIM  1-3 "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
   if(!g.view&&g.phoneOpen){
    box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
    txt("1 CALL A CAB   2 INFORMANT   3 COURIER JOB",480,251,2,cream);

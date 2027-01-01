@@ -109,7 +109,7 @@ void decor(int type,V p,double t){
  drawingPlacedNature=wasPlaced;
 }
 U editorGround(V p){
- if(editedRoad(p))return road;
+ if(editedRoad(p))return networkRoadColor(terrainKey(p));
  if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
  V q=terrainOnly?p*(1./terrainScale):p;
@@ -136,7 +136,8 @@ U editorGround(V p){
     auto &row=terrainImage.overviewRow(y-y0,step);
     for(int x=max(184,x0);x<min(744,x0+int(row.size()));x++){
      int color=row[x-x0];
-     if(color&&buf[y*W+x]!=road)buf[y*W+x]=inkColors[color];
+     V p=g.camera+(V{double(x),double(y)}-center)*(1/scale);
+     if(color&&!editedRoad(p))buf[y*W+x]=inkColors[color];
     }
    }
   }
@@ -152,11 +153,13 @@ U editorGround(V p){
    b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
   }
   for(auto &a:g.draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
+   if(markingTool(a.type))continue;
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
    U c=studioTool(a.type)?finishes[a.price-1]:a.type>=Cyclist?planColor(a.type):a.type==TownBuilding?0x9d8276:a.type<=Paving?array<U,4>{0x619e6b,0xffdf97,road,0xb1a299}[a.type]:
     g.propLayer(a.type)==1?0x34795b:g.propLayer(a.type)==2?cream:pink;
    int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);
   }
+  if(g.layerShown(RoadPaint))drawNetworkMarkings(g.camera,scale);
  }
 void apartment(Game &g){
  bool inside=g.atHome()&&g.me().car<0&&!g.file().stars&&g.file().pending.witness<0;
@@ -210,6 +213,17 @@ void cityLayer(Game &g,double t){
 }
 void brushIcon(int type,int x,int y){
  if(int color=terrainInk(type)){box(x-19,y-15,38,30,inkColors[color],cream,1);return;}
+ if(networkTool(type)){
+  box(x-17,y-15,34,30,type==RoadDirt?0x985e3f:road);
+  if(type!=RoadDirt)for(int j=-12;j<15;j+=8)b(x+j,y,5,2,gold);
+  return;
+ }
+ if(markingTool(type)){
+  box(x-17,y-15,34,30,road);
+  if(type==MarkClear)txt("X",x,y,2,pink);
+  else b(x-13,y-1,26,3,type==MarkYellow?gold:white);
+  return;
+ }
  if(studioTool(type)){studioArt({type,{double(x),double(y)},0,type==PhoneBooth?6:5});return;}
  if(type==LandPaint||type==WaterPaint||type==RoadPaint||type==ClearNature){
   box(x-16,y-16,32,32,type==WaterPaint?0x158aa6:type==LandPaint?0xc0b47c:type==RoadPaint?road:0x517b52);
@@ -282,6 +296,13 @@ void studioInspector(Game &g){
  b(752,389,200,2,road);
  txt(brushes[a.type],755,407,1,gold,-1);
  txt(g.hasSelection()?"SELECTED":"BRUSH",947,397,1,ice,1);
+ if(networkTool(g.brush)){
+  if(g.editMode==EditPaint){
+   b(753,421,95,30,road);b(854,421,96,30,road);
+   txt("FINISH",800,436,1,cream);txt("CANCEL",902,436,1,cream);
+  }else txt("DRAG POINT / X DELETE",851,436,1,cream);
+  return;
+ }
  if(studioTool(a.type)){
   b(870,402,80,19,road);txt("ROTATE "+to_string(90*a.owner),910,411,1,cream);
   for(int i=0;i<9;i++)box(753+22*i,426,21,26,finishes[i],i+1==a.price?white:ink,i+1==a.price?3:1);
@@ -354,6 +375,19 @@ void editorBounds(Game &g){
  if(y0>40&&y0<458)b(x0,y0,x1-x0,1,gold);
  if(y1>40&&y1<458)b(x0,y1-1,x1-x0,1,gold);
 }
+void roadPreviewLine(V a,V z,int thickness,U color){
+ V d=z-a;double lo=0,hi=1;
+ auto clip=[&](double p,double q){
+  if(abs(p)<1e-9)return q>=0;
+  double t=q/p;
+  if(p<0)lo=max(lo,t);else hi=min(hi,t);
+  return lo<=hi;
+ };
+ double m=thickness*.5+2;
+ if(clip(-d.x,a.x-(184-m))&&clip(d.x,744+m-a.x)&&
+    clip(-d.y,a.y-(40-m))&&clip(d.y,458+m-a.y))
+  line(a+d*lo,a+d*hi,thickness,color);
+}
 void builderPanel(Game &g){
  if(g.cityView){
   origin();g.cityStats();
@@ -410,6 +444,26 @@ void builderPanel(Game &g){
  editorBounds(g);
  V q=g.spot();
  bool insideMap=!terrainOnly||g.streetKey(q)>=0;
+ if(g.layerShown(RoadPaint)&&networkTool(g.brush)){
+  double scale=g.editorScale();
+  auto screen=[&](V p){return (p-g.camera)*scale+center;};
+  if(!g.roadDraftNodes.empty()){
+   RoadPath preview{g.roadDraftKind,g.roadDraftNodes};
+   if(g.editCanvas()&&insideMap)preview.nodes.push_back(g.snapRoadPoint(q));
+   auto points=roadCurve(preview);
+   for(size_t i=1;i<points.size();i++){
+    V a=screen(points[i-1]),z=screen(points[i]);
+    roadPreviewLine(a,z,max(1,int(roadWidth(preview.kind)*scale)),preview.kind==0?0x985e3f:road);
+    roadPreviewLine(a,z,1,mint);
+   }
+   for(V p:g.roadDraftNodes){
+    V s=screen(p);if(s.x>=184&&s.x<744&&s.y>=40&&s.y<458)box(s.x-4,s.y-4,9,9,mint,ink,1);
+   }
+  }
+  if(g.editMode==EditSelect)for(size_t i=0;i<roadPaths.size();i++)for(V p:roadPaths[i].nodes){
+   V s=screen(p);if(s.x>=184&&s.x<744&&s.y>=40&&s.y<458)box(s.x-4,s.y-4,9,9,int(i)==g.roadSelected?gold:mint,ink,1);
+  }
+ }
  if((g.editCanvas()&&insideMap)||g.cityConfirm){
   origin();
   auto preview=[&](V p,U c){
@@ -425,6 +479,7 @@ void builderPanel(Game &g){
    }
   }
   else if(g.bucket)preview(q,inkColors[terrainInk(g.brush)]);
+  else if(networkTool(g.brush)&&g.editMode==EditPaint)preview(q,mint);
   else if(g.editMode==EditPaint||g.editMode==EditErase)brushFootprint(g,q);
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
@@ -451,7 +506,7 @@ void builderPanel(Game &g){
   }else preview(q,gold);
   origin();
  }
- if(!g.editCanvas()&&g.brushPreviewSet&&!g.bucket&&!g.paintPrompt()&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&
+ if(!g.editCanvas()&&g.brushPreviewSet&&!g.bucket&&!networkTool(g.brush)&&!g.paintPrompt()&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&
     (g.editMode==EditPaint||g.editMode==EditErase)){
   brushFootprint(g,g.brushPreview);
  }
@@ -498,7 +553,9 @@ void builderPanel(Game &g){
   }
   txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
  }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
- txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);
+ if(networkTool(g.brush))
+  txt(string(brushes[g.brush])+" / CLICK POINTS / FINISH OR ENTER / SELECT DRAGS POINTS",14,500,1,cream,-1);
+ else txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);
  txt(worldWiped?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
  for(int i=0;i<int(size(studioActions));i++){
   int x=i*actionWidth;
@@ -551,7 +608,7 @@ void builderPanel(Game &g){
   if(!insideMap){
    box(int(g.mouse.at.x)+12,int(g.mouse.at.y)+12,100,19,ink,pink,1);
    txt("OUTSIDE MAP",int(g.mouse.at.x)+18,int(g.mouse.at.y)+21,1,white,-1);
-  }else if(!g.bucket&&(g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
+  }else if(!g.bucket&&!networkTool(g.brush)&&(g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
     brushSizeTag(g);
   cursor(g);
  }

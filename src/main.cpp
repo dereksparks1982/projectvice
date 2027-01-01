@@ -227,10 +227,13 @@ void pointerEvent(Game&g,const Event& ev){
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
-    g.editDragging=!g.bucket&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
+    g.editDragging=!g.bucket&&(!networkTool(g.brush)||g.editMode!=EditPaint)&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
       (g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);
+   }else if(g.roadNodeDragging&&(ev.type==0x400||(ev.type==0x402&&button==1))){
+    if(g.editCanvas())g.moveRoadNode(g.spot());
+    if(ev.type==0x402)g.roadNodeDragging=false;
    }else if((ev.type==0x400||(ev.type==0x402&&button==1))&&g.editDragging&&g.editCanvas()){
     V q=g.spot();
     if((q-g.editDragLast).len()>=32){

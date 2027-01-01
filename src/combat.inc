@@ -4,7 +4,11 @@ Mouse mouse;
 int hover=-1,category=0;
 Belt& belt(){return s.fight.heroes[s.active];}
 double zoom(){return mouse.zoom?1.65:1.;}
-V mouseWorld(){return camera+(mouse.at-center)*(1./zoom());}
+V mouseWorld(){
+ V p=(mouse.at-center)*(1./zoom());
+ if(terrainOnly&&view==0)p=streetCameraVector(p)*(1/streetCameraScale());
+ return camera+p;
+}
 V facing(){return (mouseWorld()-me().p).unit();}
 double jitter(){auto &n=s.fight.seed;n=n*1664525u+1013904223u;return ((n>>8)/8388608.)-1.;}
 void equip(int id){

@@ -272,7 +272,7 @@ int tests(bool images){
   auto finishFill=[&](){while(!g.fillJob.seeds.empty())g.advanceBucket();};
   check(g.palette()==vector<int>{WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint},"terrain opens with only labeled ground colors");
   click({120,20});auto roads=g.palette();
-  check(g.brush==RoadPaint&&find(roads.begin(),roads.end(),Grass)==roads.end(),"roads replace the terrain tools");
+  check(g.brush==RoadTwo&&find(roads.begin(),roads.end(),Grass)==roads.end(),"roads replace the terrain tools");
   click({40,20});click({60,395});click({600,376});
   check(!worldWiped&&!g.wipeConfirm&&g.history.empty(),"cancel wipe leaves draft untouched");
   click({60,395});click({340,376});
@@ -295,7 +295,7 @@ int tests(bool images){
   click({340,314});click({44,95});click(center);finishFill();click({340,314});
   check(terrainImage.painted==area&&terrainImage.get(0)==WaterInk&&terrainImage.get(area-1)==WaterInk&&g.draft.size()==1,"full canvas water consumes no object records");
   g.editKey('u');check(land(p),"full water undo restores land");g.editKey('r');
-  click({120,20});click(center);g.pickBrush(Crate);g.editCells({p+V{64,0}});
+  click({120,20});g.pickBrush(RoadPaint);click(center);g.pickBrush(Crate);g.editCells({p+V{64,0}});
   check(editedRoad(p)&&g.propAt(p+V{64,0})>=0&&g.draft.size()==3,"road and object placement still work after full canvas water");
   string path=file+".ocean";
   check(world.write(g.draft,path)&&fs::file_size(path)<300000,"uniform ocean exports compactly");
@@ -311,6 +311,88 @@ int tests(bool images){
    old<<Grass<<" 16 16 0 5\n";}
   check(g.importDraft(path)&&terrainImage.painted==999999&&g.draft.size()==1&&g.draft[0].type==Grass&&!land({16,16}),"migrate a full legacy map without losing surface overlays");
   g.discardDraft();check(!terrainImage.painted&&!worldWiped&&world.objects.empty(),"discard restores original map after playtest and import");
+  fs::remove(path);fs::remove(tmp);g.init();g.startEdit();
+ }
+ {
+  g.workingView();g.editZoom=0;g.camera={30000,30000};g.toggleWipe();g.pickBrush(RoadTwo);
+  g.mouse.at=center;V p=g.spot();
+  auto clickRoad=[&](V screen){point(0x401,1,screen);point(0x402,1,screen);};
+  clickRoad(center);g.editKey('s');g.pickBrush(LandPaint);
+  check(g.brush==RoadTwo&&g.roadDraftNodes.size()==1&&g.editStatus=="FINISH OR CANCEL THE ROAD FIRST","unfinished roads cannot be silently saved or replaced");
+  clickRoad(center+V{128,0});clickRoad(center+V{192,64});
+  check(g.roadDraftNodes.size()==3&&roadPaths.empty(),"road points preview without changing the map");
+  g.editKey(13);
+  check(roadPaths.size()==1&&roadPaths[0].kind==1&&editedRoad(p)&&baseSurface(p)==SurfaceHard,"two-lane road builds a driveable bridge over water");
+  fill(buf.begin(),buf.end(),0);drawNetworkMarkings(g.camera,1.);
+  int markKey=-1,markX=0,markY=0;
+  for(int y=230;y<330&&markKey<0;y++)for(int x=480;x<680;x++)if(buf[y*W+x]==gold){
+   V worldPoint=g.camera+V{double(x)-center.x,double(y)-center.y};
+   int k=g.streetKey(worldPoint);
+   if(k>=0&&editedRoad(worldPoint)&&int(worldPoint.x)%32>4&&int(worldPoint.x)%32<27&&int(worldPoint.y)%32>4&&int(worldPoint.y)%32<27){
+    markKey=k;markX=x;markY=y;break;
+   }
+  }
+  check(markKey>=0,"asphalt roads display automatic yellow center markings");
+  if(markKey>=0){
+   V mark=g.cellCenter(markKey);g.pickBrush(MarkClear);g.editCells({mark});
+   fill(buf.begin(),buf.end(),0);drawNetworkMarkings(g.camera,1.);
+   check(buf[markY*W+markX]!=gold&&(roadMarks[markKey]&3)==0,"manual eraser hides the automatic line without removing the road");
+   g.pickBrush(MarkWhite);g.editCells({mark});
+   check((roadMarks[markKey]&3)==2&&editedRoad(mark),"manual white markings replace erased center lines");
+  }
+  g.pickBrush(RoadTwo);g.chooseTool(EditSelect);
+  clickRoad(center);point(0x401,1,center);point(0x400,0,center+V{0,32});point(0x402,1,center+V{0,32});
+  check(samePlace(roadPaths[0].nodes[0],p+V{0,32},1),"selected road points can be dragged");
+  g.editKey('u');check(samePlace(roadPaths[0].nodes[0],p,1)&&editedRoad(p),"undo restores the road node and drivable surface");
+  g.pickBrush(RoadDirt);clickRoad(center+V{0,128});clickRoad(center+V{128,128});g.editKey(13);
+  check(roadPaths.size()==2&&baseSurface(p+V{32,128})==SurfaceDirt,"dirt road has a drivable dirt surface");
+  g.pickBrush(MarkWhite);g.editCells({p+V{32,128}});
+  fill(buf.begin(),buf.end(),0);drawNetworkMarkings(g.camera,1.);
+  check(buf[398*W+512]==white,"manual markings can be drawn on dirt roads");
+  g.roadDraftKind=2;g.roadDraftNodes={p+V{0,2000},p+V{128,2000}};g.finishRoad();
+  g.roadDraftKind=3;g.roadDraftNodes={p+V{0,4000},p+V{128,4000}};g.finishRoad();
+  check(editedRoad(p+V{64,2080})&&editedRoad(p+V{64,4128}),"four- and six-lane roads create wider drivable surfaces");
+  g.pickBrush(RoadTwo);g.chooseTool(EditSelect);g.roadSelected=0;g.editKey('x');
+  check(roadPaths.size()==3&&!editedRoad(p),"selected roads can be deleted");
+  g.editKey('u');check(roadPaths.size()==4&&editedRoad(p),"deleting a road can be undone");
+  string path=file+".network";
+  Canvas restored;
+  check(world.write(g.draft,path)&&restored.read(path,false)&&restored.roads.size()==4&&
+   (markKey<0||any_of(restored.objects.begin(),restored.objects.end(),[](const Prop &a){return a.type==MarkWhite;})),
+   "road nodes, road types and manual markings survive export");
+  roadPaths.clear();applyTerrain(g.draft);
+  check(g.importDraft(path)&&roadPaths.size()==4&&editedRoad(p),"import restores editable roads");
+  g.editKey('u');check(roadPaths.empty()&&!editedRoad(p),"undo import restores the previous network");
+  g.editKey('r');g.playDraft();
+  roadPaths.push_back({1,{p+V{2800,2800},p+V{3200,3200}}});applyTerrain(g.draft);
+  g.me().p=p+V{3000,3000};g.camera=g.me().p;
+  g.parking.push_back({ParkedCar,g.me().p,0});g.mounted=int(g.parking.size())-1;g.streetCameraPending=true;
+  g.blankUpdate({},step);
+  double locked=g.streetCameraTarget;
+  check(!g.streetCameraPending&&abs(remainder(locked-PI/4,PI))<.01,"entering a diagonal road aligns the camera once");
+  g.parking[g.mounted].angle=PI/2;g.blankUpdate({},step);
+  check(abs(g.streetCameraTarget-locked)<1e-8,"turning the vehicle does not automatically rotate the camera");
+  g.blankKey(']');check(abs(g.streetCameraTarget-locked-PI/2)<1e-8,"manual camera rotation uses a quarter turn");
+  double requested;bool foundRoad=roadAngleAt(g.me().p,g.parking[g.mounted].angle,requested);
+  g.blankKey('c');check(foundRoad&&abs(remainder(g.streetCameraTarget-requested,PI))<1e-8,"camera can realign with the current road on request");
+  g.streetCameraAngle=PI/2;g.camera=g.me().p;g.mouse.at=center+V{100,0};
+  V aim=g.mouseWorld()-g.camera;
+  check(abs(aim.x)<.001&&abs(aim.y-100/g.streetCameraScale())<.001,"aim follows the rotated camera");
+  g.mounted=-1;V walkStart=g.me().p;g.stride({1,0},.1);
+  check(abs(g.me().p.x-walkStart.x)<.01&&g.me().p.y>walkStart.y,"walking follows the rotated screen");
+  fill(buf.begin(),buf.end(),0);origin();b(539,264,12,12,mint);rotateStreetScene(g);
+  check(buf[156*W+480]==mint,"camera rotates the actual world view rather than only the controls");
+  roadPaths.pop_back();applyTerrain(g.draft);
+  g.startEdit();
+  check(roadPaths.size()==4&&editedRoad(p),"road network survives playtest and return");
+  auto network=move(roadPaths);roadPaths.clear();vector<Prop> legacy={{WorldWipe,{}}};
+  for(int i=-4;i<=4;i++)legacy.push_back({RoadPaint,p+V{i*32.,i*32.},0,5});
+  applyTerrain(legacy);g.me().p=p;g.mounted=-1;g.streetCameraTarget=0;
+  check(g.alignStreetCamera()&&abs(remainder(g.streetCameraTarget-PI/4,PI))<.01,"camera alignment supports legacy painted roads");
+  roadPaths=move(network);applyTerrain(g.draft);
+  {ofstream bad(path);bad<<"PEN8 0 "<<terrainWidth()<<' '<<terrainHeight()<<" 1\n-1\n9 2 16 16 48 48\n";}
+  check(!g.importDraft(path)&&roadPaths.size()==4,"invalid road files leave the draft unchanged");
+  g.discardDraft();check(roadPaths.empty(),"discard restores the saved network");
   fs::remove(path);fs::remove(tmp);g.init();g.startEdit();
  }
  {

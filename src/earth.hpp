@@ -45,7 +45,10 @@ inline const EarthCell* earthCell(const EarthState &e,V p){
  return nullptr;
 }
 inline int baseSurface(V p){
- if(editedRoad(p))return SurfaceHard;
+ if(editedRoad(p)){
+  auto surface=networkSurface.find(terrainKey(p));
+  return surface!=networkSurface.end()&&surface->second==0?SurfaceDirt:SurfaceHard;
+ }
  if(terrainOnly&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY){
   int color=terrainImage.get(terrainKey(p));
   if(color==GrassInk||color==LandInk)return SurfaceGrass;

@@ -217,6 +217,7 @@ struct Game {
  }
  void stride(Controls c,double dt){
   auto &p=me();V d{double(c.x),double(c.y)};
+  if(terrainOnly)d=streetCameraVector(d);
   if(d.len()>0){p.a=atan2(d.y,d.x);d=d.unit()*dt*(belt().evade>0?308:c.fast?160:96);
    V n=p.p+V{d.x,0};if(walk(n))p.p=n;
    n=p.p+V{0,d.y};if(walk(n))p.p=n;p.steps+=dt*(c.fast?16:10);}
