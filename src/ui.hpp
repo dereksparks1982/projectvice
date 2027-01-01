@@ -198,9 +198,14 @@ void blankScene(Game &g){
    if(h.chasing&&visible(h.p))txt(h.boss?"BOSS":"!",h.p.x,h.p.y-32,2,red);
   }
   for(auto &c:g.cops){
-   if(c.foot){person(c.p,blue,c.angle,c.steps,1,true);continue;}
-   vehicle({c.p,c.angle,0,0x24293d,0},false,false);
-   if(visible(c.p)){Stamp bar(c.p,c.angle);bool flash=int(g.s.time*6)%2;
+   if(c.foot){
+    if(c.hp>0)person(c.p,blue,c.angle,c.steps,1,true);
+    else b(int(c.p.x)-9,int(c.p.y)-5,18,11,0x8c2f3a);
+    continue;
+   }
+   vehicle({c.p,c.angle,0,c.hp>0?0x24293du:0x161318u,0},false,false);
+   if(visible(c.p)&&c.hp<=0){Stamp smoke(c.p,c.angle);smoke.r(10,-8,14,14,0x6d6a72);smoke.r(20,-2,11,11,0x928f96);}
+   else if(visible(c.p)){Stamp bar(c.p,c.angle);bool flash=int(g.s.time*6)%2;
     bar.r(-5,-11,8,11,flash?red:blue);bar.r(-5,0,8,11,flash?blue:red);}
   }
   if(g.chapter==Game::Roadblock)for(int side:{-30,30}){
@@ -211,6 +216,10 @@ void blankScene(Game &g){
    V q=g.storyGoal();box(int(q.x)-18,int(q.y)-18,36,36,mint,ink,3);
   }
   if(g.hasDestination&&visible(g.gpsGoal))box(int(g.gpsGoal.x)-10,int(g.gpsGoal.y)-10,20,20,gold,ink,3);
+  for(auto &shot:g.shots){
+   int n=int((shot.b-shot.a).len()/8)+1;
+   for(int i=2;i<=n;i++){V q=shot.a+(shot.b-shot.a)*(double(i)/n);b(int(q.x)-2,int(q.y)-2,4,4,gold);}
+  }
  }
  if(terrainOnly){
   int inside=g.roofAt(g.me().p);
@@ -263,14 +272,34 @@ void routeMap(Game &g){
  dot(g.me().p,5,pink);
  meter("CLICK WHERE TO GO / M OR ESC CLOSES",220,8,520,cream);
 }
+// A big blinking screen-space arrow that bobs the way it points.
+void storyArrow(Game &g){
+ double age=g.s.time-g.arrowFrom;
+ if(age<0||age>=3.6||fmod(age,.6)>=.4)return;
+ V way{0,1};
+ if(!g.arrowDown){
+  V d=g.roadblockAt-g.me().p;double a=g.streetCameraAngle,c=cos(a),s=sin(a);
+  V screen{d.x*c+d.y*s,d.y*c-d.x*s};
+  way=abs(screen.x)>abs(screen.y)?V{screen.x<0?-1.:1.,0}:V{0,screen.y<0?-1.:1.};
+ }
+ V at=center+way*(g.arrowDown?105.:170.)+way*(fmod(age,.6)*30),side{-way.y,way.x};
+ auto bar=[&](double along,int half,U color,int grow){
+  for(int n=-half-grow;n<=half+grow;n++){V q=at+way*along+side*double(n);b(int(q.x)-2,int(q.y)-2,5,5,color);}
+ };
+ for(int pass=0;pass<2;pass++){
+  U color=pass?gold:ink;int grow=pass?0:5;
+  for(int i=-45-grow;i<=0;i+=2)bar(i,14,color,grow);
+  for(int i=0;i<=40+grow;i+=2)bar(i,max(0,40-i),color,grow);
+ }
+}
 void blankDraw(Game &g){
- if(terrainOnly&&g.view==3){routeMap(g);return;}
+ if(terrainOnly&&g.view==3){routeMap(g);cursor(g);return;}
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
   rotateStreetScene(g);
-  string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  F EXIT";
-  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  [ ] CAMERA  C ALIGN  F12 EDIT  SPACE SIM  1-3 "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  CLICK SHOOT  F EXIT";
+  meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  [ ] C CAMERA  F12 EDIT  SPACE SIM "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
   if(g.cityLive&&!g.view){
    string task=g.storyObjective();
    if(!task.empty())meter(task,110,84,740,mint);
@@ -285,6 +314,11 @@ void blankDraw(Game &g){
   if(g.deliveryTo>=0)meter("MESSAGE / E AT PHONE "+g.streetBearing(g.deliveryTo),110,18,740,gold);
   else if(g.ringing>=0)meter("RING RING / E TO ANSWER / "+g.streetBearing(g.ringing),110,18,740,ice);
   if(g.ttl>0)meter(g.info,110,444,740,gold);
+  if(g.cityLive&&!g.view){
+   storyArrow(g);
+   if(g.s.time<g.rewindUntil)meter("<<  DEJA VU  /  TRY AGAIN  <<",270,140,420,pink);
+  }
+  if(g.cityLive)cursor(g);
   return;
  }
  b(0,0,W,40,ink);txt("BLANK WORLD   /   "+names[g.s.active],18,20,2,mint,-1);

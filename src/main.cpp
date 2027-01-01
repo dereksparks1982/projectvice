@@ -212,6 +212,12 @@ void pointerEvent(Game&g,const Event& ev){
  if(terrainOnly&&g.view==3&&ev.type==0x401&&(ev.scan&255)==1){
   int y=0;memcpy(&y,ev.tail,4);g.pickDestination({double(ev.key),double(y)});return;
  }
+ if(builderWorld()&&g.view!=8&&g.cityLive&&(ev.type==0x401||ev.type==0x402)&&(ev.scan&255)==1){
+  int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+  g.mouse.held=!g.view&&ev.type==0x401;
+  if(g.mouse.held)g.shoot(g.mouseWorld());
+  return;
+ }
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
   if(g.paintPrompt()){
@@ -455,7 +461,7 @@ int main(int argc,char**argv){
  auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
  if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map layout: "<<imagePath<<endl;return 9;}
  if(!prepareReferenceTemplate()){cerr<<"Cannot prepare editable reference map."<<endl;return 9;}
- if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;Game g;g.init();g.startEdit();g.workingView();capture(g,"terrain");return 0;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");world.objects=referenceTemplate.objects;world.roads=referenceTemplate.roads;Game g;g.init(); g.startEdit();g.workingView();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

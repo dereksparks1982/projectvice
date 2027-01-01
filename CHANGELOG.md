@@ -1,3 +1,11 @@
+# Chase gunplay and driving feel
+
+- The camera follows the road so it stays level while driving.
+- Cars collide with traffic, parked cars, cruisers and the roadblock.
+- A visible crosshair; left-click shoots at that spot, even while driving.
+- Kit shoots back at chasing cops; cruisers can be wrecked and backup arrives.
+- Flashing arrows at the start and roadblock; driving the wrong way rewinds the chase.
+
 # Opening chase, living city and bigger map
 
 - Playtest opens with Kit in the blue Camaro: roadblock, swamp hideout, Mangrove Cove and police impound.

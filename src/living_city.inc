@@ -23,7 +23,11 @@ static constexpr double sightRange=280,reportDelay=25,huntDelay=45;
 
 static constexpr U camaroBlue=0x2f6396;
 
-bool kitWith=false;
+bool kitWith=false,cameraManual=false,arrowDown=false;
+struct Shot{V a,b;double until;};
+vector<Shot> shots;
+double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
+int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
 vector<RoadLine> lines;
@@ -94,6 +98,7 @@ void beginCity(){
  traffic.clear();people.clear();reports.clear();hunters.clear();knownCoats.clear();knownCars.clear();gpsLine.clear();
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
+ shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
  cityLive=terrainOnly&&!roadPaths.empty();
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
  buildStreets();
@@ -216,8 +221,25 @@ static double followSpeed(double v,double want,double gap,double dt){
  double pull=170*(1-pow(v/want,4)-pow(desired/max(1.,gap),2));
  return clamp(v+max(pull,-700.)*dt,0.,want);
 }
+static bool carsTouch(V a,double aa,V b,double ba){
+ for(double i:{-18.,18.})for(double j:{-18.,18.})
+  if((a+dir(aa)*i-b-dir(ba)*j).len()<32)return true;
+ return false;
+}
+// True if moving a car from one spot to the next would press into another car.
+// Moving apart is always allowed, so overlapping cars can free themselves.
+bool carBlocks(V from,V to,double angle,const void *self){
+ auto hit=[&](V p,double a){return (to-p).len()<(from-p).len()&&carsTouch(to,angle,p,a);};
+ bool blocked=false;
+ for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
+ for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&hit(v.p,v.angle))blocked=true;
+ for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
+ if(chapter==Roadblock)for(double side:{-30.,30.})blocked|=hit(roadblockAt+V{0,side},PI/2);
+ return blocked;
+}
 void trafficTick(double dt){
  for(auto &car:traffic){
+  TrafficAuto old=car;
   V heading;lanePoint(car,&heading);
   car.v=followSpeed(car.v,car.want,roomAhead(car.p,heading,&car),dt);
   double before=car.s;car.s+=car.way*car.v*dt;
@@ -232,6 +254,10 @@ void trafficTick(double dt){
   V step=target-car.p;double reach=max(car.v*1.6,40.)*dt;
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
+  if(mounted>=0){
+   auto &mine=parking[mounted];
+   if((car.p-mine.p).len()<(old.p-mine.p).len()&&carsTouch(car.p,car.angle,mine.p,mine.angle)){car=old;car.v=0;}
+  }
  }
 }
 
@@ -288,6 +314,10 @@ void autoDrive(double dt){
  double step=min(to.len(),autoSpeed*dt);
  V q=v.p+heading*step;
  if(!openAt(q,8)){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
+ // After a short standoff, squeeze past so the autopilot can never deadlock.
+ if(autoStuck<1.5&&carBlocks(v.p,q,atan2(heading.y,heading.x),&v)){autoStuck+=dt;v.speed=autoSpeed=0;return;}
+ if(autoStuck>=1.5){autoStuck+=dt;if(autoStuck>3)autoStuck=0;}
+ else autoStuck=0;
  v.angle+=remainder(atan2(heading.y,heading.x)-v.angle,2*PI)*min(1.,dt*10);
  v.p=me().p=q;me().a=v.angle;v.speed=autoSpeed;v.travel+=step;
 }
@@ -405,6 +435,7 @@ void cityTick(double dt){
  }
  trafficTick(dt);
  kitTick(dt);
+ gunTick(dt);
  for(auto &w:people){
   if(w.hp<=0||w.kind==CallGirl)continue;
   if((w.goal-w.p).len()<8||cityRoll()<dt*.15){
@@ -442,22 +473,65 @@ void attack(){
  for(auto &w:people)if(w.hp>0&&(w.p-p).len()<best&&sightLine(p,w.p)){best=(w.p-p).len();person=&w;}
  for(auto &h:hunters)if((h.p-p).len()<best&&sightLine(p,h.p)){best=(h.p-p).len();hunter=&h;person=nullptr;}
  tone=6;
- if(hunter){
-  if(--hunter->hp>0){note("HIT",1);return;}
-  bool boss=hunter->boss;
-  hunters.erase(hunters.begin()+(hunter-hunters.data()));
-  if(boss)endFeud("THE BOSS IS DEAD / THE CREW SCATTERS");
-  else if(++crewDown>=6&&!hunters.size())endFeud("NOBODY IS LEFT TO COME AFTER YOU");
-  else note("ONE LESS / THEY WILL SEND MORE",3);
-  return;
- }
- if(!person){note("NOBODY IN REACH",1);return;}
- person->hp=0;
- int id=person->id;
+ if(hunter)hurtHunter(*hunter);
+ else if(person)killPerson(*person);
+ else note("NOBODY IN REACH",1);
+}
+void hurtHunter(Hunter &hunter){
+ if(--hunter.hp>0){note("HIT",1);return;}
+ bool boss=hunter.boss;
+ hunters.erase(hunters.begin()+(&hunter-hunters.data()));
+ if(boss)endFeud("THE BOSS IS DEAD / THE CREW SCATTERS");
+ else if(++crewDown>=6&&!hunters.size())endFeud("NOBODY IS LEFT TO COME AFTER YOU");
+ else note("ONE LESS / THEY WILL SEND MORE",3);
+}
+void killPerson(Person &person){
+ person.hp=0;
+ int id=person.id;
  // A dead witness cannot pass anything on.
  reports.erase(remove_if(reports.begin(),reports.end(),[&](const Report &r){return r.witness==id;}),reports.end());
- if(person->kind==CallGirl){feudOver=false;workerKilled(*person);}
+ if(person.kind==CallGirl){feudOver=false;workerKilled(person);}
  note("THEY ARE DEAD",2);
+}
+void hurtCop(Cop &c){
+ if(c.hp<=0)return;
+ if(--c.hp==0)note(c.foot?"COP DOWN":"CRUISER WRECKED",2);
+}
+// A bullet flies toward the chosen spot and stops at the first thing in its way.
+void shoot(V aim){
+ if(!cityLive||!simulationSpeed||s.time<shotReady)return;
+ V p=me().p,d=aim-p;
+ if(d.len()<20)return;
+ shotReady=s.time+.25;tone=5;
+ double reach=min(d.len()+24,600.);d=d.unit();
+ for(double t=16;;t+=6){
+  V q=p+d*min(t,reach);
+  if(t>=reach||editedBuilding(q)){shots.push_back({p,q,s.time+.08});return;}
+  auto near=[&](V at,double radius){return (at-q).len()<radius;};
+  for(auto &c:cops)if(c.hp>0&&near(c.p,c.foot?14:24)){shots.push_back({p,q,s.time+.08});hurtCop(c);return;}
+  for(auto &h:hunters)if(near(h.p,14)){shots.push_back({p,q,s.time+.08});hurtHunter(h);return;}
+  for(auto &w:people)if(w.hp>0&&near(w.p,14)){shots.push_back({p,q,s.time+.08});killPerson(w);return;}
+  for(auto &car:traffic)if(near(car.p,24)){shots.push_back({p,q,s.time+.08});car.v=0;return;}
+ }
+}
+// Kit fires back at whichever cop is closest while they are on your tail.
+void kitShoot(){
+ if(!kitWith||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady)return;
+ V from=mounted>=0?me().p:kitAt;
+ Cop *target=nullptr;double best=480;
+ for(auto &c:cops)if(c.hp>0&&(c.p-from).len()<best){best=(c.p-from).len();target=&c;}
+ if(!target)return;
+ for(double t=16;t<best;t+=16)if(editedBuilding(from+(target->p-from)*(t/best)))return;
+ kitReady=s.time+.7;tone=5;
+ bool hit=++kitShots%2==0;
+ V miss=hit?V{}:(target->p-from).unit().left()*(kitShots%4==1?34.:-34.);
+ shots.push_back({from,target->p+miss,s.time+.08});
+ if(hit)hurtCop(*target);
+}
+void gunTick(double dt){
+ shots.erase(remove_if(shots.begin(),shots.end(),[&](const Shot &q){return q.until<s.time+dt*.5;}),shots.end());
+ if(mouse.held)shoot(mouseWorld());
+ kitShoot();
 }
 void changeClothes(){
  if(!cityLive)return;

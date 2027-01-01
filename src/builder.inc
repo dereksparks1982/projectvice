@@ -681,6 +681,13 @@ bool alignStreetCamera(){
  streetCameraPending=false;
  return true;
 }
+// Keeps the road level while driving. A road well across the car's path is
+// ignored so that passing a junction does not spin the view.
+void followRoadCamera(){
+ double axis,heading=parking[mounted].angle;
+ if(!cameraManual&&roadAngleAt(me().p,heading,axis)&&abs(remainder(axis-heading,PI))<.7)
+  streetCameraTarget+=remainder(axis-streetCameraTarget,PI);
+}
 #include "street_interiors.inc"
 #include "living_city.inc"
 bool walkingPath(int surface){return surface==Sidewalk||surface==Crosswalk;}
@@ -721,6 +728,7 @@ void streetDrive(Controls c,double dt){
  v.angle+=c.x*dt*(cycle?3.6:2.5)*clamp(v.speed/38.,-1.,1.);
  V q=v.p+dir(v.angle)*(v.speed*dt);
  if(!openAt(q,v.type==ParkedCar?14:8)){v.speed=0;return;}
+ if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;return;}
  v.travel+=abs(v.speed)*dt;me().p=v.p=q;me().a=v.angle;
 }
 void rideTick(double dt){
@@ -1116,6 +1124,7 @@ void blankUpdate(Controls c,double dt){
  if(phoneOpen)return;
  if(terrainOnly){
   if(streetCameraPending&&mounted>=0)alignStreetCamera();
+  else if(mounted>=0)followRoadCamera();
   streetCameraAngle+=remainder(streetCameraTarget-streetCameraAngle,2*PI)*min(1.,dt*6);
  }
  ttl-=dt;
@@ -1147,11 +1156,11 @@ void blankKey(int key){
   if(!view&&key=='x'&&autopilot){autopilot=false;note("AUTOPILOT OFF");}
   if(!view&&key=='g'&&hasDestination){V goal=gpsGoal;planRoute(goal);}
   if(!view&&(key=='['||key==']')){
-   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;
+   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;cameraManual=true;
    note("CAMERA ROTATED / C ALIGNS TO ROAD");
   }
   if(!view&&key=='c'){
-   streetCameraPending=false;
+   streetCameraPending=cameraManual=false;
    note(alignStreetCamera()?"CAMERA ALIGNED TO ROAD":"MOVE ONTO A ROAD TO ALIGN");
   }
   if(!view&&key==' ')simulationSpeed=simulationSpeed?0:1;

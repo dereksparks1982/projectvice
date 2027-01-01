@@ -454,8 +454,35 @@ int tests(bool images){
    "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
   check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2,
    "the opening is a police chase toward Mangrove Cove");
-  g.me().p=g.parking[g.mounted].p=imageMapOrigin()+V{495,198}*imageScale;g.storyTick(1/60.);
-  check(g.chapter==Game::Roadblock,"a roadblock stops the run part way");
+  V start=g.me().p;double road=0;
+  check(roadAngleAt(start,g.me().a,road)&&abs(remainder(g.streetCameraAngle-road,PI))<1e-6&&g.arrowFrom==g.s.time,
+   "the chase opens with a level road and a direction arrow");
+  {
+   g.traffic.clear();g.cops.clear();
+   const int car=g.mounted;const double heading=g.parking[car].angle;
+   g.parking.push_back({ParkedCar,start+dir(heading)*110.,heading});
+   g.parking[car].speed=200;
+   for(int i=0;i<60;i++)g.streetDrive({0,-1},1/60.);
+   check((g.parking[car].p-g.parking.back().p).len()>60,"a car cannot drive through another car");
+   g.parking.pop_back();g.parking[car].speed=0;g.parking[car].p=g.me().p=start;
+
+   g.cops.push_back({start+dir(heading)*-200.,heading});
+   for(int i=0;i<8;i++){g.s.time+=.3;g.shoot(g.cops[0].p);}
+   check(g.cops[0].hp==0&&!g.shots.empty(),"shooting at the clicked spot wrecks a cruiser");
+   g.cops[0].hp=8;
+   for(int i=0;i<2;i++){g.s.time+=1;g.kitShoot();}
+   check(g.cops[0].hp==7,"Kit shoots back at chasing cops");
+   g.s.time+=1;g.shots.clear();
+   Event click{};click.type=0x401;click.scan=1;click.key=700;int y=200;memcpy(click.tail,&y,4);
+   pointerEvent(g,click);
+   const bool fired=g.mouse.held&&!g.shots.empty();
+   click.type=0x402;pointerEvent(g,click);
+   check(fired&&!g.mouse.held,"clicking fires from the car and releasing stops");
+  }
+  g.me().p=g.parking[g.mounted].p=start+V{1200,0};g.storyTick(1/60.);
+  check(g.chapter==Game::Chase&&(g.me().p-start).len()<1&&g.rewindUntil>g.s.time,"the wrong way rewinds to the start");
+  g.me().p=g.parking[g.mounted].p=g.roadblockAt+V{700,0};g.storyTick(1/60.);
+  check(g.chapter==Game::Roadblock&&g.arrowDown,"a roadblock stops the run part way");
   g.mounted=-1;g.storyTick(1/60.);
   check(g.chapter==Game::Swamp&&g.walk(g.swampAt),"ditching the Camaro starts the swamp escape");
   g.cops.clear();g.me().p=g.swampAt;g.storyTick(3);g.storyTick(4);
