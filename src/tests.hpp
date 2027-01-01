@@ -156,9 +156,9 @@ int tests(bool images){
  check(mainlandBiome({1500,8000})==MangroveCoast&&mainlandBiome({5000,9000})==BlackwaterMarsh&&
   mainlandBiome({12000,5000})==PineFlatwoods&&mainlandBiome({14500,5000})==CoastalBeach,
   "south Florida mainland biomes");
- check(region({3540,5980})=="CYPRESS CREEK"&&ruralTownAt({3000,6000})&&
+ check(region({3540,5980})=="MANGROVE COVE"&&ruralTownAt({3000,6000})&&
   region({5000,14500})=="EVERGLADES"&&region(parrotCoveCenter)=="CAYO VISTA",
-  "reference map has distinct Cypress Creek, Everglades, and Cayo Vista regions");
+  "reference map has distinct Mangrove Cove, Everglades, and Cayo Vista regions");
  auto referenceZones=zones;auto referenceSpans=spans;auto referenceCuts=cuts;
  CountyBase previousBase=countyBase;
  bool classicLoaded=loadCounty(CountyBase::Classic);
@@ -348,14 +348,14 @@ int tests(bool images){
   bool loaded=readReferenceBmp(file.string(),imageMap);
   terrainOnly=true;setup();world={};terrainImage={};roadPaths.clear();applyTerrain({});
   V origin=imageMapOrigin();
-  V sea=origin+V{20*32.+16,400*32.+16};
-  V landPoint=origin+V{350*32.+16,450*32.+16};
+  V sea=origin+V{20.5*imageScale,400.5*imageScale};
+  V landPoint=origin+V{350.5*imageScale,450.5*imageScale};
   check(loaded&&imageMap.width==920&&imageMap.height==822&&prepareReferenceTemplate(),
    "reference layout generates an original editable map");
   check(!land(sea)&&land(landPoint)&&
-   regionalMusic(origin+V{222*32.,213*32.})==Music::Country&&
-   regionalMusic(origin+V{463*32.,383*32.})==Music::Swamp&&
-   regionalMusic(origin+V{481*32.,711*32.})==Music::Island,
+   regionalMusic(origin+V{222,213}*imageScale)==Music::Country&&
+   regionalMusic(origin+V{463,383}*imageScale)==Music::Swamp&&
+   regionalMusic(origin+V{481,711}*imageScale)==Music::Island,
    "reference-based map uses its water and distinct music regions");
   g.init();g.startEdit();g.workingView();editorScene(g);
   int sx=425,sy=268;
@@ -375,7 +375,7 @@ int tests(bool images){
   saved.path=layer.string();
   check(saved.write({})&&reloaded.read(layer.string(),false)&&
    reloaded.image.get(terrainKey(landPoint))==SandInk&&
-   fs::path(worldName(CountyBase::Reference)).filename()=="terrain.editable.world",
+   fs::path(worldName(CountyBase::Reference)).filename()=="terrain.large.world",
    "map edits save separately from earlier reference layers");
   fs::remove(layer);
   terrainImage.set(terrainKey(landPoint),NaturalInk);
@@ -393,7 +393,7 @@ int tests(bool images){
   int city=0,country=0,island=0,trees=0;
   for(auto &a:fresh.objects){
    if(a.type!=TownBuilding){trees+=a.type==Palm||a.type==Pine||a.type==Bush;continue;}
-   V p=(a.p-imageMapOrigin())*(1./32.);
+   V p=(a.p-imageMapOrigin())*(1./imageScale);
    city+=p.x>=605&&p.x<788&&p.y<560;
    country+=p.x>=158&&p.x<291&&p.y>=162&&p.y<302;
    island+=p.x>=385&&p.x<557&&p.y>=678&&p.y<742;
@@ -402,13 +402,13 @@ int tests(bool images){
    "fresh map has editable roads, town buildings and vegetation");
   world=move(fresh);g.init();g.startEdit();g.workingView();g.editVisible=15;
   editorScene(g);
-  V labelPoint=imageMapOrigin()+V{725*32.,302*32.};
+  V labelPoint=imageMapOrigin()+V{725,302}*imageScale;
   V screen=(labelPoint-g.camera)*g.editorScale()+center;
   sx=int(screen.x);sy=int(screen.y);
   int labelPixels=0;
   for(int y=sy-4;y<=sy+4;y++)for(int x=sx-24;x<=sx+24;x++)labelPixels+=buf[y*W+x]==white;
   check(labelPixels>10,"original map labels are drawn over the roads");
-  V highway=imageMapOrigin()+V{380*32.,195*32.};
+  V highway=imageMapOrigin()+V{320,194}*imageScale;
   bool roadBefore=editedRoad(highway);
   U sourceRoad=0,underRoad=0;
   check(imageMapPixel(highway,sourceRoad)&&imageGroundPixel(highway,underRoad)&&sourceRoad!=underRoad,
@@ -447,6 +447,32 @@ int tests(bool images){
    g.editKey('u');
    check(g.draft.size()==before,"undo restores reconstructed vegetation");
   }
+  g.startSet=false;g.playDraft();
+  V at=(g.me().p-imageMapOrigin())*(1./imageScale);
+  check(g.mounted>=0&&g.kitWith&&g.parking[g.mounted].color==Game::camaroBlue&&
+   editedRoad(g.me().p)&&at.x>550&&at.x<660&&abs(at.y-213)<16&&region({3540,5980})=="MANGROVE COVE",
+   "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
+  check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2,
+   "the opening is a police chase toward Mangrove Cove");
+  g.me().p=g.parking[g.mounted].p=imageMapOrigin()+V{495,198}*imageScale;g.storyTick(1/60.);
+  check(g.chapter==Game::Roadblock,"a roadblock stops the run part way");
+  g.mounted=-1;g.storyTick(1/60.);
+  check(g.chapter==Game::Swamp&&g.walk(g.swampAt),"ditching the Camaro starts the swamp escape");
+  g.cops.clear();g.me().p=g.swampAt;g.storyTick(3);g.storyTick(4);
+  check(g.chapter==Game::HeadHome&&none_of(g.parking.begin(),g.parking.end(),
+   [](const auto &v){return v.color==Game::camaroBlue;}),"hiding loses the cops and the Camaro is towed");
+  g.me().p=g.coveAt;g.storyTick(1/60.);
+  check(g.chapter==Game::Impound,"Mangrove Cove is the hideout");
+  g.me().p=g.impoundAt;g.me().money=200;
+  check(g.claimCamaro()&&g.me().money==50&&g.parking.back().color==Game::camaroBlue,
+   "the Camaro can be bought back from impound");
+  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
+  for(V town:{V{222,213},V{725,302},V{463,383},V{481,711}})
+   check(g.planRoute(imageMapOrigin()+town*imageScale),"autopilot routes from the start to each region");
+  // Drive the whole way to the city through live traffic.
+  g.planRoute(imageMapOrigin()+V{725,302}*imageScale);
+  for(int i=0;i<60*600&&g.autopilot;i++)g.blankUpdate({},1/60.);
+  check(!g.autopilot&&!g.hasDestination&&(g.me().p-g.gpsGoal).len()<80,"autopilot drives the Camaro into Pen City");
   fs::remove(templateFile);
   imageGround={};imageMap={};referenceWater.clear();referenceTemplate={};terrainImage={};roadPaths.clear();world={};applyTerrain({});
  }
@@ -527,7 +553,8 @@ int tests(bool images){
  {
   auto click=[&](V p){point(0x401,1,p);point(0x402,1,p);};
   auto finishFill=[&](){while(!g.fillJob.seeds.empty())g.advanceBucket();};
-  check(g.palette()==vector<int>{WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint},"terrain opens with only labeled ground colors");
+  check(g.palette()==vector<int>{WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint,
+    DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint},"terrain opens with only labeled ground colors");
   click({120,20});auto roads=g.palette();
   check(g.brush==RoadTwo&&find(roads.begin(),roads.end(),Grass)==roads.end(),"roads replace the terrain tools");
   click({40,20});click({60,395});click({600,376});
@@ -536,7 +563,7 @@ int tests(bool images){
   g.mouse.at=center;V p=g.spot();
   check(worldWiped&&!land(p)&&g.brush==LandPaint,"wipe opens an ocean with the land pencil");
   for(V d:{V{32,0},V{-32,0},V{0,32},V{0,-32}})click(center+d);
-  click({44,153});click({80,360});click(center);finishFill();
+  click({44,120});click({80,360});click(center);finishFill();
   check(terrainImage.painted==5&&terrainOverride(p)==1&&baseSurface(p)==SurfaceGrass&&!land(p+V{32,32}),"four-connected bucket stays inside diagonal shores");
   g.editKey('u');check(!land(p)&&terrainImage.painted==4,"bucket undoes separately from the outline");
   g.editKey('r');g.editKey('9');g.blockClick(p);g.blockClick(p+V{32,0});g.editKey('y');g.blockClick(p+V{128,0});
@@ -549,7 +576,7 @@ int tests(bool images){
   click(center);finishFill();draw(g);
   int area=terrainWidth()*terrainHeight();
   check(g.fillJob.edge&&g.fillJob.count==area&&!terrainImage.painted,"open outline warns before filling the whole map");
-  click({340,314});click({44,95});click(center);finishFill();click({340,314});
+  click({340,314});click({44,90});click(center);finishFill();click({340,314});
   check(terrainImage.painted==area&&terrainImage.get(0)==WaterInk&&terrainImage.get(area-1)==WaterInk&&g.draft.size()==1,"full canvas water consumes no object records");
   g.editKey('u');check(land(p),"full water undo restores land");g.editKey('r');
   click({120,20});g.pickBrush(RoadPaint);click(center);g.pickBrush(Crate);g.editCells({p+V{64,0}});
@@ -946,5 +973,64 @@ int tests(bool images){
  run(12.1);check(g.ringing>=0&&g.deliveryTo<0,"nearby phone rings without starting a job");
  run(11);check(g.ringing<0&&g.deliveryTo<0,"unanswered call expires without assigning work");
  g.startEdit();check(g.walk(room+V{0,32})&&g.draft.size()==16,"return restores editable doors without saving the cab");
+ {
+  g.init();terrainOnly=true;g.view=0;imageGround={};imageMap={};referenceWater.clear();
+  terrainImage={};world.objects.clear();
+  V p=terrainWorld({8320,6144});
+  roadPaths={{1,{p+V{-2000,0},p+V{2000,0}}},{1,{p+V{992,-1200},p+V{992,1200}}}};
+  applyTerrain({});g.me().p=g.camera=p;g.mounted=-1;g.parking.clear();g.simulationSpeed=1;g.beginRidePreview();
+  run(4);
+  check(g.cityLive&&g.traffic.size()>3&&all_of(g.traffic.begin(),g.traffic.end(),
+    [](const Game::TrafficAuto &c){return editedRoad(c.p);}),"traffic fills the drawn roads and stays on them");
+  check(Game::followSpeed(200,200,30,.1)<150&&Game::followSpeed(100,200,1000,.1)>100,
+   "drivers brake for a short gap and speed up on a clear road");
+  check(!g.parking.empty(),"a car waits at the curb when play starts");
+  g.me().p=g.parking[0].p;g.mounted=0;
+  check(g.planRoute(p+V{992,900}),"a destination is routed along the roads");
+  run(60);
+  check(!g.autopilot&&(g.parking[0].p-(p+V{992,900})).len()<80,"autopilot drives around the turn and arrives");
+  g.planRoute(p);g.driveTick({1,0},step);
+  check(!g.autopilot,"steering takes the wheel back from autopilot");
+
+  auto scene=[&](){
+   g.beginRidePreview();g.traffic.clear();g.people.clear();g.populateAt=1e18;g.mounted=-1;
+   g.me().p=g.camera=p;g.bag().coat=0;
+   g.people.push_back({1,Game::CallGirl,p+V{30,0},p+V{30,0}});
+  };
+  auto witness=[&](V at){g.people.push_back({2,Game::CallGirl,at,at});};
+  scene();action(g,'q');run(90);
+  check(g.people[0].hp==0&&!g.feud&&g.hunters.empty(),"an unseen killing leaves the crew with nothing");
+  scene();witness(p+V{0,120});action(g,'q');run(20);
+  check(!g.feud,"word does not travel at once");
+  run(15);
+  check(g.feud&&g.hunters.empty()&&g.matches(),"a witness passes on the clothes, but nobody comes right away");
+  g.bag().coat=1;
+  check(!g.matches(),"changing clothes on foot throws the crew off");
+  g.bag().coat=0;bool came=false;
+  for(int i=0;i<60&&!came;i++){run(1);came=!g.hunters.empty();}
+  check(came,"the crew eventually comes looking");
+  scene();witness(p+V{0,700});g.people[1].sawAt=g.s.time;g.people[1].sawFrom=p+V{100,0};action(g,'q');run(35);
+  check(g.feud,"someone who only saw the player arrive can still describe them");
+  g.hunters.clear();g.hunters.push_back({p+V{30,0},p});g.hunters[0].boss=true;g.hunters[0].hp=1;
+  g.me().p=p;action(g,'q');
+  check(!g.feud&&g.feudOver&&g.hunters.empty(),"killing the boss ends the feud");
+  g.openRouteMap();draw(g);check(g.view==3,"playtest opens a destination map");
+  g.pickDestination(center);check(g.view==0&&g.hasDestination,"clicking the map sets a destination");
+
+  V sea=p+V{0,2000};
+  g.startEdit();g.pickBrush(DeepPaint);g.editCells({sea});g.pickBrush(ForestPaint);g.editCells({sea+V{32,0}});
+  Canvas inks;string inkPath=file+".inks";
+  check(!land(sea)&&land(sea+V{32,0})&&world.write(g.draft,inkPath)&&inks.read(inkPath,false)&&
+   inks.image.get(terrainKey(sea))==DeepInk&&inks.image.get(terrainKey(sea+V{32,0}))==ForestInk,
+   "new water stays water, new ground is walkable, and both survive a save");
+  fs::remove(inkPath);
+
+  countyBase=CountyBase::Reference;terrainImage={};roadPaths.clear();imageMap.width=imageMap.height=100;
+  imageMap.pixels.assign(10000,0x07566f);referenceWater.assign(10000,1);applyTerrain({});
+  g.overview();
+  check(mapArea.w<100*imageScale+3000&&mapArea.h<100*imageScale+3000&&g.streetKey({100,100})<0&&g.streetKey(imageMapOrigin()+V{8,8})>=0&&g.editZoom<7,
+   "the ocean around a reference map is trimmed to a thin rim");
+  imageMap={};referenceWater.clear();applyTerrain({});
+ }
  cout<<count-failed<<" / "<<count<<" checks passed"<<endl;return failed?1:0;
 }

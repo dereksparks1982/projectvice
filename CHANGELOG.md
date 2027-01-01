@@ -1,3 +1,11 @@
+# Opening chase, living city and bigger map
+
+- Playtest opens with Kit in the blue Camaro: roadblock, swamp hideout, Mangrove Cove and police impound.
+- Added road traffic, driving autopilot and witnesses who remember only the clothes or vehicle they saw.
+- Enlarged the reference map sixfold per side, trimmed the ocean and added seven water/terrain types.
+- Renamed Cypress Creek to Mangrove Cove on the reference map.
+- The reference base now saves to `terrain.large.world`; previous edits are not migrated.
+
 # Reference peninsula map
 
 - Generate original terrain from the reference layout and reconstruct the main roads, many town roofs and vegetation as editable elements.

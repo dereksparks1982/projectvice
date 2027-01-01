@@ -133,7 +133,7 @@ void coastArt(V cam,double t,double night){
     b(x+w+11,j+3,5,34,cream);
    }
   }
-  if(title=="PEN CITY"||title=="CYPRESS CROSSING"||title=="CYPRESS CREEK")continue;
+  if(title=="PEN CITY"||title=="CYPRESS CROSSING"||title=="MANGROVE COVE")continue;
   int end=id==5?13960:x+w;
   for(int a:cols)if(id<int(size(zones))-1&&a>x&&a<end&&junction(a,id==1?960:(y/640)*640+320)){
    b(a-108,y+4,216,h-8,paper);b(a-76,y+6,152,h-12,ink);b(a-72,y+8,144,h-16,road);

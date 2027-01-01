@@ -17,7 +17,7 @@ bool prepareReferenceTemplate(){
  referenceTemplate={};imageGround=imageMap;
  int w=imageMap.width,h=imageMap.height;
  vector<unsigned char> mask(size_t(w)*h),visited(size_t(w)*h);
- auto point=[](double x,double y){return imageMapOrigin()+V{x*32,y*32};};
+ auto point=[](double x,double y){return imageMapOrigin()+V{x*imageScale,y*imageScale};};
  auto path=[&](int kind,initializer_list<V> points){
   RoadPath road;road.kind=kind;
   for(V p:points)road.nodes.push_back(point(p.x,p.y));
@@ -49,9 +49,9 @@ bool prepareReferenceTemplate(){
 
  for(const auto &road:referenceTemplate.roads){
   auto curve=roadCurve(road);
-  double radius=roadWidth(road.kind)/64.+.5;
+  double radius=roadWidth(road.kind)/(2*imageScale)+.5;
   for(size_t i=1;i<curve.size();i++){
-   V a=(curve[i-1]-imageMapOrigin())*(1./32.),b=(curve[i]-imageMapOrigin())*(1./32.);
+   V a=(curve[i-1]-imageMapOrigin())*(1./imageScale),b=(curve[i]-imageMapOrigin())*(1./imageScale);
    V d=b-a;int steps=max(1,int(ceil(max(abs(d.x),abs(d.y))*2)));
    for(int j=0;j<=steps;j++){
     V p=a+d*(j/double(steps));
@@ -87,7 +87,8 @@ bool prepareReferenceTemplate(){
    if(component.size()<2||component.size()>60||x1-x0>=14||y1-y0>=14)continue;
    for(int q:component){
     int finish=imageMap.pixels[q]&15;
-    referenceTemplate.objects.push_back({TownBuilding,point(q%w+.5,q/w+.5),0,clamp(finish,1,9)});
+    for(int lot=0;lot<9;lot++)
+     referenceTemplate.objects.push_back({TownBuilding,point(q%w+(lot%3*2+.5)/6,q/w+(lot/3*2+.5)/6),0,clamp(finish,1,9)});
     mask[q]=1;
    }
   }
@@ -176,6 +177,8 @@ bool prepareReferenceTemplate(){
   int l=max(0,x-8),r=min(w,x+8),t=max(0,y-8),b=min(h,y+8);
   return density[b*(w+1)+r]-density[t*(w+1)+r]-density[b*(w+1)+l]+density[t*(w+1)+l];
  };
+ // The hideout swamp beside I-75, an easy run from the roadblock.
+ auto swampPocket=[](int x,int y){return hypot(x-470.,(y-214.)*1.4)<15;};
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
   int i=y*w+x;unsigned noise=terrainNoise(x/3,y/3);U color;
   if(referenceWater[i]){
@@ -185,6 +188,7 @@ bool prepareReferenceTemplate(){
    else if(distance[i]<12)color=0x08788d;
    else color=0x075572;
   }else if(distance[i]<2)color=0xe1cc8b;
+  else if(swampPocket(x,y))color=noise%7<2?0x2f5a52:marsh[noise%5];
   else if(x>230&&x<610&&y>275&&y<610)color=marsh[noise%5];
   else if(((x>605&&x<788&&y<560)||(x>158&&x<291&&y>162&&y<302)||
            (x>385&&x<557&&y>678&&y<742))&&urbanDensity(x,y)>30)
@@ -203,7 +207,14 @@ bool prepareReferenceTemplate(){
   bool glades=x>230&&x<610&&y>275&&y<610,city=x>600&&y<560;
   if(n%(glades?5:city?20:9))continue;
   int type=y>635||distance[i]<8?Palm:(n&1)?Bush:Pine;
-  referenceTemplate.objects.push_back({type,point(x+.5,y+.5),0,5});
+  for(V cell:{V{1,1},V{7,3},V{3,8},V{9,10}})
+   referenceTemplate.objects.push_back({type,point(x+(cell.x+.5)/6,y+(cell.y+.5)/6),0,5});
+ }
+ for(int y=200;y<230;y++)for(int x=450;x<490;x++){
+  if(!swampPocket(x,y)||mask[y*w+x]||referenceWater[y*w+x])continue;
+  unsigned n=terrainNoise(x*11,y*13);
+  for(int j=0;j<2;j++,n/=37)
+   referenceTemplate.objects.push_back({n&1?Bush:Pine,point(x+(n/2%6+.5)/6,y+(j*3+n/12%3+.5)/6),0,5});
  }
  return !referenceTemplate.objects.empty()&&!referenceTemplate.roads.empty();
 }

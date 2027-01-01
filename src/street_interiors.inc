@@ -8,7 +8,7 @@ int callingFrom=-1,deliveryTo=-1,ringing=-1;
 double nextCall=0,ringUntil=0;
 
 int streetKey(V p)const{
- return p.x<0||p.x>=MX||p.y<0||p.y>=MY?-1:terrainKey(p);
+ return inMap(p)?terrainKey(p):-1;
 }
 V cellCenter(int key)const{
  int width=MX/TerrainCell;

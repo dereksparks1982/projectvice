@@ -32,7 +32,7 @@ enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Ch
  PlankFloor,TileFloor,CarpetFloor,WallPanel,WindowPanel,DoorFrame,FencePanel,GateFrame,
  SofaSeat,Armchair,DiningTable,DiningChair,SingleBed,WritingDesk,Bookshelf,KitchenSink,Fridge,StoveTop,ToiletSeat,Bathtub,
  Mailbox,TrashCan,Dumpster,Hydrant,PhoneBooth,NewsBox,BikeRack,Bollard,Planter,StreetSign,NeonSign,BeachShade,DirtPaint,RockPaint,SwampPaint,
- RoadDirt,RoadTwo,RoadFour,RoadSix,MarkYellow,MarkWhite,MarkClear,ToolsCount};
+ RoadDirt,RoadTwo,RoadFour,RoadSix,MarkYellow,MarkWhite,MarkClear,DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint,ToolsCount};
 constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD","CLEAR TREES","BUILDING","CYCLIST","BICYCLE COP","MOTORCYCLIST","MOTOR COP",
  "SIDEWALK","CROSSWALK","BIKE LANE","PARKING","ONE WAY","SPEED LIMIT","SIGNAL","STOP SIGN",
  "RESIDENTIAL","COMMERCIAL","INDUSTRIAL","FARM","MIXED USE","PARK",
@@ -43,7 +43,7 @@ constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH",
  "WOOD FLOOR","TILE FLOOR","CARPET","WALL","WINDOW","DOORWAY","FENCE","GATE",
  "SOFA","ARMCHAIR","TABLE","CHAIR","BED","DESK","BOOKSHELF","SINK","FRIDGE","STOVE","TOILET","BATHTUB",
  "MAILBOX","TRASH CAN","DUMPSTER","HYDRANT","PHONE BOOTH","NEWS BOX","BIKE RACK","BOLLARD","PLANTER","STREET SIGN","NEON SIGN","PARASOL","DIRT","ROCK","SWAMP",
- "DIRT ROAD","2 LANE","4 LANE","6 LANE","YELLOW LINE","WHITE LINE","ERASE LINES"};
+ "DIRT ROAD","2 LANE","4 LANE","6 LANE","YELLOW LINE","WHITE LINE","ERASE LINES","DEEP SEA","SHALLOWS","BOG WATER","MUD","MARSH","FOREST","CONCRETE"};
 static_assert(size(brushes)==ToolsCount);
 bool studioTool(int t){return t>=PlankFloor&&t<=BeachShade;}
 bool floorTool(int t){return t>=PlankFloor&&t<=CarpetFloor;}
@@ -71,13 +71,13 @@ constexpr U zoneColors[]={0x66bc79,0x609cdd,0xe7ad55,0xbdca68,0xba82cf,0x278862}
 enum Department {TerrainTab,RoadsTab,ZoningTab,ServicesTab,PeopleTab,NatureTab,VehiclesTab,UtilitiesTab,BuildingsTab,InteriorsTab,TransitTab};
 constexpr const char* categories[]={"TERRAIN","ROADS","ZONING","SERVICES","PEOPLE","NATURE","VEHICLES","UTILITIES","BUILDINGS","INTERIORS","TRANSPORT","FAVORITES"};
 constexpr int tabWidth=W/size(categories),favoriteTab=size(categories)-1;
-constexpr int cardTop=74,cardHeight=58,cardWidth=92,cardCount=12;
+constexpr int cardTop=74,cardHeight=58,cardWidth=92,cardCount=12,groundHeight=33;
 constexpr const char* studioActions[]={"UNDO","REDO","BRUSH -","BRUSH +","ZOOM IN","ZOOM OUT","MAP","VIEWS","SAVE","PLAYTEST"};
 constexpr int studioKeys[]={'u','r','[',']',',','.','m',9,'s','v'};
 constexpr int actionWidth=W/size(studioActions);
 static_assert(size(studioActions)==size(studioKeys));
 int brushCategory(int t){
- if(t==LandPaint||t==WaterPaint||t==Grass||t==Sand||(t>=DirtPaint&&t<=SwampPaint))return TerrainTab;
+ if(t==LandPaint||t==WaterPaint||t==Grass||t==Sand||(t>=DirtPaint&&t<=SwampPaint)||(t>=DeepPaint&&t<=ConcretePaint))return TerrainTab;
  if(networkTool(t)||markingTool(t))return RoadsTab;
  if(t==BusRoute||t==BusStop||t==CityBus||t==Helipad)return TransitTab;
  if(streetTool(t)||t==RoadPaint||t==Asphalt||t==Paving||t==Bollard||t==StreetSign||t==BikeRack)return RoadsTab;
@@ -107,7 +107,8 @@ StreetCell streetAt(V p){
  auto i=streetCells.find(terrainKey(p));return i==streetCells.end()?StreetCell{}:i->second;
 }
 bool greenLight(double time,int heading){return (int(time/4)&1)==(heading&1);}
-constexpr int inkBrushes[]={-1,WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint};
+constexpr int inkBrushes[]={-1,WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint,
+ DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint};
 static_assert(size(inkBrushes)==size(inkColors));
 int terrainInk(int brush){
  if(!terrainOnly)return NaturalInk;
@@ -133,7 +134,24 @@ void applyStreet(const Prop &a){
   else if(roadControl(a.type))cell.control=a.type;
   else cell.surface=a.type;
 }
+void fitMapArea(const vector<Prop> &list){
+ mapArea={0,0,MX,MY};
+ if(!referenceCanvas())return;
+ constexpr double rim=1024;
+ V low=imageMapOrigin(),high=low+V{imageMap.width*imageScale,imageMap.height*imageScale};
+ auto include=[&](V p){
+  low={min(low.x,p.x),min(low.y,p.y)};high={max(high.x,p.x),max(high.y,p.y)};
+ };
+ for(auto &a:list)if(a.type!=WorldWipe)include(a.p);
+ for(auto &road:roadPaths)for(V p:road.nodes)include(p);
+ for(int y=0;y<int(terrainImage.rows.size());y++)if(auto &row=terrainImage.rows[y])
+  for(int x=0;x<int(row->size());x++)if(landInk((*row)[x]))include({x*32.+16,y*32.+16});
+ low={max(0.,floor((low.x-rim)/32)*32),max(0.,floor((low.y-rim)/32)*32)};
+ high={min(double(MX),ceil((high.x+rim)/32)*32),min(double(MY),ceil((high.y+rim)/32)*32)};
+ mapArea={int(low.x),int(low.y),int(high.x-low.x),int(high.y-low.y)};
+}
 void applyTerrain(const vector<Prop> &list){
+ fitMapArea(list);
  terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
  else if(a.type==RoadPaint){int key=terrainKey(a.p);roadEdits.insert(key);paintedRoadEdits.insert(key);}
@@ -173,7 +191,7 @@ struct Canvas {
     int key,length,color;
     if(!(in>>key))return false;
     if(key==-1)break;
-    if(!(in>>length>>color)||key<last||key>=width*height||length<1||length>width-key%width||color<1||color>SwampInk)return false;
+    if(!(in>>length>>color)||key<last||key>=width*height||length<1||length>width-key%width||color<1||color>=InkCount)return false;
     last=key+length;
     int start=(key/width+(oldSize?int(terrainOffset.y)/TerrainCell:0))*terrainWidth()+
      key%width+(oldSize?int(terrainOffset.x)/TerrainCell:0);

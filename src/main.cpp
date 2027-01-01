@@ -22,7 +22,7 @@ string pathName(){
 }
 string worldName(CountyBase base){
  fs::path p(pathName());
- return (p.parent_path()/(base==CountyBase::Reference?"terrain.editable.world":"terrain.classic.world")).string();
+ return (p.parent_path()/(base==CountyBase::Reference?"terrain.large.world":"terrain.classic.world")).string();
 }
 bool preservePreviousWorld(){
  fs::path directory=fs::path(pathName()).parent_path();
@@ -209,6 +209,9 @@ void capture(Game&g,string name){
  draw(g);captureBuffer(name);
 }
 void pointerEvent(Game&g,const Event& ev){
+ if(terrainOnly&&g.view==3&&ev.type==0x401&&(ev.scan&255)==1){
+  int y=0;memcpy(&y,ev.tail,4);g.pickDestination({double(ev.key),double(y)});return;
+ }
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
   if(g.paintPrompt()){
@@ -240,7 +243,7 @@ void pointerEvent(Game&g,const Event& ev){
     if(ev.type==0x400||(ev.type==0x402&&button==3)){
      V delta=g.mouse.at-g.panStart;
      V target=g.panCamera-delta*(1/g.editorScale());
-     g.camera={clamp(target.x,0.,double(MX)),clamp(target.y,0.,double(MY))};
+     g.camera=clampToMap(target);
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
@@ -283,7 +286,7 @@ void pointerEvent(Game&g,const Event& ev){
     g.editZoom=clamp(g.editZoom+(ev.key<0?1:-1),0,g.maxZoom());
     if(terrainOnly&&g.editCanvas()){
      g.camera=g.camera+(g.mouse.at-center)*(before-1/g.editorScale());
-     g.camera.x=clamp(g.camera.x,0.,double(MX));g.camera.y=clamp(g.camera.y,0.,double(MY));
+     g.camera=clampToMap(g.camera);
     }
    }
   }

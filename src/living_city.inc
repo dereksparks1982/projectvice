@@ -1,0 +1,492 @@
+// Included inside Game. Street life for the playtest: traffic, autopilot,
+// witnesses and the crew that answers for an attacked worker.
+struct RoadLine{vector<V> p;vector<double> at;int kind=1;
+ double length()const{return at.empty()?0:at.back();}
+ V point(double s,V *heading=nullptr)const{
+  size_t i=std::lower_bound(at.begin(),at.end(),s)-at.begin();
+  i=clamp<size_t>(i,1,p.size()-1);
+  double span=at[i]-at[i-1];
+  if(heading)*heading=(p[i]-p[i-1]).unit();
+  return p[i-1]+(p[i]-p[i-1])*(span>0?clamp((s-at[i-1])/span,0.,1.):0.);
+ }
+};
+struct RoadNode{V p;int road;double s;vector<int> links;};
+struct RoadCross{V p;int a,b;double sa,sb;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;};
+// A look is all a witness can give: clothes, and the vehicle if there was one.
+struct Look{int coat=0,vehicle=-1;U paint=0;};
+struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;};
+struct Report{int witness;double due;Look look;V scene;};
+struct Hunter{V p,goal;int hp=2;bool boss=false,chasing=false;double seen=-1e9,hit=0,angle=0,steps=0;};
+enum PersonKind{Passerby,CallGirl};
+static constexpr double sightRange=280,reportDelay=25,huntDelay=45;
+
+static constexpr U camaroBlue=0x2f6396;
+
+bool kitWith=false;
+V kitAt;
+double kitAngle=0,kitSteps=0;
+vector<RoadLine> lines;
+vector<RoadNode> nodes;
+vector<RoadCross> roadCrosses;
+unordered_map<long long,vector<int>> nodeCells;
+vector<TrafficAuto> traffic;
+vector<Person> people;
+vector<Report> reports;
+vector<Hunter> hunters;
+vector<int> knownCoats;
+vector<pair<int,U>> knownCars;
+vector<V> gpsLine;
+size_t gpsStep=0;
+V gpsGoal,scene,lastKnown;
+bool cityLive=false,hasDestination=false,autopilot=false,feud=false,feudOver=false,bossOut=false;
+double autoSpeed=0,health=100,huntAt=-1,sceneTime=-1e9,nextWave=0,populateAt=0;
+int nextPerson=1,caseId=0,crewDown=0;
+unsigned cityRng=1983;
+
+double cityRoll(){cityRng=cityRng*1664525u+1013904223u;return (cityRng>>8)/16777216.;}
+static long long nodeCell(int x,int y){return (static_cast<long long>(x)<<32)^static_cast<unsigned>(y);}
+vector<int> nodesNear(V p,double radius)const{
+ vector<int> found;
+ for(int y=int((p.y-radius)/256);y<=int((p.y+radius)/256);y++)
+  for(int x=int((p.x-radius)/256);x<=int((p.x+radius)/256);x++){
+   auto i=nodeCells.find(nodeCell(x,y));if(i==nodeCells.end())continue;
+   for(int n:i->second)if((nodes[n].p-p).len()<=radius)found.push_back(n);
+  }
+ return found;
+}
+int nearestNode(V p,double radius)const{
+ int best=-1;double distance=radius;
+ for(int n:nodesNear(p,radius)){double d=(nodes[n].p-p).len();if(d<=distance){distance=d;best=n;}}
+ return best;
+}
+void buildStreets(){
+ lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();
+ for(auto &road:roadPaths){
+  RoadLine line;line.kind=road.kind;
+  for(V p:roadCurve(road)){
+   if(line.p.empty())line.at.push_back(0);
+   else line.at.push_back(line.at.back()+(p-line.p.back()).len());
+   line.p.push_back(p);
+  }
+  if(line.p.size()<2||line.length()<64)continue;
+  int id=int(lines.size()),count=int(ceil(line.length()/48));
+  lines.push_back(move(line));
+  for(int i=0;i<=count;i++){
+   double at=lines[id].length()*i/count;
+   RoadNode node{lines[id].point(at),id,at,{}};
+   int n=int(nodes.size());
+   if(i){node.links.push_back(n-1);nodes[n-1].links.push_back(n);}
+   nodeCells[nodeCell(int(node.p.x/256),int(node.p.y/256))].push_back(n);
+   nodes.push_back(move(node));
+  }
+ }
+ for(int n=0;n<int(nodes.size());n++)
+  for(int m:nodesNear(nodes[n].p,40))if(m>n&&nodes[m].road!=nodes[n].road){
+   nodes[n].links.push_back(m);nodes[m].links.push_back(n);
+   if(any_of(roadCrosses.begin(),roadCrosses.end(),[&](const RoadCross &c){
+     return (c.p-nodes[n].p).len()<120;}))continue;
+   roadCrosses.push_back({nodes[n].p,nodes[n].road,nodes[m].road,nodes[n].s,nodes[m].s});
+  }
+}
+// Called whenever a playtest starts; roadless drafts stay quiet.
+void beginCity(){
+ traffic.clear();people.clear();reports.clear();hunters.clear();knownCoats.clear();knownCars.clear();gpsLine.clear();
+ hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
+ nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
+ cityLive=terrainOnly&&!roadPaths.empty();
+ if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
+ buildStreets();
+ me().money=max(me().money,200);
+ if(referenceCanvas())startInCamaro();
+ V p=me().p;
+ int n=nearestNode(p,900);
+ if(n<0&&!startSet&&!nodes.empty()){
+  // No chosen start and no road in sight: begin beside the nearest one.
+  for(int i=0;i<int(nodes.size());i++)if(n<0||(nodes[i].p-p).len()<(nodes[n].p-p).len())n=i;
+ }
+ if(n<0)return;
+ V heading;lines[nodes[n].road].point(nodes[n].s,&heading);
+ V curb=nodes[n].p+heading.left()*(roadWidth(lines[nodes[n].road].kind)*.5-16);
+ if((nodes[n].p-p).len()>900){
+  V beside=curb+heading.left()*40;
+  me().p=camera=p=walk(beside)?beside:nodes[n].p;
+ }
+ if(mounted<0&&openAt(curb,14))parking.push_back({ParkedCar,curb,atan2(heading.y,heading.x)});
+ for(int i=0;i<2;i++)spawnPerson(CallGirl,nodes[n].p,90,420);
+}
+
+#include "story.inc"
+// Ray and Kit open in the old Camaro: at the chosen start, otherwise on the
+// highway out of Pen City, running west for Mangrove Cove.
+void startInCamaro(){
+ V at=playStart;double angle=0;
+ if(!startSet){
+  V middle=imageMapOrigin()+V{560,213}*imageScale;
+  int best=-1;
+  for(int i=0;i<int(nodes.size());i++)
+   if(lines[nodes[i].road].kind==2&&(best<0||(nodes[i].p-middle).len()<(nodes[best].p-middle).len()))best=i;
+  if(best<0)return;
+  V heading;lines[nodes[best].road].point(nodes[best].s,&heading);
+  if(heading.x>0)heading=heading*-1;
+  at=nodes[best].p+V{-heading.y,heading.x}*24.;angle=atan2(heading.y,heading.x);
+ }else{
+  int n=nearestNode(at,120);
+  if(n>=0){V heading;lines[nodes[n].road].point(nodes[n].s,&heading);angle=atan2(heading.y,heading.x);}
+ }
+ if(!openAt(at,14))return;
+ StreetVehicle camaro{ParkedCar,at,angle};camaro.color=camaroBlue;
+ parking.push_back(camaro);mounted=int(parking.size())-1;
+ me().p=camera=kitAt=at;me().a=angle;me().car=-1;kitWith=true;streetCameraPending=true;
+ if(!startSet)beginStory();
+}
+void kitTick(double dt){
+ if(!kitWith)return;
+ V p=me().p;
+ if(mounted>=0||(p-kitAt).len()>600){kitAt=p;return;}
+ if((p-kitAt).len()>46)stepToward(kitAt,p,150,dt,kitAngle,kitSteps);
+}
+bool sightLine(V a,V b)const{
+ V d=b-a;double length=d.len();
+ if(length>sightRange)return false;
+ for(double t=16;t<length;t+=16)if(editedBuilding(a+d*(t/length)))return false;
+ return roofAt(a)==roofAt(b);
+}
+Look currentLook(){
+ Look look;look.coat=bag().coat;
+ if(mounted>=0){look.vehicle=parking[mounted].type;look.paint=parking[mounted].color;}
+ return look;
+}
+bool spawnPerson(int kind,V around,double nearest,double furthest){
+ auto found=nodesNear(around,furthest);
+ for(int tries=0;tries<12&&!found.empty();tries++){
+  const RoadNode &node=nodes[found[size_t(cityRoll()*found.size())%found.size()]];
+  if((node.p-around).len()<nearest)continue;
+  V heading;lines[node.road].point(node.s,&heading);
+  V p=node.p+heading.left()*((cityRoll()<.5?1:-1)*(roadWidth(lines[node.road].kind)*.5+14));
+  if(!openAt(p)||editedRoad(p))continue;
+  Person person;person.id=nextPerson++;person.kind=kind;person.p=person.goal=p;
+  people.push_back(person);return true;
+ }
+ return false;
+}
+void spawnTraffic(V around){
+ auto found=nodesNear(around,1400);
+ if(found.empty())return;
+ const RoadNode &node=nodes[found[size_t(cityRoll()*found.size())%found.size()]];
+ if(!lines[node.road].kind||(node.p-around).len()<(traffic.size()<8?220:620))return;
+ for(auto &car:traffic)if((car.p-node.p).len()<150)return;
+ constexpr U paints[]={0x4fb8aa,0x6496cc,0xbb81b5,0xeee2ca,0x90ba63,0xffba54};
+ TrafficAuto car{node.road,cityRoll()<.5?1:-1,node.s,0,150+cityRoll()*80,0,node.p,paints[int(cityRoll()*6)%6]};
+ V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);car.v=car.want*.6;
+ traffic.push_back(car);
+}
+V lanePoint(const TrafficAuto &car,V *heading)const{
+ V d;V p=lines[car.road].point(car.s,&d);d=d*car.way;
+ if(heading)*heading=d;
+ return p+V{-d.y,d.x}*24.;
+}
+bool greenFor(V heading)const{
+ double phase=fmod(s.time,12.);
+ return abs(heading.x)>abs(heading.y)?phase<5:phase>=6&&phase<11;
+}
+// Distance to whatever is in the way ahead: a car, a person or a red light.
+double roomAhead(V p,V heading,const TrafficAuto *self){
+ double room=1e6;
+ auto obstacle=[&](V q,double length){
+  V d=q-p;double ahead=d.dot(heading),side=abs(d.dot(heading.left()));
+  if(ahead>0&&ahead<260&&side<28)room=min(room,ahead-length);
+ };
+ for(auto &car:traffic)if(&car!=self)obstacle(car.p,72);
+ for(auto &v:parking)if(self||mounted<0||&v!=&parking[mounted])obstacle(v.p,72);
+ if(self)obstacle(me().p,mounted>=0?72:44);
+ for(auto &c:roadCrosses){
+  V d=c.p-p;if(abs(d.x)>320||abs(d.y)>320)continue;
+  if(!lines[c.a].kind||!lines[c.b].kind)continue;
+  double wide=max(roadWidth(lines[c.a].kind),roadWidth(lines[c.b].kind))*.5;
+  double stop=d.dot(heading)-wide-34;
+  // Only stop short of the line; a car already in the box keeps moving.
+  if(stop>-8&&stop<220&&abs(d.dot(heading.left()))<wide&&!greenFor(heading))room=min(room,max(0.,stop));
+ }
+ return room;
+}
+// Intelligent Driver Model (Treiber et al.): ease off as the gap closes.
+static double followSpeed(double v,double want,double gap,double dt){
+ double desired=12+v*.7+v*v/(2*sqrt(170.*260.));
+ double pull=170*(1-pow(v/want,4)-pow(desired/max(1.,gap),2));
+ return clamp(v+max(pull,-700.)*dt,0.,want);
+}
+void trafficTick(double dt){
+ for(auto &car:traffic){
+  V heading;lanePoint(car,&heading);
+  car.v=followSpeed(car.v,car.want,roomAhead(car.p,heading,&car),dt);
+  double before=car.s;car.s+=car.way*car.v*dt;
+  for(auto &c:roadCrosses)for(int side=0;side<2;side++){
+   int road=side?c.b:c.a,other=side?c.a:c.b;
+   double at=side?c.sb:c.sa;
+   if(road!=car.road||(before-at)*(car.s-at)>0||before==car.s||!lines[other].kind||cityRoll()>.25)continue;
+   car.road=other;car.s=side?c.sa:c.sb;car.way=cityRoll()<.5?1:-1;before=car.s;
+  }
+  if(car.s<=0||car.s>=lines[car.road].length()){car.s=clamp(car.s,0.,lines[car.road].length());car.way=-car.way;}
+  V target=lanePoint(car,&heading);
+  V step=target-car.p;double reach=max(car.v*1.6,40.)*dt;
+  car.p=step.len()>reach?car.p+step.unit()*reach:target;
+  car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
+ }
+}
+
+bool planRoute(V goal){
+ gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;
+ // A spot out in the wilds still works: drive to the closest road to it.
+ int from=nearestNode(me().p,900),to=nearestNode(goal,900);
+ if(to<0)for(int i=0;i<int(nodes.size());i++)
+  if(to<0||(nodes[i].p-goal).len()<(nodes[to].p-goal).len())to=i;
+ if(from<0||to<0){note("NO ROAD NEAR THAT SPOT");return false;}
+ vector<double> cost(nodes.size(),1e18);vector<int> previous(nodes.size(),-1);
+ priority_queue<pair<double,int>> open;
+ cost[from]=0;open.push({0,from});
+ while(!open.empty()){
+  auto [score,n]=open.top();open.pop();
+  if(n==to)break;
+  if(-score>cost[n]+(nodes[n].p-nodes[to].p).len()+1e-6)continue;
+  for(int m:nodes[n].links){
+   double next=cost[n]+(nodes[m].p-nodes[n].p).len();
+   if(next>=cost[m])continue;
+   cost[m]=next;previous[m]=n;open.push({-(next+(nodes[m].p-nodes[to].p).len()),m});
+  }
+ }
+ if(cost[to]>=1e18){note("NO ROAD GOES THERE");return false;}
+ for(int n=to;n>=0;n=previous[n])gpsLine.push_back(nodes[n].p);
+ reverse(gpsLine.begin(),gpsLine.end());
+ gpsGoal=nodes[to].p;hasDestination=autopilot=true;autoSpeed=0;
+ note(mounted>=0?"AUTOPILOT ON / STEER TO TAKE OVER":"DESTINATION SET / GET IN A CAR",5);
+ return true;
+}
+V routeTarget(size_t i)const{
+ V d=gpsLine[min(i+1,gpsLine.size()-1)]-gpsLine[i?i-1:0];
+ d=d.len()>0?d.unit():V{1,0};
+ V lane=gpsLine[i]+V{-d.y,d.x}*24.;
+ return openAt(lane,14)?lane:gpsLine[i];
+}
+void autoDrive(double dt){
+ auto &v=parking[mounted];
+ while(gpsStep+1<gpsLine.size()&&((routeTarget(gpsStep)-v.p).len()<56||
+   (routeTarget(gpsStep+1)-v.p).len()<(routeTarget(gpsStep)-v.p).len()))gpsStep++;
+ V to=routeTarget(gpsStep)-v.p;
+ if(gpsStep+1>=gpsLine.size()&&to.len()<24){
+  autopilot=hasDestination=false;v.speed=autoSpeed=0;note("YOU HAVE ARRIVED",4);return;
+ }
+ V heading=to.unit();
+ double top=v.type==ParkedCycle?128:250,turn=0;
+ for(size_t i=gpsStep;i+1<gpsLine.size()&&i<gpsStep+5;i++){
+  V d=(gpsLine[i+1]-gpsLine[i]).unit();
+  turn=max(turn,abs(remainder(atan2(d.y,d.x)-atan2(heading.y,heading.x),2*PI)));
+ }
+ if(turn>.6)top=min(top,90.);
+ if(gpsStep+3>=gpsLine.size())top=min(top,70.);
+ autoSpeed=followSpeed(autoSpeed,top,roomAhead(v.p,heading,nullptr),dt);
+ double step=min(to.len(),autoSpeed*dt);
+ V q=v.p+heading*step;
+ if(!openAt(q,8)){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
+ v.angle+=remainder(atan2(heading.y,heading.x)-v.angle,2*PI)*min(1.,dt*10);
+ v.p=me().p=q;me().a=v.angle;v.speed=autoSpeed;v.travel+=step;
+}
+void driveTick(Controls c,double dt){
+ if(autopilot&&(c.x||c.y||c.fast)){autopilot=false;note("AUTOPILOT OFF / YOU HAVE THE WHEEL");}
+ if(autopilot){autoDrive(dt);return;}
+ autoSpeed=abs(parking[mounted].speed);
+ streetDrive(c,dt);
+}
+
+void observe(){
+ Look look=currentLook();V p=me().p;
+ for(auto &w:people){
+  if(w.hp<=0||!sightLine(w.p,p))continue;
+  w.sawAt=s.time;w.sawFrom=p;w.saw=look;
+  // Noticed leaving the scene.
+  if(w.caseSeen!=caseId&&s.time-sceneTime<20&&(p-scene).len()<420){
+   w.caseSeen=caseId;reports.push_back({w.id,s.time+reportDelay,look,scene});
+  }
+ }
+ for(auto &car:traffic)if(s.time-sceneTime<20&&(p-scene).len()<420&&sightLine(car.p,p)&&
+   none_of(reports.begin(),reports.end(),[&](const Report &r){return r.witness<0&&r.scene.x==scene.x&&r.scene.y==scene.y;}))
+  reports.push_back({-1,s.time+reportDelay,look,scene});
+}
+void workerKilled(const Person &victim){
+ scene=victim.p;sceneTime=s.time;caseId++;
+ for(auto &w:people){
+  if(w.hp<=0||w.id==victim.id)continue;
+  bool sawIt=sightLine(w.p,victim.p)||sightLine(w.p,me().p);
+  bool sawComing=s.time-w.sawAt<25&&(w.sawFrom-victim.p).len()<420;
+  if(!sawIt&&!sawComing)continue;
+  w.caseSeen=caseId;reports.push_back({w.id,s.time+reportDelay,sawIt?currentLook():w.saw,scene});
+ }
+ for(auto &car:traffic)if(sightLine(car.p,me().p)){reports.push_back({-1,s.time+reportDelay,currentLook(),scene});break;}
+}
+void crewLearns(const Report &r){
+ if(find(knownCoats.begin(),knownCoats.end(),r.look.coat)==knownCoats.end())knownCoats.push_back(r.look.coat);
+ pair<int,U> car{r.look.vehicle,r.look.paint};
+ if(car.first>=0&&find(knownCars.begin(),knownCars.end(),car)==knownCars.end())knownCars.push_back(car);
+ lastKnown=r.scene;
+ if(!feud){feud=true;huntAt=s.time+huntDelay;note("WORD IS GETTING AROUND",4);}
+}
+bool matches(){
+ Look look=currentLook();
+ if(find(knownCoats.begin(),knownCoats.end(),look.coat)!=knownCoats.end())return true;
+ return find(knownCars.begin(),knownCars.end(),pair<int,U>{look.vehicle,look.paint})!=knownCars.end();
+}
+void endFeud(const char *text){
+ feud=false;feudOver=true;hunters.clear();reports.clear();note(text,6);
+}
+void spawnHunters(){
+ auto found=nodesNear(lastKnown,1100);
+ bool boss=crewDown>=3&&!bossOut;
+ int want=min(2+crewDown/2,3);
+ for(int tries=0;tries<20&&int(hunters.size())<want&&!found.empty();tries++){
+  V p=nodes[found[size_t(cityRoll()*found.size())%found.size()]].p;
+  if((p-me().p).len()<560||!openAt(p))continue;
+  Hunter h;h.p=h.goal=p;
+  if(boss){h.boss=true;h.hp=5;bossOut=true;boss=false;note("THE BOSS CAME OUT HIMSELF",4);}
+  hunters.push_back(h);
+ }
+}
+void stepToward(V &p,V goal,double speed,double dt,double &angle,double &steps){
+ V d=goal-p;if(d.len()<4)return;
+ d=d.unit();angle=atan2(d.y,d.x);
+ V n=p+V{d.x*speed*dt,0};if(openAt(n))p=n;
+ n=p+V{0,d.y*speed*dt};if(openAt(n))p=n;
+ steps+=dt*speed/10;
+}
+void downed(){
+ health=100;me().money/=2;mounted=-1;autopilot=false;
+ V home=startSet?playStart:kitWith?coveAt:terrainWorld({8320,6144});
+ me().p=camera=kitAt=home;
+ hunters.clear();nextWave=s.time+huntDelay;
+ note("PATCHED UP / HALF YOUR CASH IS GONE",5);
+}
+void huntTick(double dt){
+ if(!feud||s.time<huntAt)return;
+ V p=me().p;
+ // They only search where you were last placed; leave the area and it goes cold.
+ hunters.erase(remove_if(hunters.begin(),hunters.end(),[&](const Hunter &h){
+  return !h.chasing&&(h.p-p).len()>1800;}),hunters.end());
+ if(s.time>=nextWave&&(p-lastKnown).len()<1600){nextWave=s.time+20;spawnHunters();}
+ for(auto &h:hunters){
+  bool recognised=matches()&&(sightLine(h.p,p)||(h.chasing&&(h.p-p).len()<sightRange));
+  if(recognised){
+   if(!h.chasing){h.chasing=true;note(h.boss?"THE BOSS SPOTTED YOU":"THE CREW SPOTTED YOU",3);}
+   h.seen=s.time;lastKnown=p;h.goal=p;
+  }else if(h.chasing&&s.time-h.seen>8)h.chasing=false;
+  if(!h.chasing&&(h.goal-h.p).len()<24){
+   auto found=nodesNear(lastKnown,700);
+   if(!found.empty())h.goal=nodes[found[size_t(cityRoll()*found.size())%found.size()]].p;
+  }
+  double speed=h.chasing?(mounted>=0?230.:145.):55.;
+  stepToward(h.p,h.goal,speed,dt,h.angle,h.steps);
+  h.hit-=dt;
+  if(h.chasing&&h.hit<=0&&(h.p-p).len()<(mounted>=0?60:36)){
+   h.hit=.9;health-=h.boss?18:11;note("YOU ARE BEING ATTACKED",1);
+   if(health<=0){downed();return;}
+  }
+ }
+}
+void cityTick(double dt){
+ if(!cityLive)return;
+ V p=me().p;
+ if(s.time>=populateAt){
+  populateAt=s.time+.25;
+  traffic.erase(remove_if(traffic.begin(),traffic.end(),[&](const TrafficAuto &c){return (c.p-p).len()>1700;}),traffic.end());
+  people.erase(remove_if(people.begin(),people.end(),[&](const Person &w){return (w.p-p).len()>1500;}),people.end());
+  for(int i=0;i<3&&traffic.size()<18;i++)spawnTraffic(p);
+  int walkers=0,workers=0;
+  for(auto &w:people)(w.kind==CallGirl?workers:walkers)++;
+  if(walkers<10)spawnPerson(Passerby,p,walkers<5?160:560,900);
+  if(workers<2&&s.time-sceneTime>60)spawnPerson(CallGirl,p,560,1200);
+ }
+ trafficTick(dt);
+ kitTick(dt);
+ for(auto &w:people){
+  if(w.hp<=0||w.kind==CallGirl)continue;
+  if((w.goal-w.p).len()<8||cityRoll()<dt*.15){
+   V q=w.p+dir(cityRoll()*2*PI)*120;
+   w.goal=openAt(q)&&!editedRoad(q)?q:w.p;
+  }
+  stepToward(w.p,w.goal,40,dt,w.angle,w.steps);
+ }
+ observe();
+ for(size_t i=0;i<reports.size();)if(s.time>=reports[i].due){
+  Report r=reports[i];reports.erase(reports.begin()+i);
+  if(!feudOver)crewLearns(r);
+ }else i++;
+ huntTick(dt);
+ health=min(100.,health+dt*(any_of(hunters.begin(),hunters.end(),[](const Hunter &h){return h.chasing;})?0:2));
+ storyTick(dt);
+}
+
+Person *workerInReach(){
+ for(auto &w:people)if(w.kind==CallGirl&&w.hp>0&&(w.p-me().p).len()<48&&sightLine(w.p,me().p))return &w;
+ return nullptr;
+}
+bool hireWorker(){
+ if(!cityLive||mounted>=0)return false;
+ auto *w=workerInReach();if(!w)return false;
+ if(w->hired){note("SHE HAS SOMEWHERE TO BE");return true;}
+ if(me().money<40){note("YOU NEED $40");return true;}
+ me().money-=40;w->hired=true;health=100;
+ note("SOME TIME PASSES / YOU FEEL BETTER / -$40",4);return true;
+}
+void attack(){
+ if(!cityLive)return;
+ if(mounted>=0){note("F TO GET OUT FIRST");return;}
+ V p=me().p;double best=52;Person *person=nullptr;Hunter *hunter=nullptr;
+ for(auto &w:people)if(w.hp>0&&(w.p-p).len()<best&&sightLine(p,w.p)){best=(w.p-p).len();person=&w;}
+ for(auto &h:hunters)if((h.p-p).len()<best&&sightLine(p,h.p)){best=(h.p-p).len();hunter=&h;person=nullptr;}
+ tone=6;
+ if(hunter){
+  if(--hunter->hp>0){note("HIT",1);return;}
+  bool boss=hunter->boss;
+  hunters.erase(hunters.begin()+(hunter-hunters.data()));
+  if(boss)endFeud("THE BOSS IS DEAD / THE CREW SCATTERS");
+  else if(++crewDown>=6&&!hunters.size())endFeud("NOBODY IS LEFT TO COME AFTER YOU");
+  else note("ONE LESS / THEY WILL SEND MORE",3);
+  return;
+ }
+ if(!person){note("NOBODY IN REACH",1);return;}
+ person->hp=0;
+ int id=person->id;
+ // A dead witness cannot pass anything on.
+ reports.erase(remove_if(reports.begin(),reports.end(),[&](const Report &r){return r.witness==id;}),reports.end());
+ if(person->kind==CallGirl){feudOver=false;workerKilled(*person);}
+ note("THEY ARE DEAD",2);
+}
+void changeClothes(){
+ if(!cityLive)return;
+ bool atVehicle=mounted<0&&any_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return (v.p-me().p).len()<70;});
+ if(!atVehicle){note("STAND BY A PARKED CAR TO CHANGE");return;}
+ bag().coat=(bag().coat+1)%4;note(string("NOW WEARING / ")+coats[bag().coat]);
+}
+bool takeTrafficCar(){
+ for(size_t i=0;i<traffic.size();i++)if((traffic[i].p-me().p).len()<64){
+  auto &car=traffic[i];
+  StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;
+  parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
+  traffic.erase(traffic.begin()+i);streetCameraPending=true;return true;
+ }
+ return false;
+}
+
+// Destination map: fits every road, plus the player, on screen.
+void mapBounds(V &corner,double &scale)const{
+ V low=s.h[s.active].p,high=low;
+ for(auto &node:nodes){low.x=min(low.x,node.p.x);low.y=min(low.y,node.p.y);high.x=max(high.x,node.p.x);high.y=max(high.y,node.p.y);}
+ scale=min(880./max(1.,high.x-low.x),470./max(1.,high.y-low.y));
+ corner=(low+high)*.5-V{W*.5,H*.5}*(1/scale);
+}
+void openRouteMap(){
+ if(!cityLive){note("DRAW SOME ROADS FIRST");return;}
+ phoneOpen=false;view=view==3?0:3;
+}
+void pickDestination(V screen){
+ V corner;double scale;mapBounds(corner,scale);
+ view=0;planRoute(corner+screen*(1/scale));
+}

@@ -55,11 +55,13 @@ inline int baseSurface(V p){
   if(color==SandInk)return SurfaceSand;
   if(color==DirtInk)return SurfaceDirt;
   if(color==RockInk)return SurfaceGravel;
-  if(color==SwampInk)return SurfaceMud;
+  if(color==SwampInk||color==MudInk||color==MarshInk)return SurfaceMud;
+  if(color==ForestInk)return SurfaceGrass;
+  if(color==ConcreteInk)return SurfaceHard;
  }
  if(worldWiped)return SurfaceGrass;
  if(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty()){
-  V q=(p-imageMapOrigin())*(1./32.);
+  V q=(p-imageMapOrigin())*(1./imageScale);
   return q.y>=275&&q.y<620&&q.x<610?SurfaceMud:SurfaceGrass;
  }
  if((terrainOnly?terrainSource(p).y:p.y)>=shoreY){

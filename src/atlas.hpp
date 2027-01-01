@@ -144,7 +144,7 @@ void mapScreen(Game &g){
  if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
-  mark({3540,5980},countyBase==CountyBase::Reference?"CYPRESS CREEK":"CYPRESS CROSSING",gold);
+  mark({3540,5980},countyBase==CountyBase::Reference?"MANGROVE COVE":"CYPRESS CROSSING",gold);
   mark({9680,2720},"PEN CITY",cream);
   mark(ruralRacePath[0],"T",gold);
   mark({14400,4480},"AIRPORT",cream);
@@ -158,7 +158,7 @@ void mapScreen(Game &g){
   mark({10860,320},"QUAY",ice);
   mark({7680,3840},"FREIGHT",gold);
   mark({14400,4480},"AIRPORT",cream);
-  mark({3800,5440},countyBase==CountyBase::Reference?"CYPRESS CREEK":"MAIN STREET",gold);
+  mark({3800,5440},countyBase==CountyBase::Reference?"MANGROVE COVE":"MAIN STREET",gold);
   mark({7200,4160},"I75",gold);
   mark({11200,3840},"I95",gold);
   mark({5140,31040},"MARINA",ice);

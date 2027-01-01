@@ -18,8 +18,13 @@ vector<Building> sites;
 #include <unordered_map>
 #include <unordered_set>
 constexpr int TerrainCell=32;
-enum TerrainInk:unsigned char {NaturalInk,WaterInk,LandInk,GrassInk,SandInk,DirtInk,RockInk,SwampInk};
-constexpr U inkColors[]={0,0x158aa6,0xc0b47c,0x619e6b,0xffdf97,0x985635,0x858592,0x717a32};
+// Saved maps store these numbers, so only append.
+enum TerrainInk:unsigned char {NaturalInk,WaterInk,LandInk,GrassInk,SandInk,DirtInk,RockInk,SwampInk,
+ DeepInk,ShallowInk,BogInk,MudInk,MarshInk,ForestInk,ConcreteInk,InkCount};
+constexpr U inkColors[]={0,0x158aa6,0xc0b47c,0x619e6b,0xffdf97,0x985635,0x858592,0x717a32,
+ 0x0a4a6e,0x45c1b0,0x3d5a50,0x66452f,0x4f8a62,0x2c6136,0xb9b7b0};
+bool waterInk(int c){return c==WaterInk||(c>=DeepInk&&c<=BogInk);}
+bool landInk(int c){return c&&!waterInk(c);}
 int terrainWidth(){return MX/TerrainCell;}
 int terrainHeight(){return MY/TerrainCell;}
 // One byte per painted pixel. Undo shares untouched rows with the current image.
@@ -56,9 +61,9 @@ struct TerrainImage {
     const auto &row=*rows[j];
     for(int x=0;x<terrainWidth();x+=step){
      auto &pixel=(*cached)[x/step];
-     if(pixel>WaterInk)continue;
+     if(landInk(pixel))continue;
      for(int i=x;i<min(x+step,terrainWidth());i++)if(row[i]){
-      pixel=row[i];if(pixel>WaterInk)break;
+      pixel=row[i];if(landInk(pixel))break;
      }
     }
    }
@@ -82,21 +87,35 @@ CountyBase countyBase=CountyBase::Reference;
 ReferenceImage imageMap;
 ReferenceImage imageGround;
 vector<unsigned char> referenceWater;
+// World units covered by one pixel of the reference layout.
+constexpr double imageScale=192;
 V imageMapOrigin(){
- return {MX*.5-imageMap.width*16.,MY*.5-imageMap.height*16.};
+ return {MX*.5-imageMap.width*imageScale*.5,MY*.5-imageMap.height*imageScale*.5};
 }
 bool imageMapPixel(V p,U &color){
- V q=(p-imageMapOrigin())*(1./32.);
+ V q=(p-imageMapOrigin())*(1./imageScale);
  if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
  color=imageMap.pixels[size_t(int(q.y))*imageMap.width+int(q.x)];
  return true;
 }
 bool imageGroundPixel(V p,U &color){
- V q=(p-imageMapOrigin())*(1./32.);
+ V q=(p-imageMapOrigin())*(1./imageScale);
  if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
  const auto &pixels=imageGround.pixels.empty()?imageMap.pixels:imageGround.pixels;
  color=pixels[size_t(int(q.y))*imageMap.width+int(q.x)];
  return true;
+}
+// The usable part of the canvas. Saved coordinates stay put; the empty ocean
+// beyond the drawn map is simply not part of it.
+Rect mapArea{0,0,sourceWidth,sourceHeight};
+bool referenceCanvas(){return terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty();}
+bool inMap(V p){return p.x>=mapArea.x&&p.y>=mapArea.y&&p.x<mapArea.x+mapArea.w&&p.y<mapArea.y+mapArea.h;}
+V clampToMap(V p){
+ return {clamp(p.x,double(mapArea.x),double(mapArea.x+mapArea.w)),clamp(p.y,double(mapArea.y),double(mapArea.y+mapArea.h))};
+}
+U oceanColor(){
+ const auto &pixels=imageGround.pixels.empty()?imageMap.pixels:imageGround.pixels;
+ return referenceCanvas()&&!worldWiped&&!pixels.empty()?pixels[0]:0x158aa6;
 }
 U referenceRoofColor(int value){
  constexpr U colors[]={0x696b65,0x787970,0x86867a,0x949488,0xa2a194,
@@ -104,7 +123,7 @@ U referenceRoofColor(int value){
  return colors[clamp(value,1,9)-1];
 }
 bool referenceLand(V p){
- V q=(p-imageMapOrigin())*(1./32.);
+ V q=(p-imageMapOrigin())*(1./imageScale);
  if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
  return !referenceWater[size_t(int(q.y))*imageMap.width+int(q.x)];
 }
@@ -113,7 +132,7 @@ int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
  if(terrainOnly){
   int color=terrainImage.get(terrainKey(p));
-  if(color)return color!=WaterInk;
+  if(color)return !waterInk(color);
  }
  auto i=terrainEdits.find(terrainKey(p));
  return i==terrainEdits.end()?-1:int(i->second);
@@ -143,6 +162,7 @@ constexpr V ruralCars[]={{2760,5410},{4820,6050},{3210,6690},{4520,7330}};
 void setup(){
  MX=terrainOnly?int(sourceWidth*terrainScale)*2:sourceWidth;
  MY=terrainOnly?int(sourceHeight*terrainScale)*2:sourceHeight;
+ mapArea={0,0,MX,MY};
  sites.clear();southernCounty();
  if(terrainOnly)return;
  southSites();
@@ -273,7 +293,7 @@ bool openAt(V p,int k=8){
 string region(V p){
  if(p.y>=11500)return southernName(p);
  if(penCityAt(p))return "PEN CITY";
- if(ruralTownAt(p))return countyBase==CountyBase::Reference?"CYPRESS CREEK":"CYPRESS CROSSING";
+ if(ruralTownAt(p))return countyBase==CountyBase::Reference?"MANGROVE COVE":"CYPRESS CROSSING";
  for(auto &zone:zones)if(zone.r.covers(p)){
   if(zone.r.x==20&&p.y<1920)return p.y<540?"PALM HEIGHTS":p.y>1430?"SOUTH BEACH":"BAYFRONT";
   if(zone.r.x==5780&&p.y<1920&&p.x<8320)return p.y<560?"OLD PORT":p.y>1400?"SALT FLATS":"EAST QUAY";
@@ -332,7 +352,7 @@ void sawgrassTuft(int x,int y,unsigned n){
 }
 bool builtDistrictAt(V p){
  for(int i=0;i+1<int(zones.size());i++)
-  if(zones[i].name!="CYPRESS CROSSING"&&zones[i].name!="CYPRESS CREEK"&&zones[i].r.covers(p))return true;
+  if(zones[i].name!="CYPRESS CROSSING"&&zones[i].name!="MANGROVE COVE"&&zones[i].r.covers(p))return true;
  for(auto &s:sites)if(s.r.covers(p,48))return true;
  return false;
 }

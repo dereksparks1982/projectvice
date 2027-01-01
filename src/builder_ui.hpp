@@ -23,8 +23,8 @@ void drawRider(int type,V p,double angle,double travel,bool occupied=true){
  t.r(-4,-5,9,10,cop?white:gold);
  if(cop){t.r(-1,-5,3,10,blue);t.r(-8,-3,3,6,gold);}
 }
-void parkedArt(int type,V p,double angle,double travel,bool mounted){
- if(type==ParkedCar)vehicle({p,angle,0,0xe9864d,0},false,false);
+void parkedArt(int type,V p,double angle,double travel,bool mounted,U color=0xe9864d){
+ if(type==ParkedCar)vehicle({p,angle,0,color,0},false,false);
  else drawRider(type==ParkedMotor?MotorRider:Cyclist,p,angle,travel,mounted);
 }
 constexpr const char *facilityLabels[]={"PWR","H2O","FIRE","PD","MED"};
@@ -136,7 +136,7 @@ bool imageBackground(V p,U &color){
   !paintedRoadEdits.count(terrainKey(p))&&imageGroundPixel(p,color);
 }
  void editorScene(Game &g){
-  origin();fill(buf.begin(),buf.end(),0x158aa6);
+  origin();fill(buf.begin(),buf.end(),oceanColor());
   double scale=g.editorScale();
   int stride=(terrainOnly&&countyBase==CountyBase::Reference&&!imageMap.pixels.empty())||
    (g.editZoom>=4&&g.editZoom<=5)?1:3;
@@ -187,19 +187,19 @@ bool imageBackground(V p,U &color){
    else{int r=max(1,int(16*scale));b(p.x-r,p.y-r,r*2,r*2,c);}
   }
   if(g.layerShown(RoadPaint)&&(!terrainOnly||countyBase!=CountyBase::Reference||g.editZoom<4))drawNetworkMarkings(g.camera,scale);
-  if(terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()&&!worldWiped&&g.editZoom>=5&&g.editZoom<=7){
+  if(terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()&&!worldWiped&&g.editZoom>=8&&g.editZoom<=10){
    auto caption=[&](double x,double y,const string &text,U color=white){
-    V p=point(imageMapOrigin()+V{x*32,y*32});
+    V p=point(imageMapOrigin()+V{x*imageScale,y*imageScale});
     if(p.x<220||p.x>710||p.y<53||p.y>445)return;
     txt(text,p.x+1,p.y+1,1,ink);txt(text,p.x,p.y,1,color);
    };
    auto shield=[&](double x,double y,const string &number){
-    V p=point(imageMapOrigin()+V{x*32,y*32});
+    V p=point(imageMapOrigin()+V{x*imageScale,y*imageScale});
     if(p.x<195||p.x>730||p.y<50||p.y>448)return;
     box(p.x-8,p.y-7,16,14,0x24528c,white,1);b(p.x-7,p.y-6,14,3,red);
     txt(number,p.x,p.y+2,1,white);
    };
-   caption(222,207,"CYPRESS");caption(222,224,"CREEK");
+   caption(222,207,"MANGROVE");caption(222,224,"COVE");
    caption(725,302,"PEN CITY");caption(463,383,"EVERGLADES",cream);
    caption(481,711,"CAYO VISTA");
    shield(450,197,"75");shield(656,100,"95");shield(657,352,"95");
@@ -311,7 +311,16 @@ void studioCatalogue(Game &g){
   txt(g.catalogue==favoriteTab?"NO FAVORITES":"NO MATCHES",92,134,2,gold);
   txt(g.catalogue==favoriteTab?"USE + ON ANY CARD":"CLEAR SEARCH WITH X",92,161,1,cream);
  }
- for(int i=0;i<cardCount&&g.paletteTop+i<int(list.size());i++){
+ if(g.terrainPanel())for(int i=0;i<int(list.size());i++){
+  int type=list[i],x=i%2*cardWidth,y=cardTop+i/2*groundHeight;
+  U color=inkColors[terrainInk(type)];
+  box(x+3,y+1,cardWidth-6,groundHeight-2,color,type==g.brush?mint:road,type==g.brush?3:1);
+  txt(brushes[type],x+46,y+groundHeight/2+3,1,ink);
+  txt(brushes[type],x+45,y+groundHeight/2+2,1,cream);
+  b(x+75,y+3,13,11,g.favorites[type]?gold:deep);
+  txt(g.favorites[type]?"-":"+",x+81,y+8,1,g.favorites[type]?ink:cream);
+ }
+ else for(int i=0;i<cardCount&&g.paletteTop+i<int(list.size());i++){
   int type=list[g.paletteTop+i],x=i%2*cardWidth,y=cardTop+i/2*cardHeight;
   bool hover=g.mouse.at.x>=x&&g.mouse.at.x<x+cardWidth&&g.mouse.at.y>=y&&g.mouse.at.y<y+cardHeight;
   bool active=type==g.brush;
@@ -407,10 +416,10 @@ void editorBounds(Game &g){
  if(!terrainOnly)return;
  origin();
  double scale=g.editorScale();
- int x0=clamp(int(ceil(center.x-g.camera.x*scale)),184,744);
- int x1=clamp(int(ceil(center.x+(MX-g.camera.x)*scale)),184,744);
- int y0=clamp(int(ceil(center.y-g.camera.y*scale)),40,458);
- int y1=clamp(int(ceil(center.y+(MY-g.camera.y)*scale)),40,458);
+ int x0=clamp(int(ceil(center.x+(mapArea.x-g.camera.x)*scale)),184,744);
+ int x1=clamp(int(ceil(center.x+(mapArea.x+mapArea.w-g.camera.x)*scale)),184,744);
+ int y0=clamp(int(ceil(center.y+(mapArea.y-g.camera.y)*scale)),40,458);
+ int y1=clamp(int(ceil(center.y+(mapArea.y+mapArea.h-g.camera.y)*scale)),40,458);
  constexpr U outside=0x252137;
  b(184,40,560,y0-40,outside);b(184,y1,560,458-y1,outside);
  b(184,y0,x0-184,y1-y0,outside);b(x1,y0,744-x1,y1-y0,outside);
@@ -568,7 +577,8 @@ void builderPanel(Game &g){
   }
  }
  if(terrainOnly){
-  V p=((g.startSet?g.playStart:g.me().p)-g.camera)*g.editorScale()+center;
+  V start=g.startSet?g.playStart:referenceCanvas()?imageMapOrigin()+V{560,213}*imageScale:g.me().p;
+  V p=(start-g.camera)*g.editorScale()+center;
   if(p.x>=194&&p.x<734&&p.y>=50&&p.y<448){
    disk(p.x,p.y,7,ink);disk(p.x,p.y,5,gold);
    txt("START",p.x,p.y-13,1,gold);
@@ -649,7 +659,7 @@ void builderPanel(Game &g){
    txt(to_string(job.count)+" CELLS"+(job.obstacle?" / OVERLAPS OBJECTS":""),480,245,2,cream);
    txt(job.edge?"CHECK YOUR OUTLINE FOR GAPS. CANCEL TO KEEP THE MAP UNCHANGED.":"CANCEL TO KEEP THE MAP UNCHANGED.",480,269,1,ice);
   }else{
-   txt(g.pendingErase?"REMOVE LAND UNDER OBJECTS?":g.brush==WaterPaint?"PAINT WATER UNDER OBJECTS?":"PAINT ROAD UNDER OBJECTS?",480,208,2,gold);
+   txt(g.pendingErase?"REMOVE LAND UNDER OBJECTS?":g.brush==WaterPaint||waterInk(terrainInk(g.brush))?"PAINT WATER UNDER OBJECTS?":"PAINT ROAD UNDER OBJECTS?",480,208,2,gold);
    txt("THIS EDIT OVERLAPS A ROAD OR PLACED OBJECT.",480,245,2,cream);
    txt("CANCEL SKIPS THE PENDING PAINT. YOUR EARLIER WORK STAYS.",480,269,1,ice);
   }

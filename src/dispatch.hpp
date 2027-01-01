@@ -1,6 +1,6 @@
 #pragma once
 #include <queue>
-constexpr int CivilBike=4,PoliceBike=5,Marlin=6,Dozer=7,Excavator=8;
+constexpr int CivilBike=4,PoliceBike=5,Marlin=6,Dozer=7,Excavator=8,ClassicCamaro=9;
 constexpr U marlinBlue=0x2487ed;
 bool bike(int kind){return kind==CivilBike||kind==PoliceBike;}
 bool machine(int kind){return kind==Dozer||kind==Excavator;}

@@ -30,6 +30,13 @@ void vehicle(const Car&a,bool flash,bool night){
   for(int k:{-6,3}){r(17,k,16,3,deep);r(-30,k,9,3,deep);}
   r(21,-4,8,8,0x164984);r(27,-3,2,6,ice);r(-9,-9,16,18,0x263957);
  }
+ if(a.type==ClassicCamaro){
+  // Long hood, short deck, twin stripes and a little age in the paint.
+  r(-35,-16,6,32,ink);r(-32,-14,3,28,dim(f,150));
+  for(int k:{-6,3}){r(14,k,21,3,cream);r(-31,k,10,3,cream);}
+  r(19,-3,9,6,dim(f,145));r(32,-12,3,24,ink);
+  r(-27,9,6,3,0x8a5a3c);r(24,-12,4,2,0x8a5a3c);
+ }
  if(a.type==1){r(-8,-7,14,14,ink);r(-6,-5,10,10,white);r(-2,-5,3,10,ink);}
  if(a.type==2){r(-7,-11,12,22,white);r(-5,-10,8,9,flash?pink:red);r(-5,1,8,9,flash?blue:ice);}
  if(a.type==3){r(-39,-15,43,30,ink);r(-35,-9,36,18,road);r(-34,-10,34,3,gold);r(-34,7,34,3,gold);r(-56,-4,52,9,deep);r(-49,-2,47,4,0xb7b2c1);r(1,-16,10,32,0xee7432);r(2,-14,8,8,flash?white:gold);r(2,5,8,8,flash?gold:white);}
@@ -142,7 +149,7 @@ void restartPanel(){
 void blankScene(Game &g){
  auto &s=g.s;
  origin({W*.5-g.camera.x,H*.5-g.camera.y});
- fill(buf.begin(),buf.end(),0x158aa6);
+ fill(buf.begin(),buf.end(),oceanColor());
  if(terrainOnly&&!worldWiped){
   for(int y=0;y<H;y+=cell)for(int x=0;x<W;x+=cell){
    V p=g.camera+V{x+cell*.5,y+cell*.5}-center;
@@ -170,7 +177,40 @@ void blankScene(Game &g){
   if(v.cab){
    vehicle({v.p,v.angle,0,gold,0},false,false);
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
-  }else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted);
+  }else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
+  else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted,v.color);
+ }
+ if(terrainOnly){
+  if(g.kitWith){
+   if(g.mounted<0)person(g.kitAt,pink,g.kitAngle,g.kitSteps,1);
+   else if(visible(g.me().p)){
+    Stamp seats(g.me().p,g.me().a);
+    for(int side:{-8,3}){seats.r(-8,side,7,6,ink);seats.r(-7,side+1,5,4,side<0?0x513449:pink);}
+   }
+  }
+  for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,0},false,false);
+  for(auto &w:g.people){
+   if(w.hp<=0){b(int(w.p.x)-9,int(w.p.y)-5,18,11,0x8c2f3a);continue;}
+   person(w.p,w.kind==Game::CallGirl?pink:cream,w.angle,w.steps,w.id);
+  }
+  for(auto &h:g.hunters){
+   person(h.p,h.boss?gold:0x5b3f8c,h.angle,h.steps,h.boss?2:1,true);
+   if(h.chasing&&visible(h.p))txt(h.boss?"BOSS":"!",h.p.x,h.p.y-32,2,red);
+  }
+  for(auto &c:g.cops){
+   if(c.foot){person(c.p,blue,c.angle,c.steps,1,true);continue;}
+   vehicle({c.p,c.angle,0,0x24293d,0},false,false);
+   if(visible(c.p)){Stamp bar(c.p,c.angle);bool flash=int(g.s.time*6)%2;
+    bar.r(-5,-11,8,11,flash?red:blue);bar.r(-5,0,8,11,flash?blue:red);}
+  }
+  if(g.chapter==Game::Roadblock)for(int side:{-30,30}){
+   V p=g.roadblockAt+V{0,double(side)};vehicle({p,PI/2,0,0x24293d,0},false,false);
+   if(visible(p)){Stamp bar(p,PI/2);bar.r(-5,-9,8,9,red);bar.r(-5,0,8,9,blue);}
+  }
+  if(g.chapter>=Game::Swamp&&g.chapter<=Game::Impound&&visible(g.storyGoal())){
+   V q=g.storyGoal();box(int(q.x)-18,int(q.y)-18,36,36,mint,ink,3);
+  }
+  if(g.hasDestination&&visible(g.gpsGoal))box(int(g.gpsGoal.x)-10,int(g.gpsGoal.y)-10,20,20,gold,ink,3);
  }
  if(terrainOnly){
   int inside=g.roofAt(g.me().p);
@@ -212,13 +252,31 @@ void rotateStreetScene(Game &g){
   buf[y*W+x]=source[sy*W+sx];
  }
 }
+void routeMap(Game &g){
+ V corner;double scale;g.mapBounds(corner,scale);
+ fill(buf.begin(),buf.end(),0x10253a);
+ auto at=[&](V p){return (p-corner)*scale;};
+ auto dot=[&](V p,int r,U c){V q=at(p);b(int(q.x)-r,int(q.y)-r,r*2+1,r*2+1,c);};
+ for(auto &node:g.nodes)dot(node.p,g.lines[node.road].kind>1?2:1,g.lines[node.road].kind?0xb7b2c1:0x8d7355);
+ for(size_t i=g.gpsStep;g.hasDestination&&i<g.gpsLine.size();i++)dot(g.gpsLine[i],1,gold);
+ if(g.hasDestination)dot(g.gpsGoal,6,gold);
+ dot(g.me().p,5,pink);
+ meter("CLICK WHERE TO GO / M OR ESC CLOSES",220,8,520,cream);
+}
 void blankDraw(Game &g){
+ if(terrainOnly&&g.view==3){routeMap(g);return;}
  blankScene(g);
  if(g.view==8)return;
  if(terrainOnly){
   rotateStreetScene(g);
   string hint=g.mounted<0?"E USE/TALK  F DOOR/RIDE":"WASD DRIVE  F EXIT";
   meter(g.view==1?"ESC RESUME   Q QUIT   F12 BUILDER":hint+"  [ ] CAMERA  C ALIGN  F12 EDIT  SPACE SIM  1-3 "+to_string(g.simulationSpeed)+"X",110,488,740,cream);
+  if(g.cityLive&&!g.view){
+   string task=g.storyObjective();
+   if(!task.empty())meter(task,110,84,740,mint);
+   meter("M MAP  Q ATTACK  O CHANGE CLOTHES",8,50,430,ice);
+   meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
+  }
   if(!g.view&&g.phoneOpen){
    box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
    txt("1 CALL A CAB   2 INFORMANT   3 COURIER JOB",480,251,2,cream);
