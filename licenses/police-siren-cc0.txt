@@ -1,13 +1,13 @@
 assets/sounds/police-siren.wav is built from two real Whelen siren recordings,
 both CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/):
 
-- Wail: "MISC_Police_Siren_Wailer_Static_001.wav" by conleec
-  https://freesound.org/people/conleec/sounds/159753/
+- Wail: "Whelen Wail.wav" by Jefflix
+  https://freesound.org/people/Jefflix/sounds/157867/
 - Yelp: "Whelen Yelp.wav" by Jefflix
   https://freesound.org/people/Jefflix/sounds/157866/
 
-Loop-trimmed copies (siren_wail.ogg, siren_yelp.ogg) were taken from
-https://github.com/Work-Fisher/BILIBILI-THEFT-AUTO, web/audio/sfx,
-revision ac5aaee937ad3110a928d0629aab089a88b8132e.
-Here they are joined (wail, then three yelp cycles), peak-normalized and
-saved as 16-bit mono WAV.
+Edited copies (wail.flac and yelp.flac) were taken from
+https://github.com/Im2Slothy/VCPDFR, vcls/assets/whelen,
+revision bb63b199c93941ff6a80f3cbf63e173ab3a05755.
+Here they are resampled, joined with short crossfades, peak-normalized
+and saved as 16-bit mono WAV.

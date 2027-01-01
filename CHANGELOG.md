@@ -1,5 +1,7 @@
 # Businesses, public phones, weapons and refuge
 
+- Opening-chase police cars accelerate and steer smoothly instead of snapping toward Ray.
+- Changed the police siren to the selected Whelen wail and yelp recordings.
 - Added varied civilian cars, pickups and vans from the Seveneves.ai vehicle pack to traffic and chop-shop jobs, while preserving older saved cars.
 - Press F to bail out of a moving car or bike. Bailing at high speed hurts Ray a little, and the driverless vehicle rolls to a stop.
 - Replaced the synthetic police siren with real wail and yelp recordings.

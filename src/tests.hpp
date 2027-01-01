@@ -624,6 +624,19 @@ int tests(bool images){
    "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
   check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2&&g.policeHelicopters.size()==1,
    "the opening is a police chase toward Mangrove Cove");
+  {
+   auto savedCops=g.cops;
+   auto &cop=g.cops[0];V start=cop.p;
+   g.chaseCruiser(cop,cop.p+dir(cop.angle)*500,1/60.);
+   check(cop.speed>0&&cop.speed<=200./60.+.001,"chasing cruisers accelerate gradually");
+   double before=cop.angle;
+   g.chaseCruiser(cop,cop.p+dir(cop.angle+PI/2)*500,1/60.);
+   check(abs(remainder(cop.angle-before,2*PI))<=1.6/60.+1e-6,
+    "chasing cruisers turn gradually when their target changes direction");
+   for(int i=0;i<60;i++)g.chaseCruiser(cop,cop.p+dir(cop.angle)*500,1/60.);
+   check((cop.p-start).len()>50,"chasing cruisers move forward as they accelerate");
+   g.cops=savedCops;
+  }
   check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.barricade&&car.police;})==3,
    "the roadblock uses real collision vehicles across every highway lane");
   V start=g.me().p;double road=0;

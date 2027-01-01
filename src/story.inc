@@ -1,7 +1,7 @@
 // Included inside Game. The opening: run for Mangrove Cove, ditch the Camaro at
 // the roadblock, lose the cops in the swamp, then get the car out of impound.
 enum Chapter{NoStory,Chase,Roadblock,Swamp,HeadHome,Impound,StoryDone};
-struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;bool swat=false;double fireAt=0;};
+struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;bool swat=false;double fireAt=0;double speed=0,avoidUntil=0;int avoidSide=0;};
 
 int chapter=NoStory;
 int homeConversation=0;
@@ -118,6 +118,32 @@ void busted(){
  leaveCruisers();autopilot=false;arrestedUntil=s.time+2.5;note("BUSTED",3);
  if(!cops.empty())cops.front().p=me().p+V{28,0};
 }
+void chaseCruiser(Cop &c,V target,double dt){
+ V delta=target-c.p;
+ double desiredAngle=atan2(delta.y,delta.x);
+ auto clearAhead=[&](double angle){
+  V q=c.p+dir(angle)*65;
+  return rideGround(q,ParkedCar)&&!carBlocks(c.p,q,angle,&c,false);
+ };
+ if(delta.len()<=200)c.avoidSide=0;
+ else if(s.time>=c.avoidUntil){
+  c.avoidSide=0;
+  if(!clearAhead(desiredAngle)){
+   for(int side:{-1,1})if(clearAhead(desiredAngle+side*.7)){
+    c.avoidSide=side;c.avoidUntil=s.time+1;break;
+   }
+  }
+ }
+ double aim=desiredAngle+c.avoidSide*.7;
+ double turn=clamp(remainder(aim-c.angle,2*PI),-1.6*dt,1.6*dt);
+ c.angle+=turn;
+ double desiredSpeed=clamp((delta.len()-110)*1.3,0.,300.);
+ desiredSpeed*=clamp(1-abs(remainder(aim-c.angle,2*PI))/PI,.35,1.);
+ c.speed+=clamp(desiredSpeed-c.speed,-400*dt,200*dt);
+ V q=c.p+dir(c.angle)*(c.speed*dt);
+ if(!rideGround(q,ParkedCar)||carBlocks(c.p,q,c.angle,&c)){c.speed=0;return;}
+ c.p=q;
+}
 void storyTick(double dt){
  if(arrestedUntil){
   if(s.time<arrestedUntil)return;
@@ -169,14 +195,10 @@ void storyTick(double dt){
    V goal=seen?p:copsLook;
    stepToward(c.p,goal,85,dt,c.angle,c.steps);
    caught|=(c.p-p).len()<28;
-  }else if((p-c.p).len()>110){
-   // Cruisers floor it to stay on your tail, and swerve around other cars.
-   V d=(p-c.p).unit();double ahead=atan2(d.y,d.x),speed=(p-c.p).len()>420?300:200;
-   for(double swerve:{0.,.6,-.6,1.2,-1.2}){
-    V q=c.p+dir(ahead+swerve)*(speed*dt);
-    if(!carBlocks(c.p,q,ahead+swerve,&c)){c.p=q;c.angle=ahead+swerve;break;}
-   }
-  }else caught=true;
+  }else{
+   caught|=(p-c.p).len()<=125;
+   chaseCruiser(c,p,dt);
+  }
  }
  // A car that stops beside them has a moment to pull away again.
  pinned=caught&&(mounted<0||abs(parking[mounted].speed)<40)?pinned+dt:0;

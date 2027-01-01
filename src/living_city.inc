@@ -277,11 +277,11 @@ static bool carsTouch(V a,double aa,V b,double ba){
 }
 // True if moving a car from one spot to the next would press into another car.
 // Moving apart is always allowed, so overlapping cars can free themselves.
-bool carBlocks(V from,V to,double angle,const void *self){
+bool carBlocks(V from,V to,double angle,const void *self,bool affectTraffic=true){
  auto hit=[&](V p,double a){return carsTouch(to,angle,p,a)&&
   (!carsTouch(from,angle,p,a)||(to-p).len()<(from-p).len());};
  bool blocked=false;
- for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
+ for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){if(affectTraffic)car.v=0;blocked=true;}
  for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&!(v.type==Helipad&&mounted>=0&&&v==&parking[mounted])&&hit(v.p,v.angle))blocked=true;
  for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
  for(auto &r:race.rivals)if(hit(r.p,r.angle))blocked=true;
