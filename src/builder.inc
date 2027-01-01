@@ -18,6 +18,9 @@ void spendNight(){
 }
 int brush=0,operatorId=0,price=5,editMode=EditPaint,editLayer=0,selected=-1;
 int brushRadius=0,paletteTop=0,editZoom=0,catalogue=0;
+static constexpr int brushRadii[]={0,1,2,3,4,5,6,7,8,9,10,11,12,16,24,32,48,64,96,128,192,256,384,512};
+V brushPreview;
+bool brushPreviewSet=false;
 array<bool,ToolsCount> favorites{};
 int finish=5,brushFacing=0;
 vector<Prop> blockCopy;
@@ -92,7 +95,9 @@ double referenceWidth=5000;
 bool referenceVisible=false;
 double editorScale()const{return 1./(1<<editZoom);}
 int maxZoom()const{return terrainOnly?10:5;}
-void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();}
+void centerPreview(){brushPreview={floor(camera.x/32)*32+16,floor(camera.y/32)*32+16};brushPreviewSet=true;}
+void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();centerPreview();}
+void workingView(){camera={MX*.5,MY*.5};editZoom=terrainOnly?7:0;centerPreview();}
 unsigned editVisible=15;
 bool typing=false,editAnchorSet=false,editPlay=false;
 bool editDragging=false,editDragRecorded=false;
@@ -445,16 +450,20 @@ vector<V> editStroke(V a,V z,bool boxFill){
  }
  return out;
 }
-vector<V> expandedStroke(V a,V z){
+vector<V> expandedStroke(V a,V z,bool omitFirst=false){
  double reach=brushRadius*TerrainCell;
  if(max(a.x,z.x)+reach<0||max(a.y,z.y)+reach<0||min(a.x,z.x)-reach>=MX||min(a.y,z.y)-reach>=MY)return {};
  auto line=editStroke(a,z,false);
- if(!brushRadius)return line;
+ if(!brushRadius){
+  if(omitFirst&&!line.empty())line.erase(line.begin());
+  return line;
+ }
  vector<V> result;
  // Emit only the leading edge of overlapping brush disks along the stroke.
- int spans[25];
+ vector<int> spans(2*brushRadius+1);
  for(int y=-brushRadius;y<=brushRadius;y++)spans[y+brushRadius]=int(sqrt(brushRadius*brushRadius-y*y));
  for(size_t i=0;i<line.size();i++){
+  if(omitFirst&&!i)continue;
   V p=line[i],delta=i?(p-line[i-1])*(1./32):V{};
   for(int y=-brushRadius;y<=brushRadius;y++){
    int r=spans[y+brushRadius],previous=y+int(delta.y);
@@ -879,6 +888,7 @@ void paint(bool erase){
  }
  if(!editCanvas())return;
  V q=spot();
+ if(terrainOnly&&streetKey(q)<0){editStatus="OUTSIDE MAP / ZOOM IN OR PAN TO THE OCEAN";return;}
  if(bucket){startBucket(q);return;}
  if(editMode==EditErase){eraseStroke(brushCells(q));return;}
  if(erase){editCells(brushCells(q),true);return;}
@@ -1022,7 +1032,16 @@ void editKey(int key){
   if(!editCanvas()){editStatus="POINT INSIDE MAP FIRST";return;}
   cityAnchor=spot();cityConfirm=true;editStatus=string("ADD ")+cityPresets[cityPreset].name+" HERE? Y/N";return;
  }
- if(key=='['||key==']'){brushRadius=clamp(brushRadius+(key==']'?1:-1),0,12);editStatus="BRUSH "+to_string(brushRadius*64+32);return;}
+ if(key=='['||key==']'){
+  if(key==']'){
+   auto next=upper_bound(begin(brushRadii),end(brushRadii),brushRadius);
+   if(next!=end(brushRadii))brushRadius=*next;
+  }else{
+   auto previous=lower_bound(begin(brushRadii),end(brushRadii),brushRadius);
+   if(previous!=begin(brushRadii))brushRadius=*--previous;
+  }
+  editStatus="BRUSH "+to_string(brushRadius*2+1)+" CELLS";return;
+ }
  if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,maxZoom());editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
  if(terrainOnly&&key=='m'){overview();return;}
  if(key=='k'){camera=parrotCoveCenter*(terrainOnly?terrainScale:1.);editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}

@@ -308,14 +308,23 @@ void brushFootprint(Game &g,V q){
   V p=q+V{x*32.,y*32.};
   return x*x+y*y<=radius*radius&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY;
  };
- for(int y=-radius;y<=radius;y++)for(int x=-radius;x<=radius;x++){
-  if(!inside(x,y))continue;
-  int left=round(middle.x+(x-.5)*cellSize),right=round(middle.x+(x+.5)*cellSize);
-  int top=round(middle.y+(y-.5)*cellSize),bottom=round(middle.y+(y+.5)*cellSize);
-  if(!inside(x-1,y))b(left,top,1,bottom-top+1,color);
-  if(!inside(x+1,y))b(right,top,1,bottom-top+1,color);
-  if(!inside(x,y-1))b(left,top,right-left+1,1,color);
-  if(!inside(x,y+1))b(left,bottom,right-left+1,1,color);
+ for(int y=-radius;y<=radius;y++){
+  int r=int(sqrt(radius*radius-y*y));
+  int above=abs(y-1)<=radius?int(sqrt(radius*radius-(y-1)*(y-1))):-1;
+  int below=abs(y+1)<=radius?int(sqrt(radius*radius-(y+1)*(y+1))):-1;
+  int left=max(-r,int(ceil(-q.x/32.))),right=min(r,int(floor((MX-1-q.x)/32.)));
+  if(!inside(0,y))continue;
+  int inner=(inside(0,y-1)&&inside(0,y+1))?min(above,below):-1;
+  for(int x=left;x<=right;x++){
+   if(x>left&&x<right&&abs(x)<=inner){x=min(right-1,inner);continue;}
+   if(!inside(x,y))continue;
+   int left=round(middle.x+(x-.5)*cellSize),right=round(middle.x+(x+.5)*cellSize);
+   int top=round(middle.y+(y-.5)*cellSize),bottom=round(middle.y+(y+.5)*cellSize);
+   if(!inside(x-1,y))b(left,top,1,bottom-top+1,color);
+   if(!inside(x+1,y))b(right,top,1,bottom-top+1,color);
+   if(!inside(x,y-1))b(left,top,right-left+1,1,color);
+   if(!inside(x,y+1))b(left,bottom,right-left+1,1,color);
+  }
  }
  if(!g.editZoom&&g.editMode==EditPaint&&studioTool(g.brush))
   studioArt({g.brush,middle,g.brushFacing,g.finish});
@@ -328,6 +337,22 @@ void brushSizeTag(Game &g){
  if(y+19>=458)y=int(g.mouse.at.y)-35;
  box(x,y,w,19,ink,g.editMode==EditErase?pink:mint,1);
  txt(text,x+6,y+9,1,white,-1);
+}
+void editorBounds(Game &g){
+ if(!terrainOnly)return;
+ origin();
+ double scale=g.editorScale();
+ int x0=clamp(int(ceil(center.x-g.camera.x*scale)),184,744);
+ int x1=clamp(int(ceil(center.x+(MX-g.camera.x)*scale)),184,744);
+ int y0=clamp(int(ceil(center.y-g.camera.y*scale)),40,458);
+ int y1=clamp(int(ceil(center.y+(MY-g.camera.y)*scale)),40,458);
+ constexpr U outside=0x252137;
+ b(184,40,560,y0-40,outside);b(184,y1,560,458-y1,outside);
+ b(184,y0,x0-184,y1-y0,outside);b(x1,y0,744-x1,y1-y0,outside);
+ if(x0>184&&x0<744)b(x0,y0,1,y1-y0,gold);
+ if(x1>184&&x1<744)b(x1-1,y0,1,y1-y0,gold);
+ if(y0>40&&y0<458)b(x0,y0,x1-x0,1,gold);
+ if(y1>40&&y1<458)b(x0,y1-1,x1-x0,1,gold);
 }
 void builderPanel(Game &g){
  if(g.cityView){
@@ -382,8 +407,10 @@ void builderPanel(Game &g){
    }
   }
  }
+ editorBounds(g);
  V q=g.spot();
- if(g.editCanvas()||g.cityConfirm){
+ bool insideMap=!terrainOnly||g.streetKey(q)>=0;
+ if((g.editCanvas()&&insideMap)||g.cityConfirm){
   origin();
   auto preview=[&](V p,U c){
    V s=(p-g.camera)*g.editorScale()+center;int r=max(1,int(16*g.editorScale()));
@@ -423,6 +450,10 @@ void builderPanel(Game &g){
    for(auto p:cells)preview(p,gold);
   }else preview(q,gold);
   origin();
+ }
+ if(!g.editCanvas()&&g.brushPreviewSet&&!g.bucket&&!g.paintPrompt()&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&
+    (g.editMode==EditPaint||g.editMode==EditErase)){
+  brushFootprint(g,g.brushPreview);
  }
  if(g.editMode==EditSelect&&g.hasSelection()&&g.layerShown(g.draft[g.selected].type)){
   V p=(g.draft[g.selected].p-g.camera)*g.editorScale()+center;
@@ -517,8 +548,11 @@ void builderPanel(Game &g){
   button(g.cancelPaint,"N / ESC  CANCEL",mint);
  }
  if(g.editCanvas()&&!g.paintPrompt()){
-  if(!g.bucket&&(g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
-   brushSizeTag(g);
+  if(!insideMap){
+   box(int(g.mouse.at.x)+12,int(g.mouse.at.y)+12,100,19,ink,pink,1);
+   txt("OUTSIDE MAP",int(g.mouse.at.x)+18,int(g.mouse.at.y)+21,1,white,-1);
+  }else if(!g.bucket&&(g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
+    brushSizeTag(g);
   cursor(g);
  }
  else{

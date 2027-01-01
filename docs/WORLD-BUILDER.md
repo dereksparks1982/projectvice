@@ -2,7 +2,7 @@
 
 [Project Vice](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
 
-The game opens in the builder on terrain and water only. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** fits the full 3,705 by 8,208 cell canvas; scroll over land to zoom toward the pointer. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
+The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 3,705 by 8,208 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Scroll over the map to zoom toward the pointer; right-drag to pan. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
 
 ## The workspace
 
@@ -29,7 +29,7 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | **8** Ring | Click the centre, then a point on the circumference |
 | **9** Block copy | Click two opposite corners. **Y** rotates the copy, **I** mirrors it. Click to paste, **Esc** cancels the selection |
 | Right-drag | Pan the map without editing, even with Eraser selected |
-| **[ / ]** or **Brush - / +** | Resize the brush. Paint and Eraser outline the snapped footprint and show its diameter in cells and world units beside the pointer, even at overview zoom. |
+| **[ / ]** or **Brush - / +** | Resize the brush from 1 to 1,025 cells across. Sizes increase in larger steps above 25 cells. Paint and Eraser outline the actual footprint on the map. The outline stays at the last map position while you use the size buttons, so you can see it grow or shrink before painting. |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **, / .** | Zoom out / in |
 | **K** | Centre the editor on Parrot Cove and show its outline |

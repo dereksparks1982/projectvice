@@ -230,6 +230,44 @@ int tests(bool images){
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
  {
+  g.workingView();g.toggleWipe();g.brush=Sand;
+  bool corners=true;
+  for(V screen:{V{190,46},V{738,46},V{190,452},V{738,452}}){
+   g.mouse.at=screen;V cell=g.spot();
+   point(0x401,1,screen);point(0x402,1,screen);
+   corners&=g.streetKey(cell)>=0&&terrainImage.get(terrainKey(cell))==SandInk;
+  }
+  check(corners&&terrainImage.painted==4,"initial working view can paint all four corners of the workspace");
+  g.overview();g.mouse.at=center;draw(g);
+  check(buf[100*W+200]==0x252137&&buf[200*W+500]==inkColors[WaterInk],"overview distinguishes outside map from editable ocean");
+  int before=terrainImage.painted;
+  point(0x401,1,{200,100});
+  check(!g.editDragging&&terrainImage.painted==before&&g.editStatus.find("OUTSIDE MAP")!=string::npos,"painting outside the map explains the boundary");
+  point(0x402,1,{200,100});
+  g.camera={0,0};g.editZoom=0;g.mouse.at={700,400};draw(g);
+  check(buf[100*W+200]==0x252137,"outside-map shading remains visible at full zoom");
+  g.discardDraft();g.init();g.startEdit();
+ }
+ {
+  g.workingView();g.toggleWipe();g.brush=Sand;g.mouse.at=center;
+  for(int n=0;n<40;n++)g.editKey(']');
+  V p=g.spot();
+  check(g.brushRadius==512&&g.editStatus=="BRUSH 1025 CELLS","brush sizes reach 1,025 cells");
+  g.camera=p;g.editZoom=7;origin();fill(buf.begin(),buf.end(),0);
+  brushFootprint(g,p);
+  check(buf[270*W+608]==mint&&buf[270*W+480]==0,"large brush outline matches its footprint");
+  g.brushRadius=384;point(0x400,0,center);
+  point(0x401,1,{340,524});point(0x402,1,{340,524});draw(g);
+  check(g.brushRadius==512&&buf[270*W+608]==mint,"brush-size button keeps a true-scale preview on the map");
+  g.editDragging=true;g.editDragRecorded=false;
+  g.editCells(g.brushCells(p));
+  auto edge=g.expandedStroke(p,p+V{512.*32,0},true);
+  g.editCells(move(edge));g.editDragging=false;
+  check(terrainImage.painted>1000000&&terrainImage.get(terrainKey(p+V{1024.*32,0}))==SandInk,"large brush drag paints over a million cells through its leading edge");
+  g.editKey('u');check(!terrainImage.painted&&worldWiped,"large brush drag undoes as one stroke");
+  g.discardDraft();g.init();g.startEdit();
+ }
+ {
   auto click=[&](V p){point(0x401,1,p);point(0x402,1,p);};
   auto finishFill=[&](){while(!g.fillJob.seeds.empty())g.advanceBucket();};
   check(g.palette()==vector<int>{WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint},"terrain opens with only labeled ground colors");

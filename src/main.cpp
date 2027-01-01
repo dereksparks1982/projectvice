@@ -227,19 +227,21 @@ void pointerEvent(Game&g,const Event& ev){
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
-    g.editDragging=!g.bucket&&g.editCanvas()&&(g.editMode==EditErase||g.editMode==EditPaint);
+    g.editDragging=!g.bucket&&g.editCanvas()&&(!terrainOnly||g.streetKey(g.spot())>=0)&&
+      (g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);
    }else if((ev.type==0x400||(ev.type==0x402&&button==1))&&g.editDragging&&g.editCanvas()){
     V q=g.spot();
     if((q-g.editDragLast).len()>=32){
-     vector<V> cells=g.expandedStroke(g.editDragLast,q);
+     vector<V> cells=g.expandedStroke(g.editDragLast,q,true);
      if(g.editMode==EditErase)g.eraseStroke(cells);
      else g.editCells(move(cells));
      g.editDragLast=q;
     }
    }
    if(ev.type==0x402&&button==1){g.editDragging=false;g.editDragRecorded=false;}
+   if(g.editCanvas()&&!g.panHeld&&g.streetKey(g.spot())>=0){g.brushPreview=g.spot();g.brushPreviewSet=true;}
   }
   if(ev.type==0x403&&!g.panHeld){
    if(g.mouse.at.x<184)g.scrollPalette(ev.key<0?1:-1);
@@ -291,7 +293,7 @@ int run(bool smoke){
  if(!smoke&&!world.read(worldName())){
   cerr<<"Cannot read "<<worldName()<<". Saving disabled."<<endl;world.path.clear();
  }
- g.startEdit();g.overview();
+ g.startEdit();g.workingView();
  if(!smoke&&world.path.empty())g.editStatus="INVALID LAYER / SAVE DISABLED";
  bool loop=true,full=false;int frames=0;auto before=steady_clock::now();double lag=0;
  int result=0;
