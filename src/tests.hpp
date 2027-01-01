@@ -307,9 +307,9 @@ int tests(bool images){
   {ofstream bad(path);bad<<"PEN7 0 "<<terrainWidth()<<" "<<terrainHeight()<<"\n0 "<<terrainWidth()+1<<" 1\n-1\n";}
   check(!g.importDraft(path)&&terrainImage.painted==area&&editedRoad(p),"reject malformed row without changing active map");
   {ofstream old(path);old<<"PEN6 1000000\n";
-   for(int k=0;k<999999;k++)old<<WaterPaint<<" "<<k%terrainWidth()*32+16<<" "<<k/terrainWidth()*32+16<<" 0 5\n";
+   for(int k=0;k<999999;k++)old<<WaterPaint<<" "<<k%originalTerrainWidth*32+16<<" "<<k/originalTerrainWidth*32+16<<" 0 5\n";
    old<<Grass<<" 16 16 0 5\n";}
-  check(g.importDraft(path)&&terrainImage.painted==999999&&g.draft.size()==1&&g.draft[0].type==Grass&&!land({16,16}),"migrate a full legacy map without losing surface overlays");
+  check(g.importDraft(path)&&terrainImage.painted==999999&&g.draft.size()==1&&g.draft[0].type==Grass&&!land(terrainOffset+V{16,16}),"migrate a full legacy map without losing surface overlays");
   g.discardDraft();check(!terrainImage.painted&&!worldWiped&&world.objects.empty(),"discard restores original map after playtest and import");
   fs::remove(path);fs::remove(tmp);g.init();g.startEdit();
  }
@@ -421,12 +421,63 @@ int tests(bool images){
   check(g.editMode==EditErase,"tools still respond after large water drags");
   g.init();g.startEdit();
  }
- V island=parrotCoveCenter*terrainScale,channel=V{3150,960}*terrainScale;
- check((MX/TerrainCell)*(MY/TerrainCell)>=7168*4096&&1LL*MX*sourceHeight==1LL*MY*sourceWidth,
-  "expanded canvas preserves the original aspect ratio and meets the tile target");
- check(openAt(V{1280,730}*terrainScale)&&baseSurface(V{960,960}*terrainScale)==SurfaceGrass&&!land(channel),
+ {
+  string path=file+".oldsize";int w=originalTerrainWidth,h=originalTerrainHeight;
+  fs::create_directories(fs::path(path).parent_path());
+  auto oldMap=[&](bool roads){
+   ofstream out(path);
+   out<<(roads?"PEN8 1 ":"PEN7 0 ")<<w<<' '<<h;
+   if(roads)out<<" 1";
+   out<<"\n"<<w-2<<" 2 "<<int(LandInk)<<"\n"<<2*w+5<<" 1 "<<int(SandInk)
+      <<"\n"<<w*h-1<<" 1 "<<int(GrassInk)<<"\n-1\n";
+   if(roads)out<<"1 2 16 16 48 48\n"<<MarkWhite<<" 16 16 0 5\n";
+  };
+  for(bool roads:{false,true}){
+   oldMap(roads);Canvas old;
+   bool loaded=fs::exists(path)&&old.read(path,false);int ox=int(terrainOffset.x)/32,oy=int(terrainOffset.y)/32;
+   int middle=(oy+2)*terrainWidth()+ox+5;
+   check(loaded&&old.image.get(oy*terrainWidth()+ox+w-2)==LandInk&&old.image.get(middle)==SandInk&&
+     old.image.get((oy+h-1)*terrainWidth()+ox+w-1)==GrassInk&&old.image.get(2*w+5)==NaturalInk&&
+     (!roads||(old.roads.size()==1&&samePlace(old.roads[0].nodes[0],terrainOffset+V{16,16},.01)&&
+       old.objects.size()==1&&old.objects[0].type==MarkWhite&&samePlace(old.objects[0].p,terrainOffset+V{16,16},.01))),
+     roads?"old-size road maps move terrain, roads and markings together":"old-size terrain maps move rows together");
+   TerrainImage savedImage=terrainImage;auto savedRoads=roadPaths;
+   terrainImage=old.image;roadPaths=old.roads;
+   string expanded=path+".expanded";Canvas saved,again;
+   bool roundtrip=saved.write(old.objects,expanded)&&again.read(expanded,false);
+   check(roundtrip&&again.image.get(middle)==SandInk&&
+     (!roads||(again.roads.size()==1&&samePlace(again.roads[0].nodes[0],terrainOffset+V{16,16},.01))),
+     "expanded map reloads without shifting old content twice");
+   terrainImage=move(savedImage);roadPaths=move(savedRoads);fs::remove(expanded);
+  }
+  {ofstream out(path);out<<"PEN6 2\n"<<WorldWipe<<" 0 0 0 5\n"<<RoadPaint<<" 16 16 0 5\n";}
+  Canvas old;
+  check(old.read(path,false)&&old.objects.size()==2&&samePlace(old.objects[1].p,terrainOffset+V{16,16},.01),
+   "legacy object-only maps move with the original terrain");
+  Canvas prior=world;TerrainImage priorImage=terrainImage;auto priorRoads=roadPaths;
+  world=old;Game editor;editor.init();editor.startEdit();
+  bool saved=editor.saveDraft(false);Canvas migrated,backup;
+  check(saved&&fs::exists(path+".bak")&&backup.read(path+".bak",false)&&backup.legacySize&&
+   backup.objects.size()==2&&samePlace(backup.objects[1].p,terrainOffset+V{16,16},.01)&&
+   migrated.read(path,false)&&!migrated.legacySize&&
+   migrated.objects.size()==2&&samePlace(migrated.objects[1].p,terrainOffset+V{16,16},.01),
+   "first save backs up the old map and preserves migrated coordinates");
+  world=move(prior);terrainImage=move(priorImage);roadPaths=move(priorRoads);applyTerrain(g.draft);
+  fs::remove(path+".bak");
+  fs::remove(path);fs::remove(tmp);
+ }
+ V island=terrainWorld(parrotCoveCenter),channel=terrainWorld({3150,960});
+ check(terrainWidth()==2*originalTerrainWidth&&terrainHeight()==2*originalTerrainHeight&&
+  1LL*MX*sourceHeight==1LL*MY*sourceWidth,"canvas has four times the original area");
+ check(!naturalLand({terrainOffset.x-16,terrainOffset.y+100})&&
+  !naturalLand({terrainOffset.x+originalTerrainWidth*32.+16,terrainOffset.y+100})&&
+  !naturalLand({terrainOffset.x+100,terrainOffset.y-16})&&
+  !naturalLand({terrainOffset.x+100,terrainOffset.y+originalTerrainHeight*32.+16}),
+  "new canvas starts as ocean on all sides of the original map");
+ g.overview();check(MX*g.editorScale()<=560&&MY*g.editorScale()<=418,"overview fits the full enlarged canvas");
+ check(openAt(terrainWorld({1280,730}))&&baseSurface(terrainWorld({960,960}))==SurfaceGrass&&!land(channel),
   "old shops, streets and bridge decks removed");
- check(land(island)&&!terrain(island).street&&!land(V{4000,27000}*terrainScale),
+ check(land(island)&&!terrain(island).street&&!land(terrainWorld({4000,27000})),
   "island and ocean remain without island roads");
  action(g,'k');check(samePlace(g.camera,island,1),"island shortcut follows expanded coast");
  g.camera=channel;g.mouse.at=center;g.brush=RoadPaint;g.editCells({g.spot()});

@@ -150,6 +150,7 @@ struct Canvas {
  TerrainImage image;
  vector<RoadPath> roads;
  string path;
+ bool legacySize=false;
  bool read(string file,bool activate=true){
   path=file;ifstream in(file);
   if(!in)return !std::filesystem::exists(file);
@@ -157,10 +158,14 @@ struct Canvas {
   if(!(in>>signature>>count)||count<0)return false;
   TerrainImage pixels;vector<RoadPath> parsedRoads;
   bool roadFormat=signature=="PEN8";
+  bool oldSize=terrainOnly;
   int roadCount=0;
   if(signature=="PEN7"||roadFormat){
    int width,height;
-   if(!terrainOnly||!(in>>width>>height)||width!=terrainWidth()||height!=terrainHeight())return false;
+   if(!terrainOnly||!(in>>width>>height)||
+      !((width==terrainWidth()&&height==terrainHeight())||
+        (width==originalTerrainWidth&&height==originalTerrainHeight)))return false;
+   oldSize=width==originalTerrainWidth&&height==originalTerrainHeight;
    if(roadFormat&&(!(in>>roadCount)||roadCount<0))return false;
    int last=0;
    for(;;){
@@ -169,7 +174,9 @@ struct Canvas {
     if(key==-1)break;
     if(!(in>>length>>color)||key<last||key>=width*height||length<1||length>width-key%width||color<1||color>SwampInk)return false;
     last=key+length;
-    for(int i=key;i<last;i++)pixels.set(i,color);
+    int start=(key/width+(oldSize?int(terrainOffset.y)/TerrainCell:0))*terrainWidth()+
+     key%width+(oldSize?int(terrainOffset.x)/TerrainCell:0);
+    for(int i=0;i<length;i++)pixels.set(start+i,color);
    }
    for(int i=0;i<roadCount;i++){
     RoadPath path;int count;
@@ -177,6 +184,10 @@ struct Canvas {
     for(int n=0;n<count;n++){
      V p;
      if(!(in>>p.x>>p.y)||!isfinite(p.x)||!isfinite(p.y)||p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
+     if(oldSize){
+      if(p.x>=originalTerrainWidth*TerrainCell||p.y>=originalTerrainHeight*TerrainCell)return false;
+      p=p+terrainOffset;
+     }
      path.nodes.push_back(p);
     }
     parsedRoads.push_back(move(path));
@@ -194,12 +205,16 @@ struct Canvas {
    (signature!="PEN5"&&signature!="PEN6"&&a.type>=ClearNature)||
    (signature!="PEN6"&&a.type>=TownBuilding)||
    ((a.type==TownBuilding||(a.type>=Sidewalk&&a.type<ToolsCount))&&(fmod(a.p.x,32.)!=16||fmod(a.p.y,32.)!=16)))return false;
+   if(oldSize&&a.type!=WorldWipe){
+    if(a.p.x>=originalTerrainWidth*TerrainCell||a.p.y>=originalTerrainHeight*TerrainCell)return false;
+    a.p=a.p+terrainOffset;
+   }
    // Old grass and sand were independent surface objects, even over water.
    if(terrainOnly&&terrainProp(a.type))pixels.set(terrainKey(a.p),terrainInk(a.type));
    else list.push_back(a);
   }
   if(in>>signature||in.bad())return false;
-  objects.swap(list);image=move(pixels);roads=move(parsedRoads);
+  objects.swap(list);image=move(pixels);roads=move(parsedRoads);legacySize=oldSize;
   if(activate){terrainImage=image;roadPaths=roads;applyTerrain(objects);}
   return true;
  }
@@ -210,7 +225,7 @@ struct Canvas {
   if(ec)return false;
   ofstream out(target+".tmp");
   bool roadFormat=!roadPaths.empty()||any_of(list.begin(),list.end(),[](const Prop &a){return markingTool(a.type);});
-  if(terrainOnly&&(terrainImage.painted||roadFormat)){
+  if(terrainOnly){
    out<<(roadFormat?"PEN8 ":"PEN7 ")<<list.size()<<' '<<terrainWidth()<<' '<<terrainHeight();
    if(roadFormat)out<<' '<<roadPaths.size();
    out<<'\n';

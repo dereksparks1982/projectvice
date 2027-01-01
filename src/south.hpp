@@ -35,7 +35,7 @@ Tile sourceTile(V p){
  return south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
 }
 Tile terrain(V p){
- Tile t=sourceTile(terrainOnly?p*(1./terrainScale):p);
+ Tile t=sourceTile(terrainOnly?terrainSource(p):p);
  int edited=terrainOverride(p);
  if(edited>=0){t.soil=edited?Key:Sea;if(!edited)t.street=0;}
  if(editedRoad(p))t.street=100;

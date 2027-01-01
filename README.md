@@ -6,7 +6,7 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 
 ## Terrain-only build
 
-The game starts in the builder with just the original terrain and water at 7.125 times the original distances. The canvas is 118,560 by 262,656 world units (3,705 by 8,208 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are untouched.
+The game starts in the builder with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
 
 Use the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Point at land and press **T**, then **V** to walk there. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
 

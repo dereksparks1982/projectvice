@@ -112,7 +112,7 @@ U editorGround(V p){
  if(editedRoad(p))return networkRoadColor(terrainKey(p));
  if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
- V q=terrainOnly?p*(1./terrainScale):p;
+ V q=terrainOnly?terrainSource(p):p;
  if(q.y<shoreY)return mainlandGround(q);
  auto tile=terrain(p);
  if(tile.street)return road;
@@ -517,9 +517,8 @@ void builderPanel(Game &g){
  }
  if(g.outlineGuide){
   for(unsigned i=0;i<size(parrotCoveOutline);i++){
-   double scale=terrainOnly?terrainScale:1.;
-   V a=(parrotCoveOutline[i]*scale-g.camera)*g.editorScale()+center;
-   V z=(parrotCoveOutline[(i+1)%size(parrotCoveOutline)]*scale-g.camera)*g.editorScale()+center;
+   V a=((terrainOnly?terrainWorld(parrotCoveOutline[i]):parrotCoveOutline[i])-g.camera)*g.editorScale()+center;
+   V z=((terrainOnly?terrainWorld(parrotCoveOutline[(i+1)%size(parrotCoveOutline)]):parrotCoveOutline[(i+1)%size(parrotCoveOutline)])-g.camera)*g.editorScale()+center;
    line(a,z,2,mint);
   }
  }

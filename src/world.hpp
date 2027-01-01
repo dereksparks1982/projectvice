@@ -1,6 +1,11 @@
 #pragma once
 constexpr int sourceWidth=16640,sourceHeight=36864;
 constexpr double terrainScale=7.125;
+constexpr int originalTerrainWidth=int(sourceWidth*terrainScale)/32;
+constexpr int originalTerrainHeight=int(sourceHeight*terrainScale)/32;
+constexpr V terrainOffset{double((originalTerrainWidth/2)*32),double((originalTerrainHeight/2)*32)};
+V terrainSource(V p){return (p-terrainOffset)*(1./terrainScale);}
+V terrainWorld(V p){return p*terrainScale+terrainOffset;}
 int MX=sourceWidth,MY=sourceHeight;
 struct Rect {
  int x,y,w,h;
@@ -104,8 +109,8 @@ bool ruralTownAt(V p){return ruralTown.covers(p);}
 bool penCityAt(V p){return penCity.covers(p);}
 constexpr V ruralCars[]={{2760,5410},{4820,6050},{3210,6690},{4520,7330}};
 void setup(){
- MX=terrainOnly?int(sourceWidth*terrainScale):sourceWidth;
- MY=terrainOnly?int(sourceHeight*terrainScale):sourceHeight;
+ MX=terrainOnly?int(sourceWidth*terrainScale)*2:sourceWidth;
+ MY=terrainOnly?int(sourceHeight*terrainScale)*2:sourceHeight;
  sites.clear();southernCounty();
  if(terrainOnly)return;
  southSites();
@@ -186,7 +191,8 @@ void setup(){
 bool bridge(double x){return (x>=2540&&x<=3830)||(x>=4490&&x<=5780);}
 // Sample the original coast without scaling the player, brush or custom edits.
 bool naturalLand(V p){
- V q=p*(1./terrainScale);
+ V q=terrainSource(p);
+ if(q.x<0||q.y<0||q.x>=sourceWidth||q.y>=sourceHeight)return false;
  if(channelWater(q))return false;
  for(int i=0;i<int(zones.size());i++){
   auto r=zones[i].r;if(!r.covers(q))continue;

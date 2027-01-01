@@ -58,7 +58,7 @@ inline int baseSurface(V p){
   if(color==SwampInk)return SurfaceMud;
  }
  if(worldWiped)return SurfaceGrass;
- if(p.y>=shoreY*(terrainOnly?terrainScale:1.)){
+ if((terrainOnly?terrainSource(p).y:p.y)>=shoreY){
   auto t=terrain(p);
   if(t.street)return t.street>24?SurfaceHard:SurfaceGravel;
   if(t.soil==Wetland||t.soil==Reed)return SurfaceMud;

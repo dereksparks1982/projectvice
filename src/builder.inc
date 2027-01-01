@@ -97,7 +97,7 @@ V referenceCenter;
 double referenceWidth=5000;
 bool referenceVisible=false;
 double editorScale()const{return 1./(1<<editZoom);}
-int maxZoom()const{return terrainOnly?10:5;}
+int maxZoom()const{return terrainOnly?11:5;}
 void centerPreview(){brushPreview={floor(camera.x/32)*32+16,floor(camera.y/32)*32+16};brushPreviewSet=true;}
 void overview(){camera={MX*.5,MY*.5};editZoom=maxZoom();centerPreview();}
 void workingView(){camera={MX*.5,MY*.5};editZoom=terrainOnly?7:0;centerPreview();}
@@ -726,8 +726,8 @@ void rideTick(double dt){
  }
 }
 bool saveDraft(bool leave){
- // Keep the last map from before a wipe beside the world file.
- if((wipeBackup||(wipedList(draft)&&!wipedList(editOriginal)))&&filesystem::exists(world.path)){
+ // Keep the previous map before a wipe or canvas-size migration.
+ if((world.legacySize||wipeBackup||(wipedList(draft)&&!wipedList(editOriginal)))&&filesystem::exists(world.path)){
   // Take the first free name so no earlier backup is ever replaced.
   error_code ec;string backup=world.path+".bak";
   for(int n=1;filesystem::exists(filesystem::symlink_status(backup,ec));n++)backup=world.path+".bak."+to_string(n);
@@ -735,7 +735,7 @@ bool saveDraft(bool leave){
   if(ec){editStatus="BACKUP FAILED / NOT SAVED";return false;}
  }
  if(!world.write(draft)){editStatus="WRITE FAILED";return false;}
- wipeBackup=false;world.image=originalImage=terrainImage;
+ wipeBackup=false;world.legacySize=false;world.image=originalImage=terrainImage;
  world.roads=originalRoads=roadPaths;
  world.objects=draft;applyTerrain(draft);editOriginal=draft;history.clear();future.clear();editStatus="SAVED";
  if(leave){beginRidePreview();view=0;camera=focus();note("WORLD SAVED");}
@@ -1171,7 +1171,7 @@ void editKey(int key){
  }
  if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,maxZoom());editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
  if(terrainOnly&&key=='m'){overview();return;}
- if(key=='k'){camera=parrotCoveCenter*(terrainOnly?terrainScale:1.);editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
+ if(key=='k'){camera=terrainOnly?terrainWorld(parrotCoveCenter):parrotCoveCenter;editZoom=terrainOnly?6:3;outlineGuide=true;editStatus="ISLAND OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
  if(key=='f'){loadReference(referencePath());return;}
  if(key=='n'){

@@ -2,7 +2,7 @@
 
 [Project Vice](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
 
-The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 3,705 by 8,208 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Scroll over the map to zoom toward the pointer; right-drag to pan. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
+The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 7,410 by 16,416 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Scroll over the map to zoom toward the pointer; right-drag to pan. **T** sets your walking position, **V** playtests and **F12** returns to the draft.
 
 ## The workspace
 
@@ -55,7 +55,7 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | **Q** | Preview the selected layout at the pointer; **Y** places it, **N** cancels |
 | **0** | Wipe the entire map, or restore the built-in map (asks **Y / N**) |
 
-A drag, bucket fill, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. Use Bucket Fill for large areas. All 30,410,640 terrain cells can be painted independently of object placement. The shared million-record ceiling is gone.
+A drag, bucket fill, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. Use Bucket Fill for large areas. All 121,642,560 terrain cells can be painted independently of object placement. The shared million-record ceiling is gone.
 Polygon cell membership uses Clipper2 integer geometry; boundary cells retain the editor's existing half-open fill rule.
 
 Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. If water reaches a road or object, or a road reaches a building or prop, the stroke stops and a warning appears. Click **Apply** (**Y**) or **Cancel** (**N** or **Esc**). Cancelling skips only the pending segment. **U** undoes the completed stroke, including any confirmed segment. The edit does not move or delete the object.
@@ -139,7 +139,7 @@ The working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.world` (norma
 ~/Documents/ProjectVice/Peninsula-City.pvmap
 ```
 
-The `.pvmap` file is plain text. Maps with road networks or manual markings use PEN8, preserving editable road points and types. Maps with painted terrain use PEN7; maps with neither still use PEN6. PEN1 through PEN7 maps load without rewriting the original file. Older builds cannot read PEN8. Export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
+The `.pvmap` file is plain text. Maps with road networks or manual markings use PEN8, preserving editable road points and types; other terrain maps use PEN7. Previous-size maps load centered in the larger canvas, with terrain, objects and roads moved together and ocean on every side. The first save backs up the old working layer beside the map file. Older builds cannot read maps saved at the larger dimensions. Export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
 
 To share the whole local project, run `sh tools/export-project.sh` from the project directory. It creates `~/Documents/ProjectVice/ProjectVice-local.tgz`; give a different output path as an argument to keep multiple exports. It includes tracked files and non-ignored untracked files, including uncommitted changes. Review untracked files first with `git ls-files --others --exclude-standard`: they may be included. Ignored game saves, editor drafts and Git history are excluded; export the map separately with **E**. Existing archives are not overwritten.
 

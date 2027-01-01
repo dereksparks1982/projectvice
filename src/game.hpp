@@ -111,7 +111,7 @@ struct Game {
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
   if(terrainOnly){
-   s.h[0].p=camera=V{8320,6144}*terrainScale;
+   s.h[0].p=camera=terrainWorld({8320,6144});
    s.h[1].p={-1000,-1000};
    s.county.shut=false;
    return;
