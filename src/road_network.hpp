@@ -16,10 +16,7 @@ inline int roadWidth(int kind){
  constexpr int widths[]={64,96,192,288};
  return widths[std::clamp(kind,0,3)];
 }
-inline U networkRoadColor(int key){
- auto i=networkSurface.find(key);
- return i!=networkSurface.end()&&i->second==0?U(0x985635):road;
-}
+inline U networkRoadColor(int kind){return kind==0?U(0x985635):road;}
 
 namespace vice_road_detail {
 struct Stroke { V a,b; U color; };
@@ -56,6 +53,43 @@ inline double pointSegment2(V p,V a,V b){
 inline double pointBox2(V p,double x,double y,double r,double s){
  double dx=std::max({x-p.x,0.,p.x-r}),dy=std::max({y-p.y,0.,p.y-s});
  return dx*dx+dy*dy;
+}
+inline void drawSurfaceSegment(V from,V to,double width,V camera,double scale,U color){
+ V a=(from-camera)*scale+V{480,270},z=(to-camera)*scale+V{480,270};
+ double radius=std::max(.5,width*scale*.5),lo,hi;
+ int left=std::clamp(int(std::ceil(480-camera.x*scale-.5)),0,960);
+ int right=std::clamp(int(std::ceil(480+(MX-camera.x)*scale-.5)),0,960);
+ int top=std::clamp(int(std::ceil(270-camera.y*scale-.5)),0,540);
+ int bottom=std::clamp(int(std::ceil(270+(MY-camera.y)*scale-.5)),0,540);
+ if(left>=right||top>=bottom||!clip(a,z,left-radius-1,top-radius-1,right+radius+1,bottom+radius+1,lo,hi))return;
+ V delta=z-a;z=a+delta*hi;a=a+delta*lo;
+ V d=z-a;double n=length(d);
+ V normal=n>1e-9?V{-d.y*radius/n,d.x*radius/n}:V{};
+ V polygon[]={a+normal,z+normal,z-normal,a-normal};
+ int y0=std::max(top,int(std::floor(std::min(a.y,z.y)-radius)));
+ int y1=std::min(bottom-1,int(std::ceil(std::max(a.y,z.y)+radius)));
+ for(int y=y0;y<=y1;++y){
+  double scan=y+.5,l=1e100,r=-1e100;
+  auto interval=[&](double x0,double x1){l=std::min(l,x0);r=std::max(r,x1);};
+  for(V p:{a,z}){
+   double dy=scan-p.y,inside=radius*radius-dy*dy;
+   if(inside>=0){double dx=std::sqrt(inside);interval(p.x-dx,p.x+dx);}
+  }
+  if(n>1e-9){
+   double pl=1e100,pr=-1e100;
+   for(int i=0;i<4;++i){
+    V p=polygon[i],q=polygon[(i+1)%4];
+    if((p.y<=scan&&q.y>scan)||(q.y<=scan&&p.y>scan)){
+     double x=p.x+(q.x-p.x)*(scan-p.y)/(q.y-p.y);
+     pl=std::min(pl,x);pr=std::max(pr,x);
+    }
+   }
+   if(pl<=pr)interval(pl,pr);
+  }
+  if(l>r)continue;
+  int x0=std::max(left,int(std::ceil(l-.5))),x1=std::min(right-1,int(std::floor(r-.5)));
+  if(x0<=x1)std::fill_n(buf.data()+y*W+x0,x1-x0+1,color);
+ }
 }
 inline void raster(V a,V b,int kind){
  double radius=roadWidth(kind)*.5,lo,hi;
@@ -304,6 +338,41 @@ inline bool roadAngleAt(V p,double vehicleAngle,double &angle){
  }
  if(hit)angle=result;
  return hit;
+}
+
+inline void drawNetworkRoads(V camera,double scale){
+ using namespace vice_road_detail;
+ if(!finite(camera)||!std::isfinite(scale)||scale<=0||MX<TerrainCell||MY<=0)return;
+ double margin=std::max(roadWidth(3)*.5,.5/scale);
+ double left=std::max(0.,camera.x-480/scale-margin);
+ double right=std::min(double(MX),camera.x+480/scale+margin);
+ double top=std::max(0.,camera.y-270/scale-margin);
+ double bottom=std::min(double(MY),camera.y+270/scale+margin);
+ if(left>right||top>bottom)return;
+ std::unordered_set<std::size_t> seen;
+ int x0=int(left/bucketSize),x1=int(right/bucketSize);
+ int y0=int(top/bucketSize),y1=int(bottom/bucketSize);
+ std::uint64_t count=std::uint64_t(x1-x0+1)*std::uint64_t(y1-y0+1);
+ if(count>centerBuckets.size()){
+  for(const auto &[encoded,ids]:centerBuckets){
+   int x=std::int32_t(encoded>>32),y=std::int32_t(encoded&0xffffffffu);
+   if(x>=x0&&x<=x1&&y>=y0&&y<=y1)seen.insert(ids.begin(),ids.end());
+  }
+ }else{
+  for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x){
+   auto i=centerBuckets.find(bucket(x,y));
+   if(i!=centerBuckets.end())seen.insert(i->second.begin(),i->second.end());
+  }
+ }
+ std::vector<std::size_t> visible(seen.begin(),seen.end());
+ std::sort(visible.begin(),visible.end(),[](std::size_t a,std::size_t b){
+  bool dirtA=centerlines[a].kind==0,dirtB=centerlines[b].kind==0;
+  return dirtA!=dirtB?dirtA:a<b;
+ });
+ for(auto id:visible){
+  const auto &s=centerlines[id];
+  drawSurfaceSegment(s.a,s.b,roadWidth(s.kind),camera,scale,networkRoadColor(s.kind));
+ }
 }
 
 inline void drawNetworkMarkings(V camera,double scale){

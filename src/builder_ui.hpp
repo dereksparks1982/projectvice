@@ -109,15 +109,23 @@ void decor(int type,V p,double t){
  drawingPlacedNature=wasPlaced;
 }
 U editorGround(V p){
- if(editedRoad(p))return networkRoadColor(terrainKey(p));
+ if(p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY&&paintedRoadEdits.count(terrainKey(p)))return road;
  if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
  V q=terrainOnly?terrainSource(p):p;
  if(q.y<shoreY)return mainlandGround(q);
- auto tile=terrain(p);
+ auto tile=terrainOnly?sourceTile(q):terrain(p);
  if(tile.street)return road;
  if(tile.soil==Wetland||tile.soil==Reed)return 0x607f4d;
  return tile.soil==Key?0xd8c18d:0x98a56c;
+}
+bool visualLand(V p){
+ if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return false;
+ if(!terrainOnly)return land(p);
+ if(paintedRoadEdits.count(terrainKey(p)))return true;
+ int edited=terrainOverride(p);
+ if(edited>=0)return edited!=0;
+ return !worldWiped&&naturalLand(p);
 }
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
@@ -125,7 +133,7 @@ U editorGround(V p){
   int stride=g.editZoom>=4&&g.editZoom<=5?1:3;
   for(int y=40;y<458;y+=stride)for(int x=184;x<744;x+=stride){
    V p=g.camera+(V{x+stride*.5,y+stride*.5}-center)*(1/scale);
-   if(land(p)){
+   if(visualLand(p)){
     b(x,y,stride,stride,editorGround(p));
    }
   }
@@ -137,7 +145,7 @@ U editorGround(V p){
     for(int x=max(184,x0);x<min(744,x0+int(row.size()));x++){
      int color=row[x-x0];
      V p=g.camera+(V{double(x),double(y)}-center)*(1/scale);
-     if(color&&!editedRoad(p))buf[y*W+x]=inkColors[color];
+     if(color&&!paintedRoadEdits.count(terrainKey(p)))buf[y*W+x]=inkColors[color];
     }
    }
   }
@@ -152,6 +160,7 @@ U editorGround(V p){
    V p=point({double(s.r.x),double(s.r.y)});
    b(p.x,p.y,max(1,int(s.r.w*scale)),max(1,int(s.r.h*scale)),s.roof);
   }
+  if(g.layerShown(RoadPaint))drawNetworkRoads(g.camera,scale);
   for(auto &a:g.draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=RoadPaint&&a.type!=ClearNature&&g.layerShown(a.type)){
    if(markingTool(a.type))continue;
    V p=point(a.p);if(p.x<180||p.x>748||p.y<36||p.y>462)continue;
@@ -453,7 +462,7 @@ void builderPanel(Game &g){
    auto points=roadCurve(preview);
    for(size_t i=1;i<points.size();i++){
     V a=screen(points[i-1]),z=screen(points[i]);
-    roadPreviewLine(a,z,max(1,int(roadWidth(preview.kind)*scale)),preview.kind==0?0x985e3f:road);
+    vice_road_detail::drawSurfaceSegment(points[i-1],points[i],roadWidth(preview.kind),g.camera,scale,networkRoadColor(preview.kind));
     roadPreviewLine(a,z,1,mint);
    }
    for(V p:g.roadDraftNodes){

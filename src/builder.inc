@@ -424,7 +424,7 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false,bool contin
     draft[i->second]=a;
    }
    if(terrainProp(brush))terrainEdits[key]=brush==LandPaint;
-   else if(brush==RoadPaint)roadEdits.insert(key);
+   else if(brush==RoadPaint){roadEdits.insert(key);paintedRoadEdits.insert(key);}
    else if(markingTool(brush))roadMarks[key]=(operatorId<<2)|(brush==MarkYellow?1:brush==MarkWhite?2:0);
    else if(brush==ClearNature)clearedNature.insert(key);
    else if(streetTool(brush))applyStreet(a);

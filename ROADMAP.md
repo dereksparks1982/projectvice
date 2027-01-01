@@ -1,4 +1,4 @@
-# PROJECT VICE
+# RACE AND CHASE 9
 ## Complete Development Roadmap
 
 **A living crime world. Every system connected. Every decision matters.**
@@ -7,19 +7,19 @@
 
 # 1. PROJECT OVERVIEW
 
-Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
+Race and Chase 9 is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
 
-The game takes place in **Peninsula County, 1938**, a fictional coastal county. The Florida Keys inspire its geography, not its name, borders or history.
+The game is moving to **Peninsula County in the 1980s**, a fictional coastal county. The Florida Keys inspire its geography, not its name, borders or history.
 
 ## Current creative direction
 
-This direction supersedes earlier regional names and the setting in historical build notes. Aim for an original newspaper-crime-strip atmosphere: sharp silhouettes, bold signs, half-lit streets and dry humour. Keep the mangroves, islands and long bridges. Let Pen City have elevated trains, Art Deco towers, jazz clubs, newspaper offices and a busy working waterfront. Period character matters more than reproducing any real city.
+This direction supersedes earlier regional names and historical settings. Aim for original 1980s coastal crime satire: neon signs, bold silhouettes, nightlife and irreverent humour. Keep the mangroves, islands and long bridges. Let Pen City have elevated trains, Art Deco towers, clubs, newspaper offices and a busy working waterfront. Period character matters more than reproducing any real city.
 
 - **Editor first:** start with terrain and water. Supply period construction sets, interiors, vehicles, storefront lettering, street furniture and lighting as optional catalogue items. Never regenerate a player's neighbourhoods.
 - **Street life:** use blue, New York-inspired public phone booths as landmarks. Let players call a cab, contact an informant or pick up work. A ringing phone should offer an unexpected lead that the player can ignore.
 - **Buildings:** show roofs from outside and reveal only the occupied building on entry. Develop locks, keys, room assignments and reusable furnished blueprints.
 - **Controls:** **E** talks, answers and activates. **F** crosses a doorway or gets into or out of a vehicle.
-- **Period pass:** adapt vehicles, clothes, police equipment, radio, advertising and businesses to the late 1930s. Existing campaign assets are not a finished period conversion.
+- **Period pass:** adapt vehicles, clothes, police equipment, radio, advertising and businesses to the 1980s. Existing campaign assets are not a finished period conversion.
 
 The player experiences the world through two protagonists:
 
@@ -28,7 +28,7 @@ The player experiences the world through two protagonists:
 
 The player can control either character independently or work with both together.
 
-Project Vice is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
+Race and Chase 9 is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
 
 The game is being developed around a custom engine and a modular system architecture.
 
@@ -109,7 +109,7 @@ For example, a criminal organisation plugin should use the existing NPC, police,
 
 ### Proposed directory structure
 
-    Project Vice/
+    Race and Chase 9/
     |
     |-- BaseGame/
     |   |-- Engine/
@@ -226,7 +226,7 @@ The game should also handle missing plugins safely when loading a saved game.
 
 The long-term goal is to let other developers create their own plugins.
 
-The Plugin API should eventually be documented and released as a Project Vice SDK.
+The Plugin API should eventually be documented and released as a Race and Chase 9 SDK.
 
 This creates the possibility of community-created:
 
@@ -247,7 +247,7 @@ The game should be designed with this possibility in mind from the beginning.
 
 # 3. WORLD AND SETTING
 
-## Peninsula County, 1938
+## Peninsula County, the 1980s
 
 The county draws on coastal Florida, with a fictional geography and city plan.
 
@@ -561,7 +561,7 @@ The existing random encounter and Street Stories systems should be expanded thro
 
 # 8. VEHICLES, AVIATION AND MARINE GAMEPLAY
 
-Vehicles are an important part of Project Vice.
+Vehicles are an important part of Race and Chase 9.
 
 The game should support:
 
@@ -638,7 +638,7 @@ The economy should be shared through the base game so that plugins can add their
 
 # 10. SOCIAL LIFE AND RELATIONSHIPS
 
-Project Vice should include optional social gameplay.
+Race and Chase 9 should include optional social gameplay.
 
 The player can develop friendships, romantic relationships, rivalries and personal connections.
 
@@ -662,7 +662,7 @@ Relationships should be optional and should not become a collection of repetitiv
 
 # 11. RADIO, MUSIC AND AUDIO
 
-The radio system should support multiple stations and music styles appropriate to 1938.
+The radio system should support multiple stations and music styles appropriate to the 1980s.
 
 Stations should have their own identities, presenters, advertisements and programming.
 
@@ -714,7 +714,7 @@ The county should have a believable day-and-night cycle.
 
 # 13. WORLD EDITOR
 
-Project Vice should include an accessible in-game world editor.
+Race and Chase 9 should include an accessible in-game world editor.
 
 The editor should allow the player or developer to modify the actual game world.
 
@@ -1063,7 +1063,7 @@ Priorities:
 6. Compatibility tools.
 7. Community mod structure.
 
-**Milestone:** Other developers can create and install compatible Project Vice plugins.
+**Milestone:** Other developers can create and install compatible Race and Chase 9 plugins.
 
 ## Phase 7: Integration and Quality
 
@@ -1082,7 +1082,7 @@ Priorities:
 9. Linux packaging.
 10. Complete standalone testing.
 
-**Milestone:** A reliable, expandable Project Vice release.
+**Milestone:** A reliable, expandable Race and Chase 9 release.
 
 ---
 
@@ -1110,7 +1110,7 @@ These rules govern future development.
 
 # 18. LONG-TERM VISION
 
-Project Vice should become a complete, expandable crime-world platform.
+Race and Chase 9 should become a complete, expandable crime-world platform.
 
 The base game supplies the world, engine and shared systems.
 
@@ -1122,9 +1122,9 @@ The same architecture should eventually allow community developers to contribute
 
 The ultimate goal is a persistent, interconnected coastal world where Ray and Kit live their own lives, criminal organisations operate independently, law enforcement responds dynamically and the player's actions permanently influence the county.
 
-**PROJECT VICE**
+**RACE AND CHASE 9**
 
-*One world. Two protagonists. Countless possibilities. Expandable by design.*# PROJECT VICE
+*One world. Two protagonists. Countless possibilities. Expandable by design.*# RACE AND CHASE 9
 ## Complete Development Roadmap
 
 **A living crime world. Every system connected. Every decision matters.**
@@ -1133,9 +1133,9 @@ The ultimate goal is a persistent, interconnected coastal world where Ray and Ki
 
 # 1. PROJECT OVERVIEW
 
-Project Vice is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
+Race and Chase 9 is an original, top-down, open-world crime sandbox inspired by the atmosphere, freedom and gameplay depth of classic Grand Theft Auto games.
 
-The game takes place in fictional Peninsula County in 1938.
+The game takes place in fictional Peninsula County in the 1980s.
 
 The player experiences the world through two protagonists:
 
@@ -1144,7 +1144,7 @@ The player experiences the world through two protagonists:
 
 The player can control either character independently or work with both together.
 
-Project Vice is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
+Race and Chase 9 is intended to be a living world rather than simply a sequence of missions. Businesses operate, criminals conduct their affairs, police investigate, residents follow routines, and the consequences of player actions remain in the world.
 
 The game is being developed around a custom engine and a modular system architecture.
 
@@ -1225,7 +1225,7 @@ For example, a criminal organisation plugin should use the existing NPC, police,
 
 ### Proposed directory structure
 
-    Project Vice/
+    Race and Chase 9/
     |
     |-- BaseGame/
     |   |-- Engine/
@@ -1242,10 +1242,10 @@ For example, a criminal organisation plugin should use the existing NPC, police,
     |   |-- Audio/
     |   |-- SaveSystem/
     |   |-- WorldEditor/
-    |   |-- PluginManager# PROJECT VICE
+    |   |-- PluginManager# RACE AND CHASE 9
 ## Complete Game Design & Development Roadmap
 
-**Peninsula County, 1938**
+**Peninsula County, the 1980s**
 
 *Two people. Two different worlds. One county full of secrets.*
 
@@ -1253,11 +1253,11 @@ For example, a criminal organisation plugin should use the existing NPC, police,
 
 # 1. The vision
 
-Project Vice is a 2D, top-down, open-world crime and life simulation set in a fictional coastal county in 1938.
+Race and Chase 9 is a 2D, top-down, open-world crime and life simulation set in a fictional coastal county in the 1980s.
 
 The game takes inspiration from the freedom, atmosphere, humour and open-world possibilities of the classic Grand Theft Auto games, particularly the feeling of exploring a living world where the player is free to make their own entertainment.
 
-Project Vice is not intended to be a collection of missions connected by loading screens. It is intended to be a world that continues to exist whether the player is participating in its events or not.
+Race and Chase 9 is not intended to be a collection of missions connected by loading screens. It is intended to be a world that continues to exist whether the player is participating in its events or not.
 
 Players should be able to:
 
@@ -1285,11 +1285,11 @@ The world should be entertaining even when absolutely nothing important is happe
 
 ## Peninsula County
 
-Peninsula County is a fictional coastal setting in 1938, inspired by the Florida Keys but not bound to their history.
+Peninsula County is a fictional coastal setting in the 1980s, inspired by the Florida Keys but not bound to their history.
 
 The county contains a mixture of coastal towns, residential neighbourhoods, commercial districts, beaches, industrial areas, marinas, islands, countryside, wetlands and major transport routes.
 
-The setting should capture the late 1930s through cars, architecture, clothing, businesses, music, advertisements, police vehicles and local culture.
+The setting should capture the 1980s through cars, architecture, clothing, businesses, music, advertisements, police vehicles and local culture.
 
 ### Main geographical areas
 
@@ -1452,7 +1452,7 @@ Likewise, Ray must continue to exist when the player is controlling Kit.
 
 # 4. Ray and Kit's relationship
 
-The relationship between Ray and Kit is one of the central foundations of Project Vice.
+The relationship between Ray and Kit is one of the central foundations of Race and Chase 9.
 
 They come from different social backgrounds and have different motivations.
 
@@ -1569,7 +1569,7 @@ Neither character should need to follow the same progression path.
 
 # 6. Death, captivity and difficulty
 
-Project Vice should be challenging.
+Race and Chase 9 should be challenging.
 
 The game should avoid making every mistake harmless. Dangerous situations should have consequences, and preparation should matter.
 
@@ -1797,7 +1797,7 @@ The distinction between their legal identities should matter.
 
 Vehicles are a major part of the game.
 
-The county should contain a broad selection of vehicles appropriate to 1938.
+The county should contain a broad selection of vehicles appropriate to the 1980s.
 
 ### Vehicle categories
 
@@ -1945,7 +1945,7 @@ Property ownership should be more than a purchase screen.
 
 # 13. Social life and relationships
 
-Project Vice should include a meaningful social simulation.
+Race and Chase 9 should include a meaningful social simulation.
 
 The protagonists should have lives beyond crime.
 
@@ -2005,7 +2005,7 @@ Ray and Kit should each have their own potential relationships.
 
 Radio should be a major part of the atmosphere.
 
-The year is 1938, so the music, broadcasting style, advertisements and news should reflect the period.
+The music, broadcasting style, advertisements and news should reflect the 1980s.
 
 ### Radio stations
 
@@ -2076,7 +2076,7 @@ Shops, entertainment venues and NPC routines should respond to time.
 
 # 16. World editing and creation tools
 
-The Builder's Yard and F12 World Editor are central to the future development of Project Vice.
+The Builder's Yard and F12 World Editor are central to the future development of Race and Chase 9.
 
 The editor should become the main workspace for creating and modifying the county.
 
@@ -2190,7 +2190,7 @@ These are possibilities, not compulsory story routes.
 
 # 19. Development priorities
 
-Project Vice should be developed in meaningful stages.
+Race and Chase 9 should be developed in meaningful stages.
 
 The objective is to strengthen the existing playable game before adding large amounts of disconnected content.
 
@@ -2381,7 +2381,7 @@ Tasks:
 
 # 20. Technical principles
 
-Project Vice should preserve its existing technical direction.
+Race and Chase 9 should preserve its existing technical direction.
 
 ### Engine
 
@@ -2431,7 +2431,7 @@ These principles should guide every future feature.
 6. **Events must have consistent facts and believable outcomes.**
 7. **Consequences should persist.**
 8. **The county should contain ordinary life, not just criminal activity.**
-9. **The year 1938 must influence the world, its culture and its technology.**
+9. **The 1980s must influence the world, its culture and its technology.**
 10. **Difficulty should be challenging without being unfair.**
 11. **Permanent death should matter when Hardcore mode is selected.**
 12. **The game should reward exploration and curiosity.**
@@ -2440,7 +2440,7 @@ These principles should guide every future feature.
 
 # 22. The ultimate goal
 
-Project Vice should become a complete, open-world experience set in 1938.
+Race and Chase 9 should become a complete, open-world experience set in the 1980s.
 
 A player should be able to begin the game as Ray, discover his undercover assignment, become involved with Kit and gradually develop two completely different lives within the same county.
 
@@ -2458,7 +2458,7 @@ The characters should remember who helped them and who betrayed them.
 
 And when the player finally reaches the end of the story, the world should still be worth exploring.
 
-**Project Vice is not just about committing crimes. It is about living two lives in a world that never stops moving.**# Project Vice • Development roadmap
+**Race and Chase 9 is not just about committing crimes. It is about living two lives in a world that never stops moving.**# Race and Chase 9 • Development roadmap
 
 [EDIT]
 
@@ -2749,7 +2749,7 @@ That freedom is the real foundation.
 
 [Play v0.0.13](README.md) · [Builder guide](docs/WORLD-BUILDER.md) · [Field guide](docs/UNDERCOVER.md) · [County design book](docs/COUNTY.md) · [World](docs/PEN-CITY.md) · [Relationships](docs/ENCOUNTERS.md) · [Engine](docs/ENGINE.md)
 
-**Peninsula County, 1938.** Two partners with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
+**Peninsula County, the 1980s.** Two partners with different reasons to lie. A fishing town with a municipal budget that could buy a navy. A southbound highway where every bridge gives you time to reconsider your last decision.
 
 Give the player control immediately. Keep the direct overhead camera and original, readable pixel art: compact cars, dense blocks and streets that stay legible at speed. Aim for a grounded, bleak crime drama with dry humor and morally gray people. Let a quiet afternoon of driving, fishing or bowling be as deliberate a choice as a robbery. Violence is a player choice, not a morality score; police response is based on evidence and witnesses rather than an arbitrary punishment meter. Ray and Kit are ride-or-die partners in an open relationship, with no relationship meter, jealousy timer or required family arc. Keep every character, vehicle, map, sound and interface original.
 

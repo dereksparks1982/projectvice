@@ -47,6 +47,31 @@ int tests(bool images){
  int count=0,failed=0;
  auto check=[&](bool ok,string t){count++;if(!ok){cout<<"FAIL: "<<t<<endl;failed++;}};
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
+ {
+  music.prepare();
+  bool audible=true,quietSeams=true;
+  for(const auto &track:music.tracks){
+   long long energy=0;
+   for(int16_t sample:track)energy+=abs(int(sample));
+   audible&=!track.empty()&&energy>static_cast<long long>(track.size())*100;
+   quietSeams&=!track.empty()&&abs(int(track.front()))<20&&abs(int(track.back()))<20;
+  }
+  check(audible&&music.tracks[0]!=music.tracks[1],"title and gameplay have distinct audible original music");
+  check(music.tracks[0].size()>Music::rate*15&&music.tracks[1].size()>Music::rate*30,
+   "music arrangements have room to develop before looping");
+  check(quietSeams,"music loops begin and end quietly");
+  music.selected=1;array<int16_t,4096> audio{};sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback mixes the title music");
+  auto titleAudio=audio;
+  music.selected=2;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(audio!=titleAudio&&any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback switches to gameplay music");
+  music.selected=0;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(all_of(audio.begin(),audio.end(),[](int16_t sample){return sample==0;}),"music can be switched off independently");
+  motor=100;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));motor=0;
+  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"sound effects remain audible with music off");
+  titleScreen(0,true,{20,20});
+  check(buf[375*W+267]==mint&&std::count(buf.begin(),buf.end(),pink)>1000,"title screen draws its neon artwork and start control");
+ }
  fill(buf.begin(),buf.end(),0x808080);
  filmGrade(0,0);U day=buf[0];
  fill(buf.begin(),buf.end(),0x808080);
@@ -449,6 +474,60 @@ int tests(bool images){
   check(!g.importDraft(path)&&roadPaths.size()==4,"invalid road files leave the draft unchanged");
   g.discardDraft();check(roadPaths.empty(),"discard restores the saved network");
   fs::remove(path);fs::remove(tmp);g.init();g.startEdit();
+ }
+ {
+  V p{30000,30000};
+  vector<Prop> wiped={{WorldWipe,{}}};
+  bool widths=true;
+  for(int kind=0;kind<4;kind++)for(double angle:{0.,PI/8,PI/4,3*PI/8,PI/2}){
+   V d=dir(angle),normal=d.left();
+   roadPaths={{kind,{p-d*600,p+d*600}}};applyTerrain(wiped);
+   for(double scale:{1.,.25}){
+    fill(buf.begin(),buf.end(),0);drawNetworkRoads(p,scale);
+    int observed=0,limit=int(roadWidth(kind)*scale/2)+5;
+    for(int t=-limit;t<=limit;t++){
+     int x=int(floor(480+normal.x*t)),y=int(floor(270+normal.y*t));
+     if(buf[y*W+x]==networkRoadColor(kind))observed++;
+    }
+    widths&=abs(observed-roadWidth(kind)*scale)<=3;
+   }
+  }
+  check(widths,"all road types retain their width on horizontal, diagonal and vertical stretches at full and quarter zoom");
+  bool curves=true;
+  for(int kind=0;kind<4;kind++){
+   roadPaths={{kind,{p+V{-700,0},p+V{0,140},p+V{700,0}}}};applyTerrain(wiped);
+   const auto &s=vice_road_detail::centerlines[vice_road_detail::centerlines.size()/3];
+   V middle=(s.a+s.b)*.5,normal=(s.b-s.a).unit().left();
+   for(double scale:{1.,.25}){
+    fill(buf.begin(),buf.end(),0);drawNetworkRoads(middle,scale);
+    int observed=0,limit=int(roadWidth(kind)*scale/2)+5;
+    for(int t=-limit;t<=limit;t++){
+     int x=int(floor(480+normal.x*t)),y=int(floor(270+normal.y*t));
+     if(buf[y*W+x]==networkRoadColor(kind))observed++;
+    }
+    curves&=abs(observed-roadWidth(kind)*scale)<=4;
+   }
+  }
+  check(curves,"all road types retain their width through curves");
+  roadPaths={{1,{p+V{-500,0},p+V{500,0}}},{0,{p+V{0,-500},p+V{0,500}}}};
+  applyTerrain(wiped);fill(buf.begin(),buf.end(),0);drawNetworkRoads(p,1.);
+  check(buf[270*W+480]==road,"asphalt remains on top where it crosses dirt");
+  roadPaths={{0,{{0,8},{200,8}}}};applyTerrain(wiped);
+  fill(buf.begin(),buf.end(),0);drawNetworkRoads({0,0},1.);
+  check(buf[278*W+490]==networkRoadColor(0)&&buf[278*W+479]==0&&buf[269*W+490]==0,
+   "road surfaces are clipped at world boundaries");
+  roadPaths={{0,{p-V{512,512},p+V{512,512}}}};
+  g.draft={{WorldWipe,{}},{RoadPaint,p+V{0,64},0,5}};applyTerrain(g.draft);
+  g.camera=p;g.view=8;g.editZoom=2;editorScene(g);
+  check(networkSurface.count(terrainKey(p+V{0,64}))&&buf[286*W+480]==road&&buf[294*W+480]!=road,
+   "zoomed editor preserves overlapping legacy road paint without showing the network cell raster");
+  g.editZoom=0;blankScene(g);
+  check(buf[334*W+480]==road&&buf[366*W+480]!=road&&buf[270*W+480]==networkRoadColor(0),
+   "full-zoom editor renders the true road surface and legacy paint");
+  g.view=0;g.me().p=p+V{4000,4000};blankScene(g);
+  check(buf[334*W+480]==road&&buf[366*W+480]!=road&&buf[270*W+480]==networkRoadColor(0),
+   "playtest renders the true road surface and legacy paint");
+  g.discardDraft();g.init();g.startEdit();
  }
  {
   g.camera=g.me().p;g.mouse.at=center;V originCell=g.spot(),obstacle=originCell+V{64,0};

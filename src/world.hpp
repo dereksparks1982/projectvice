@@ -67,7 +67,7 @@ struct TerrainImage {
 } terrainImage;
 unordered_map<int,bool> terrainEdits;
 unordered_set<int> roadEdits;
-U networkRoadColor(int key);
+unordered_set<int> paintedRoadEdits;
 unordered_set<int> clearedNature;
 unordered_set<int> buildingEdits;
 bool drawingPlacedNature=false;
@@ -408,7 +408,7 @@ void paintedTerrain(){
  for(int y=max(0,-oy/TerrainCell)*TerrainCell;y<min(MY,H-oy);y+=TerrainCell)
   for(int x=max(0,-ox/TerrainCell)*TerrainCell;x<min(MX,W-ox);x+=TerrainCell){
    int key=terrainKey({double(x),double(y)});
-   if(roadEdits.count(key))b(x,y,TerrainCell,TerrainCell,networkRoadColor(key));
+   if(paintedRoadEdits.count(key))b(x,y,TerrainCell,TerrainCell,road);
    else if(terrainOnly&&terrainImage.get(key))b(x,y,TerrainCell,TerrainCell,inkColors[terrainImage.get(key)]);
    else if(auto it=terrainEdits.find(key);it!=terrainEdits.end())
     b(x,y,TerrainCell,TerrainCell,it->second?0xc0b47c:0x158aa6);

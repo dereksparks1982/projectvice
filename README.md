@@ -1,12 +1,12 @@
-# Project Vice
+# Race and Chase 9
 
-**Project Vice** is an original, straight-down crime sandbox set in **Peninsula County, 1938**. Its fictional coast is inspired by the Florida Keys. The [roadmap](ROADMAP.md) describes the new period direction; older release notes below describe earlier settings.
+**Race and Chase 9** is an original, straight-down crime sandbox moving to a **1980s** setting in fictional Peninsula County, inspired by the Florida Keys. Existing world and story content has not yet been converted to the new era; older release notes describe earlier settings.
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 
 ## Terrain-only build
 
-The game starts in the builder with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
+The retro title screen leads to the builder: press **Enter** or click to start. Original synthesized title and gameplay music plays offline; **F8** toggles music without muting sound effects. The builder opens with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
 
 Use **+ / -** or the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Click **SET START**, then click open land or road and choose **PLAYTEST**. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
 
@@ -194,7 +194,7 @@ This build uses `$XDG_DATA_HOME/projectvice/sunshine13.pv` or `~/.local/share/pr
 
 ### Playtest limits
 
-Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. Police use simplified routes and can overlap other traffic. All six levels currently use road units. Outfits change appearance. Badge exposure is recorded for later story use. Speech covers selected lines. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. More interiors, a campaign, full air traffic, a radio soundtrack and multiplayer are still future work.
+Traffic follows a lane network and may queue behind an obstruction. The tow truck, Jo and other named characters are still scripted. Street pedestrians and clerks use the combat and loot systems. Police use simplified routes and can overlap other traffic. All six levels currently use road units. Outfits change appearance. Badge exposure is recorded for later story use. Speech covers selected lines. Ferries transfer you between docks immediately. Boats have simple handling and no damage or fuel model yet. The air station is scenery with passing aircraft. Missing Freight is a short investigation with two endings. More interiors, a campaign, full air traffic, expanded radio stations and multiplayer are still future work.
 
 ### Developer checks
 

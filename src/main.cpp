@@ -76,6 +76,8 @@ bool loadSave(Game &g,string path){
  g.mouse.cancel();g.s=s;g.held.reset();g.tires={};g.rack=g.power=0;g.visit=0;g.flight={};g.answer=-1;g.speech={};g.route.clear();g.routeGoal={};g.camera=g.focus();g.view=0;return true;
 }
 #include "audio.hpp"
+#include "music.hpp"
+#include "title.hpp"
 atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
 void sound(void*,uint8_t* data,int n){
  static int tick=0,kind=0;static unsigned k=0,rand=387;static double phase=0;
@@ -84,9 +86,9 @@ void sound(void*,uint8_t* data,int n){
  static int voice=-1;static size_t cursor=0;
  int line=voices.request.exchange(-1);
  if(line>=0){voice=line;cursor=0;}
- int left=voices.left,right=voices.right;
+ int left=voices.left,right=voices.right,track=music.selected;
  for(int i=0;i<n/4;i++,k++){
- double sample=0;
+ double sample=music.sample(track);
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
  if(engine){
@@ -188,8 +190,11 @@ void action(Game&g,int key){
  if(key==' '&&g.me().car<0&&g.belt().evade<=-.55)g.belt().evade=.18;
  if(key==' ')g.tone=2;
 }
+void captureBuffer(string name){
+ ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
+}
 void capture(Game&g,string name){
- draw(g);ofstream f(name+".ppm",ios::binary);f<<"P6\n960 540\n255\n";for(auto x:buf){f.put(x>>16);f.put(x>>8);f.put(x);}
+ draw(g);captureBuffer(name);
 }
 void pointerEvent(Game&g,const Event& ev){
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
@@ -294,7 +299,7 @@ void pointerEvent(Game&g,const Event& ev){
 #include "tests.hpp"
 int run(bool smoke){
  if(SDL_Init(0x20|0x4000)!=0){cerr<<SDL_GetError()<<endl;return 1;}
- Window *window=SDL_CreateWindow("Project Vice  /  Pen City 1938  /  v0.0.13",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
+ Window *window=SDL_CreateWindow("Race and Chase 9  /  Peninsula County  /  1980s",0x2fff0000,0x2fff0000,1152,648,0x20|(smoke?8:4));
  if(!window){cerr<<SDL_GetError()<<endl;SDL_Quit();return 2;}
  SDL_SetWindowMinimumSize(window,768,432);
  auto renderer=SDL_CreateRenderer(window,-1,6);if(!renderer)renderer=SDL_CreateRenderer(window,-1,1);
@@ -303,6 +308,7 @@ int run(bool smoke){
  auto tex=SDL_CreateTexture(renderer,0x16161804,1,W,H);
  if(!tex){cerr<<SDL_GetError()<<endl;SDL_Quit();return 4;}
  if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
+ music.prepare();
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
@@ -311,7 +317,8 @@ int run(bool smoke){
  }
  g.startEdit();g.workingView();
  if(!smoke&&world.path.empty())g.editStatus="INVALID LAYER / SAVE DISABLED";
- bool loop=true,full=false;int frames=0;auto before=steady_clock::now();double lag=0;
+ bool loop=true,full=false,title=true,musicEnabled=true;int frames=0;
+ auto started=steady_clock::now(),before=started;double lag=0;
  int result=0;
  while(loop){
   auto t=steady_clock::now();lag+=min(.1,duration<double>(t-before).count());before=t;
@@ -319,6 +326,11 @@ int run(bool smoke){
   SDL_GetMouseState(&rawx,&rawy);SDL_RenderWindowToLogical(renderer,rawx,rawy,&mx,&my);
   g.mouse.at={mx,my};
   if(!g.fillJob.seeds.empty())g.advanceBucket();
+  if(smoke&&(frames==1||frames==2||frames==3)){
+   Event key{};key.type=0x300;
+   if(frames==3)key.key=13;else key.scan=65;
+   if(SDL_PushEvent(&key)!=1)result=7;
+  }
   if(smoke&&frames==8){
    // Feed window pixels through SDL's own logical scaling and event queue.
    Event wheel{};wheel.type=0x403;wheel.key=-1;
@@ -337,16 +349,26 @@ int run(bool smoke){
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
    if(ev.type==0x200&&ev.state==13&&g.view==8)g.panHeld=g.editDragging=g.roadDragActive=false;
-   if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
+   if(ev.type==0x200&&ev.state==13&&!title&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
    if(ev.type>=0x400&&ev.type<=0x403){
+    if(title){
+     if(ev.type==0x401&&(ev.scan&255)==1)title=false;
+     continue;
+    }
     pointerEvent(g,ev);
     // Dense motion streams must yield to redraw even while new events arrive.
     if(g.view==8&&ev.type==0x400&&steady_clock::now()-t>=milliseconds(8))break;
     continue;
    }
    if(ev.type!=0x300||ev.repeat)continue;
+   if(ev.scan==65){
+    musicEnabled=!musicEnabled;
+    if(!title){if(g.view==8)g.editStatus=musicEnabled?"MUSIC ON":"MUSIC OFF";else g.note(musicEnabled?"MUSIC ON":"MUSIC OFF");}
+    continue;
+   }
    if(ev.scan==67){g.film=!g.film;g.note(g.film?"FILM EFFECT ON":"FILM EFFECT OFF");continue;}
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
+   if(title){if(ev.key==13||ev.key==' ')title=false;else if(ev.key==27||ev.key=='q')loop=false;continue;}
    if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;
    if(ev.scan==62||ev.scan==66)continue;
    if(g.view==1&&ev.key=='q'){loop=false;break;}
@@ -362,13 +384,17 @@ int run(bool smoke){
   if(smoke&&(frames==10||frames==11)&&g.film!=(frames==11)){
    cerr<<"SDL film toggle check failed"<<endl;result=7;
   }
+  if(smoke&&frames<=3&&(title!=(frames<3)||musicEnabled!=(frames!=1))){
+   cerr<<"SDL title or music toggle check failed"<<endl;result=7;
+  }
   const uint8_t*k=SDL_GetKeyboardState(nullptr);
   Controls c{(k[7]||k[79])-(k[4]||k[80]),(k[22]||k[81])-(k[26]||k[82]),(k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
   if(smoke){lag=step;if(frames==40)action(g,'v');if(frames==90)action(g,1073741893);}
-  {ZoneScopedN("Simulation");while(lag>=step){g.update(c,step);lag-=step;}}
+  {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
-  {ZoneScopedN("Draw");draw(g);}
+  music.selected=musicEnabled?(title?1:2):0;
+  {ZoneScopedN("Draw");if(title)titleScreen(duration<double>(t-started).count(),musicEnabled,g.mouse.at);else draw(g);}
   {ZoneScopedN("Present");
    if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
    SDL_RenderPresent(renderer);
@@ -387,9 +413,9 @@ int main(int argc,char**argv){
  string cmd=argc>1?argv[1]:"";
  terrainOnly=cmd!="--test";
  setup();
- if(cmd=="--version"){cout<<"Project Vice v0.0.13"<<endl;return 0;}
+ if(cmd=="--version"){cout<<"Race and Chase 9 v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
- if(cmd=="--screens"){Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100});captureBuffer("title");Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

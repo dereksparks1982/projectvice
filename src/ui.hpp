@@ -107,7 +107,7 @@ void phone(Game &g){
 }
 void help(Game&g){
  b(105,33,750,474,ink);b(105,33,9,474,pink);
- txt("PROJECT VICE",145,79,4,cream,-1,true);txt("V0.0.13",810,79,2,pink,1);
+ txt("RACE AND CHASE 9",145,79,4,cream,-1,true);txt("V0.0.13",810,79,2,pink,1);
  txt("PEN CITY   /   1976",145,127,2,mint,-1);
  const string lines[][2]={{"WASD / ARROWS","WALK OR DRIVE"},{"SHIFT / SPACE","RUN / BRAKE"},{"E / F","CAR / INTERACT"},{"TAB","SWITCH RAY AND KIT"},{"P / M","BRICK PHONE / MAP"},{"F5 / F9","SAVE / LOAD"},{"F11 / V","FULLSCREEN / AUDIO "+string(g.muted?"OFF":"ON")},{"R","RETURN TO HOME ON FOOT"}};
  int y=158;for(auto &v:lines){txt(v[0],145,y,2,gold,-1);txt(v[1],413,y,2,cream,-1);y+=27;}
@@ -146,11 +146,12 @@ void blankScene(Game &g){
  if(terrainOnly&&!worldWiped){
   for(int y=0;y<H;y+=cell)for(int x=0;x<W;x+=cell){
    V p=g.camera+V{x+cell*.5,y+cell*.5}-center;
-   if(land(p))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,editorGround(p));
+   if(visualLand(p))b(int(p.x)-cell/2,int(p.y)-cell/2,cell,cell,editorGround(p));
   }
  }
  paintedTerrain();
  if(terrainOnly&&(g.view!=8||g.layerShown(RoadPaint))){
+  drawNetworkRoads(g.camera,1.);
   drawNetworkMarkings(g.camera,1.);
   origin({W*.5-g.camera.x,H*.5-g.camera.y});
  }

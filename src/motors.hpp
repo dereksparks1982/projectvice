@@ -134,9 +134,9 @@ void applyStreet(const Prop &a){
   else cell.surface=a.type;
 }
 void applyTerrain(const vector<Prop> &list){
- terrainEdits.clear();roadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
+ terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();streetCells.clear();
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
- else if(a.type==RoadPaint)roadEdits.insert(terrainKey(a.p));
+ else if(a.type==RoadPaint){int key=terrainKey(a.p);roadEdits.insert(key);paintedRoadEdits.insert(key);}
  else if(markingTool(a.type))roadMarks[terrainKey(a.p)]=(a.owner<<2)|(a.type==MarkYellow?1:a.type==MarkWhite?2:0);
  else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
  else if(a.type==TownBuilding||facilityTool(a.type)||solidPanel(a.type))buildingEdits.insert(terrainKey(a.p));

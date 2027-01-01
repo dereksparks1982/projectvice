@@ -1,8 +1,8 @@
 # World Builder field guide
 
-[Project Vice](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
+[Race and Chase 9](../README.md) · [Roadmap](../ROADMAP.md) · [Engine notes](ENGINE.md)
 
-The game opens in the builder on terrain and water only, zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 7,410 by 16,416 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Use **+ / -** or the wheel to zoom; right-drag to pan. Click **SET START**, then click open land or road to place the playtest character. A gold marker shows the start. Click **PLAYTEST** and use **F12** to return. You can also point at land and press **T**. The chosen start is reused during the current session, not saved in the map.
+Press **Enter** or click on the title screen to open the builder on terrain and water only. **F8** toggles the original music on the title screen, in the builder and during playtest. The builder starts zoomed in so the whole central workspace is paintable. The original geography is scaled 7.125 times in both directions, with unchanged walking speed and 32-unit cells. **M** shows the full 7,410 by 16,416 cell map. At that zoom its tall rectangular outline fits inside the workspace: dark areas outside the gold border are beyond the map, not ocean. Use **+ / -** or the wheel to zoom; right-drag to pan. Click **SET START**, then click open land or road to place the playtest character. A gold marker shows the start. Click **PLAYTEST** and use **F12** to return. You can also point at land and press **T**. The chosen start is reused during the current session, not saved in the map.
 
 ## The workspace
 
@@ -16,7 +16,7 @@ Choose **Roads → 2 Lane, 4 Lane, 6 Lane or Dirt Road**. Left-drag from the sta
 
 Choose **Select** and drag a road's points to reshape it. To remove a drawn road, select a road type, choose **Bulldoze**, and click the road. This removes the whole path drawn in one operation; **U** restores it. **X** also deletes a selected road. Asphalt roads get automatic center and lane markings; dirt roads are unmarked. **Yellow Line**, **White Line** and **Erase Lines** let you paint over or hide markings. Press **O** to rotate manual markings, or use **Line** for a straight run. Removing a manual marking with **Bulldoze** while a marking tool is selected restores the automatic marking underneath.
 
-These roads provide a driveable surface and connect to the existing road-cell traffic preview. Lane markings and widths do not yet give traffic lane-changing, intersection priority, or collision avoidance.
+Road surfaces keep a consistent visual width on bends and diagonals at every editor zoom and in playtest. Driving and the traffic preview still use the existing cell-based road surface, which can extend slightly beyond the visible edge. Lane markings and widths do not yet give traffic lane-changing, intersection priority, or collision avoidance.
 
 In playtest, entering a vehicle aligns the camera once when it reaches a road. It stays fixed when you turn. Press **[ / ]** for quarter-turns, or **C** on a road to align it again. Walking and aiming follow the rotated view.
 
