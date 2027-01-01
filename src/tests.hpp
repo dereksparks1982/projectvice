@@ -995,9 +995,15 @@ int tests(bool images){
   auto scene=[&](){
    g.beginRidePreview();g.traffic.clear();g.people.clear();g.populateAt=1e18;g.mounted=-1;
    g.me().p=g.camera=p;g.bag().coat=0;
-   g.people.push_back({1,Game::CallGirl,p+V{30,0},p+V{30,0}});
+   Game::Person person{};
+   person.id=1;person.kind=Game::CallGirl;person.p=person.goal=p+V{30,0};
+   g.people.push_back(person);
   };
-  auto witness=[&](V at){g.people.push_back({2,Game::CallGirl,at,at});};
+  auto witness=[&](V at){
+   Game::Person person{};
+   person.id=2;person.kind=Game::CallGirl;person.p=person.goal=at;
+   g.people.push_back(person);
+  };
   scene();action(g,'q');run(90);
   check(g.people[0].hp==0&&!g.feud&&g.hunters.empty(),"an unseen killing leaves the crew with nothing");
   scene();witness(p+V{0,120});action(g,'q');run(20);
