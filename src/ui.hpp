@@ -212,6 +212,23 @@ void blankScene(Game &g){
   }
  }
  paintedTerrain();
+ if(referenceCanvas()&&!worldWiped){
+  V corner=g.camera-center;
+  for(int y=int(floor(corner.y/32))*32;y<corner.y+H;y+=32)
+   for(int x=int(floor(corner.x/32))*32;x<corner.x+W;x+=32){
+    V p{x+16.,y+16.};
+    if(!inMap(p)||!storySwamp(p)||!referenceLand(p)||terrainImage.get(terrainKey(p))||editedRoad(p))continue;
+    unsigned n=terrainNoise(x/32,y/32);
+    if(n%7==0){
+     disk(x+12,y+17,10,0x344f42);disk(x+14,y+16,7,0x466659);
+     b(x+10,y+14,8,1,0x71877a);
+    }
+    if(n%5==0)for(int j=0;j<3;j++){
+     int px=x+5+j*5;
+     b(px,y+17-j%2*3,2,9,0x596c35);b(px+2,y+14-j%2*3,1,5,0x849054);
+    }
+   }
+ }
  if(terrainOnly&&(g.view!=8||g.layerShown(RoadPaint))){
   drawNetworkRoads(g.camera,1.);
   drawNetworkMarkings(g.camera,1.);
@@ -259,6 +276,10 @@ void blankScene(Game &g){
   box(x-26,y-58,52,116,cream,ink,3);box(x-16,y-20,32,36,i%2?0x2f8f9a:0xc8503c,ink,2);
   disk(x,y-58,22,cream);b(x-2,y+18,4,34,0x8a6a45);
  }
+ if(g.spikesDown&&g.chapter==Game::Roadblock&&visible(g.spikeAt))
+  for(int y=-96;y<96;y+=12){
+   box(int(g.spikeAt.x)-5,int(g.spikeAt.y)+y,11,10,ink);box(int(g.spikeAt.x)-2,int(g.spikeAt.y)+y+3,5,4,cream);
+  }
  for(size_t i=0;i<g.parking.size();i++){
   auto &v=g.parking[i];
   if(v.type==Helipad){streetHelicopterArt(v.p,v.angle,g.s.time,v.color,int(i)==g.mounted);continue;}
@@ -350,10 +371,6 @@ void blankScene(Game &g){
    }
    if(unit.phase==1||unit.phase==2)person(unit.medic,ice,unit.angle,g.s.time,1);
   }
-  if(g.spikesDown&&g.chapter==Game::Roadblock&&visible(g.spikeAt))
-   for(int y=-96;y<96;y+=12){
-    box(int(g.spikeAt.x)-5,int(g.spikeAt.y)+y,11,10,ink);box(int(g.spikeAt.x)-2,int(g.spikeAt.y)+y+3,5,4,cream);
-   }
   if(g.job.kind&&visible(g.job.p)){
    V q=g.job.p;
    if(g.job.kind==Game::VigilanteJob)vehicle({q,g.job.angle,0,0x792f3au,0},false,false);

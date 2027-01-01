@@ -9,9 +9,9 @@ vector<Cop> cops;
 V roadblockAt,swampAt,coveAt,impoundAt,copsLook;
 double pinned=0,hidden=0,closest=0,backupAt=0;
 double arrestedUntil=0;
-bool queuedTraffic=false,kitDriving=false,spikesDown=false;
-V spikeAt;
-int rayShots=0;
+bool queuedTraffic=false,kitDriving=false,spikesDown=false,lateEscape=false;
+V spikeAt,spikePrevious;
+int rayShots=0,prologueAmmo=0;
 double swapAt=0;
 
 // Ray cannot shoot straight, so Kit hands over the wheel and keeps the gun.
@@ -47,10 +47,11 @@ void beginStory(){
  closest=(me().p-roadblockAt).len();backupAt=0;
  arrowFrom=s.time;arrowDown=false;
  streetCameraTarget=0;alignStreetCamera();streetCameraAngle=streetCameraTarget;
- kitDriving=planRoute(roadblockAt);spikesDown=false;rayShots=0;swapAt=s.time+9;
+ kitDriving=planRoute(roadblockAt);spikesDown=lateEscape=false;rayShots=0;
+ prologueAmmo=gear[Pistol].mag;swapAt=s.time+9;
  policeHelicopters={{me().p+V{320,-240}}};
  lastKnown=me().p;
- note("KIT: COPS BEHIND US! I'LL DRIVE, YOU SHOOT!",6);
+ note("KIT: COPS BEHIND US! I'LL DRIVE, SHOOT IF YOU CAN!",6);
 }
 void queueRoadblockTraffic(){
  int n=nearestNode(roadblockAt,120);
@@ -76,9 +77,9 @@ V storyGoal(){
 }
 string storyObjective(){
  string task;
- if(chapter==Chase)task=kitDriving?"KIT IS DRIVING / CLICK TO SHOOT":"OUTRUN THE COPS TO MANGROVE COVE";
- else if(chapter==Roadblock)task="ROADBLOCK / F TO DITCH THE CAMARO";
- else if(chapter==Swamp)task="HIDE IN THE SWAMP";
+ if(chapter==Chase)task=kitDriving?"CLICK TO SHOOT / AMMO "+to_string(prologueAmmo):"OUTRUN THE COPS / AMMO "+to_string(prologueAmmo);
+ else if(chapter==Roadblock)task="ROADBLOCK AHEAD / F TO BAIL EARLY";
+ else if(chapter==Swamp)task="RUN SOUTH / HIDE IN THE SWAMP";
  else if(chapter==HeadHome)task=(me().p-coveAt).len()<160?
   (mounted>=0?"F / GET OUT AT THE SAFE HOUSE":"F / ENTER THE SAFE HOUSE"):
   mounted>=0&&parking[mounted].type==SwampBuggy?
@@ -161,16 +162,24 @@ void storyTick(double dt){
   double away=(p-roadblockAt).len();closest=min(closest,away);
   if(away>closest+900){rewind("WRONG WAY / DEJA VU... TRY AGAIN");return;}
  }
- if(kitDriving&&(mounted<0||rayShots>=6||s.time>=swapAt))takeTheWheel();
+ if(kitDriving&&(mounted<0||prologueAmmo<=0||s.time>=swapAt))takeTheWheel();
  if(chapter==Chase&&p.x<roadblockAt.x+900){
   if(kitDriving)takeTheWheel();
   chapter=Roadblock;arrowFrom=s.time;arrowDown=true;
-  spikeAt={p.x-240,roadblockAt.y};spikesDown=true;
-  note("KIT: SPIKES AND A ROADBLOCK! BAIL OUT!",5);
+  spikeAt=roadblockAt+V{320,0};spikePrevious=p;spikesDown=true;
+  note("KIT: ROADBLOCK AHEAD! BAIL EARLY AND RUN SOUTH!",5);
  }
- if(spikesDown&&mounted>=0&&!parking[mounted].flat&&abs(p.x-spikeAt.x)<24&&abs(p.y-spikeAt.y)<110){
-  parking[mounted].flat=true;tone=5;
-  note("SPIKE STRIP! YOUR TIRES ARE FLAT",5);
+ if(spikesDown&&chapter==Roadblock&&mounted>=0){
+  auto &car=parking[mounted];
+  V motion=p-spikePrevious;
+  bool crossed=abs(motion.x)>.001&&(spikeAt.x-spikePrevious.x)/motion.x>=0&&
+   (spikeAt.x-spikePrevious.x)/motion.x<=1&&
+   abs(spikePrevious.y+motion.y*((spikeAt.x-spikePrevious.x)/motion.x)-spikeAt.y)<110;
+  if(!car.flat&&((abs(p.x-spikeAt.x)<24&&abs(p.y-spikeAt.y)<110)||crossed)){
+   car.flat=true;car.speed=car.lateral=0;autopilot=false;
+   note("SPIKES! CAR STOPPED / F TO BAIL",5);
+  }
+  spikePrevious=p;
  }
  // Wrecked cruisers are replaced for as long as the car chase lasts.
  if(chapter==Chase&&none_of(cops.begin(),cops.end(),[](const Cop &c){return c.hp>0;})){
@@ -182,10 +191,13 @@ void storyTick(double dt){
   }
  }
  if(chapter<Swamp&&mounted<0){
+  auto camaro=find_if(parking.begin(),parking.end(),[](const StreetVehicle &v){return v.color==camaroBlue;});
+  lateEscape=(spikesDown&&abs(p.x-spikeAt.x)<160)||
+   (camaro!=parking.end()&&(camaro->flat||camaro->hp<=0));
   chapter=Swamp;copsLook=p;
   leaveCruisers();
   for(int side:{-40,40})cops.push_back({roadblockAt+V{0,double(side)},0,0,true,3});
-  note("KIT: LEAVE IT! INTO THE SWAMP!",5);
+  note("RAY: FORGET THE MONEY! RUN SOUTH INTO THE SWAMP!",7);
  }
  bool seen=copsSee(),caught=false;
  if(seen)copsLook=p;
@@ -193,7 +205,7 @@ void storyTick(double dt){
   if(c.hp<=0)continue;
   if(c.foot){
    V goal=seen?p:copsLook;
-   stepToward(c.p,goal,85,dt,c.angle,c.steps);
+   stepToward(c.p,goal,lateEscape?110:85,dt,c.angle,c.steps);
    caught|=(c.p-p).len()<28;
   }else{
    caught|=(p-c.p).len()<=125;

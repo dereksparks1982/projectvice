@@ -50,6 +50,7 @@ int tests(bool images){
  {
   check(vehicleAtlas.width==160&&vehicleAtlas.height==80,"the 25-variant vehicle atlas loads");
   check(cityVehicleAtlas.width==512&&cityVehicleAtlas.height==128,"the 118-sprite city vehicle atlas loads");
+  check(buildingAtlas.width==768&&buildingAtlas.height==576,"the city building atlas loads");
   origin(center-g.me().p);fill(buf.begin(),buf.end(),0);
   vehicle({g.me().p,0,0,0x3569a0,101},false,false);auto first=buf;
   fill(buf.begin(),buf.end(),0);vehicle({g.me().p,0,0,0x3569a0,102},false,false);
@@ -69,6 +70,25 @@ int tests(bool images){
   stringstream invalid;Game::writeStreetVehicle(invalid,old);
   check(!Game::readStreetVehicle(invalid,loaded,9),"version 9 rejects models outside its original range");
   origin();
+ }
+ {
+  V p{3216,3216};
+  vector<Prop> cells={{TownBuilding,p,0,3},{TownBuilding,p+V{32,0},0,3},
+                      {TownBuilding,p+V{0,32},0,3},{TownBuilding,p+V{32,32},0,3},
+                      {TownBuilding,p+V{64,0},0,4}};
+  applyTerrain(cells);
+  auto art=buildingArt.at(terrainKey(p)),neighbor=buildingArt.at(terrainKey(p+V{32,32}));
+  check(art.w==2&&art.h==2&&art.sprite==neighbor.sprite&&buildingArt.at(terrainKey(p+V{64,0})).w==1,
+   "connected building tiles share artwork while different finishes stay separate");
+  origin(center-p);fill(buf.begin(),buf.end(),0);
+  planArt(cells[0],0,false);auto left=buf;
+  fill(buf.begin(),buf.end(),0);planArt(cells[1],0,false);
+  check(left!=buf&&count_if(left.begin(),left.end(),[](U pixel){return pixel!=0;})>500,
+   "building artwork renders across the editable tiles");
+  cells.erase(cells.begin()+1);applyTerrain(cells);
+  check(!editedBuilding(p+V{32,0})&&editedBuilding(p)&&buildingArt.count(terrainKey(p+V{32,0}))==0,
+   "removing a building tile updates artwork without changing other collisions");
+  applyTerrain({});origin();
  }
  {
   check(music.prepare(),"bundled title music loads in the expected stereo format");
@@ -529,6 +549,24 @@ int tests(bool images){
   }
   check(templateLoaded&&fresh.roads.size()>30&&city>1000&&country>100&&island>100&&trees>1000,
    "fresh map has editable roads, town buildings and vegetation");
+  bool largeCityBuilding=false;
+  for(auto &[key,art]:buildingArt){
+   V pos{double(key%terrainWidth()*32+16),double(key/terrainWidth()*32+16)};
+   V map=(pos-imageMapOrigin())*(1./imageScale);
+   if(map.x>=605&&map.x<788&&map.y<560&&art.w>=5&&art.h>=5){largeCityBuilding=true;break;}
+  }
+  check(largeCityBuilding,"new Pen City maps include large multi-tile buildings");
+  int sidewalkCount=0;bool sidewalkClear=true,buildingSetbacks=true;
+  for(auto &a:fresh.objects){
+   if(a.type==Sidewalk){
+    sidewalkCount++;
+    sidewalkClear&=!editedRoad(a.p)&&!editedBuilding(a.p)&&g.walk(a.p);
+   }
+   if(a.type==TownBuilding||(businessTool(a.type)&&a.type!=SafeHouse))
+    for(V d:{V{32,0},V{-32,0},V{0,32},V{0,-32}})buildingSetbacks&=!editedRoad(a.p+d);
+  }
+  check(sidewalkCount>100&&sidewalkClear,"some town streets have walkable sidewalks clear of roads and buildings");
+  check(buildingSetbacks,"new town buildings leave space beside the road");
   int stranded=0;
   {
    unordered_map<int,V> tiles;unordered_set<int> seen;
@@ -668,20 +706,34 @@ int tests(bool images){
    g.parking.pop_back();g.parking[car].speed=0;g.parking[car].p=g.me().p=start;
    // Ray's shots all miss while Kit drives, then she takes the gun.
    g.cops.push_back({start+dir(heading)*-200.,heading});
-   check(g.kitDriving,"the chase opens with Kit driving");
+   check(g.kitDriving&&g.prologueAmmo==gear[Pistol].mag,"the chase starts with one pistol magazine");
+   g.swapAt=g.s.time;g.storyTick(1/60.);
+   check(!g.kitDriving&&g.prologueAmmo==gear[Pistol].mag,
+    "Kit receives the full magazine when Ray does not shoot");
+   g.kitDriving=true;g.swapAt=g.s.time+9;g.prologueAmmo=1;g.s.time+=.4;g.shoot(g.cops[0].p);
+   g.storyTick(1/60.);
+   check(!g.kitDriving&&g.prologueAmmo==0,"an exhausted magazine hands over the wheel without reloading");
+   g.kitDriving=true;g.swapAt=g.s.time+9;g.prologueAmmo=gear[Pistol].mag;g.rayShots=0;
    for(int i=0;i<6;i++){
     g.s.time+=.4;g.shoot(g.cops[0].p);
     if(!i)check(g.tone==PistolTone,"the opening handgun uses the selected recording");
    }
    g.storyTick(1/60.);
-   check(g.cops[0].hp==8&&!g.kitDriving,"Ray keeps missing until Kit hands him the wheel");
+   check(g.cops[0].hp==8&&g.kitDriving&&g.prologueAmmo==gear[Pistol].mag-6,
+    "Ray's optional missed shots use the shared magazine without forcing an early handoff");
+   g.s.time=g.swapAt+.01;g.storyTick(1/60.);
+   check(!g.kitDriving&&g.prologueAmmo==gear[Pistol].mag-6,"Kit takes the remaining rounds when Ray takes the wheel");
    g.s.time+=1;g.shots.clear();g.shoot(g.cops[0].p);
    check(g.shots.empty(),"Ray drives without a gun");
    for(int i=0;i<2;i++){
-    g.s.time+=1;g.kitShoot();
+    g.s.time+=4.1;g.kitShoot();
     if(!i)check(g.tone==PistolTone,"Kit's handgun uses the selected recording");
    }
-   check(g.cops[0].hp==7,"Kit shoots back at chasing cops");
+   check(g.cops[0].hp==7&&g.prologueAmmo==gear[Pistol].mag-8&&g.kitReady>=g.s.time+2.2,
+    "Kit shoots sporadically using only the remaining rounds");
+   int remaining=g.prologueAmmo;g.prologueAmmo=0;g.s.time+=5;size_t shots=g.shots.size();g.kitShoot();
+   check(g.shots.size()==shots&&g.prologueAmmo==0,"Kit cannot fire or reload an empty magazine");
+   g.prologueAmmo=remaining;
    {
     V kept=g.parking[car].p;
     g.parking[car].p=start;g.parking[car].angle=heading;g.parking[car].speed=200;
@@ -703,13 +755,24 @@ int tests(bool images){
   for(int i=0;i<60*10&&g.arrestedUntil==0;i++){g.s.time+=1/60.;g.storyTick(1/60.);}
   check(g.arrestedUntil>g.s.time&&g.mounted<0,"staying in the stopped Camaro results in officers pulling the player out and arresting them");
   g.s.time=g.arrestedUntil+.1;g.storyTick(1/60.);
-  check(g.chapter==Game::Chase&&g.mounted>=0&&(g.me().p-start).len()<1&&g.info.find("ESCAPE THE COPS")!=string::npos,
+  check(g.chapter==Game::Chase&&g.mounted>=0&&(g.me().p-start).len()<1&&
+   g.prologueAmmo==gear[Pistol].mag&&g.info.find("ESCAPE THE COPS")!=string::npos,
    "the BUSTED sequence flashes back to the Camaro with a renewed escape objective");
+  g.me().p=g.parking[g.mounted].p=g.roadblockAt+V{700,0};g.storyTick(1/60.);
+  g.cops.clear();V earlyCar=g.me().p;g.parking[g.mounted].speed=0;g.mountStreetVehicle();
+  V earlyExit=g.me().p;g.storyTick(1/60.);
+  check(g.chapter==Game::Swamp&&!g.lateEscape&&g.mounted<0&&earlyExit.y>earlyCar.y&&
+   (earlyExit-earlyCar).len()<=48.01&&g.walk(earlyExit)&&g.walk(g.kitAt),
+   "bailing early places Ray and Kit safely to the south without the late pursuit penalty");
+  g.beginRidePreview();
   g.parking[g.mounted].cargo.push_back({Snub,3,7,2,1});
   g.me().p=g.parking[g.mounted].p=g.roadblockAt+V{700,0};g.storyTick(1/60.);
   check(g.chapter==Game::Roadblock&&g.arrowDown,"a roadblock stops the run part way");
-  g.me().p=g.parking[g.mounted].p=g.spikeAt;g.storyTick(1/60.);
-  check(g.parking[g.mounted].flat,"the spike strip flattens tires");
+  g.me().p=g.parking[g.mounted].p=g.spikeAt+V{40,0};g.storyTick(1/60.);
+  g.me().p=g.parking[g.mounted].p=g.spikeAt-V{40,0};g.parking[g.mounted].speed=220;g.storyTick(1/60.);
+  V stopped=g.me().p;g.driveTick({0,-1},1/60.);
+  check(g.parking[g.mounted].flat&&g.parking[g.mounted].speed==0&&(g.me().p-stopped).len()<.01,
+   "crossing the spike strip stops the Camaro even between updates");
   int west=0,east=0;
   for(auto &car:g.traffic)if(car.roadblockQueue)(car.way<0?west:east)++;
   check(west>=3&&east>=3,"the roadblock creates civilian queues on both approaches");
@@ -779,8 +842,11 @@ int tests(bool images){
    g.roadCrosses=crosses;
    g.traffic=traffic;g.people=people;g.parking=parking;g.mounted=ride;g.cityRng=rng;g.me().p=at;g.kitWith=kit;
   }
-  g.mounted=-1;g.storyTick(1/60.);
-  check(g.chapter==Game::Swamp&&g.walk(g.swampAt),"ditching the Camaro starts the swamp escape");
+  V lateCar=g.me().p;g.mountStreetVehicle();V lateExit=g.me().p;g.storyTick(1/60.);
+  check(g.chapter==Game::Swamp&&g.lateEscape&&g.mounted<0&&g.walk(g.swampAt)&&
+   (lateExit-lateCar).len()<=48.01&&g.info.find("FORGET THE MONEY")!=string::npos,
+   "bailing from the spiked Camaro starts the harder swamp escape without teleporting");
+  check(storySwamp(g.swampAt)&&!storySwamp(g.coveAt),"swamp scenery is limited to the hideout area");
   check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.police&&!car.barricade;})>=2,
    "pursuing cruisers remain parked when their officers chase on foot");
   g.camera=g.me().p;draw(g);

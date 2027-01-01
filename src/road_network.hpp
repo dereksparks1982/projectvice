@@ -94,7 +94,8 @@ inline void drawSurfaceSegment(V from,V to,double width,V camera,double scale,U 
   if(x0<=x1)std::fill_n(buf.data()+y*W+x0,x1-x0+1,color);
  }
 }
-inline void raster(V a,V b,int kind){
+inline void raster(V a,V b,int kind,std::unordered_set<int> &cells,
+                   std::unordered_map<int,unsigned char> &surfaces){
  double radius=roadWidth(kind)*.5,lo,hi;
  if(!clip(a,b,-radius,-radius,MX+radius,MY+radius,lo,hi))return;
  V d=b-a;b=a+d*hi;a=a+d*lo;
@@ -116,11 +117,12 @@ inline void raster(V a,V b,int kind){
   }
   if(distance>radius*radius+1e-8)continue;
   int key=terrainKey({l+.5,t+.5});
-  roadEdits.insert(key);
-  auto [i,inserted]=networkSurface.emplace(key,static_cast<unsigned char>(kind));
+  cells.insert(key);
+  auto [i,inserted]=surfaces.emplace(key,static_cast<unsigned char>(kind));
   if(!inserted)i->second=std::max(i->second,static_cast<unsigned char>(kind));
  }
 }
+inline void raster(V a,V b,int kind){raster(a,b,kind,roadEdits,networkSurface);}
 inline void addStroke(V a,V b,U color){
  double lo,hi;
  if(!clip(a,b,0,0,MX,MY,lo,hi))return;

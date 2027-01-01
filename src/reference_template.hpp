@@ -370,21 +370,34 @@ bool prepareReferenceTemplate(){
   V p=safe+V{x*32.,y*32.};
   referenceTemplate.objects.push_back({SafeHouse,p,0,1});built.insert(terrainKey(p));
  }
+ unordered_map<int,unsigned char> roadSurfaces;
  for(const auto &road:referenceTemplate.roads){
   auto curve=roadCurve(road);
-  double reach=roadWidth(road.kind)*.5+16;
+  for(size_t i=1;i<curve.size();i++)
+   vice_road_detail::raster(curve[i-1],curve[i],road.kind,pavement,roadSurfaces);
+ }
+ unordered_set<int> sidewalks;
+ for(size_t r=firstStreet;r<streetsEnd;r++){
+  const auto &road=referenceTemplate.roads[r];
+  if(road.kind!=1||r%3==0)continue;
+  auto curve=roadCurve(road);
   for(size_t i=1;i<curve.size();i++){
-   V d=curve[i]-curve[i-1];int steps=max(1,int(ceil(d.len()/16)));
-   for(int j=0;j<=steps;j++){
-    V p=curve[i-1]+d*(j/double(steps));
-    for(double y=floor((p.y-reach)/32)*32+16;y<p.y+reach;y+=32)
-     for(double x=floor((p.x-reach)/32)*32+16;x<p.x+reach;x+=32)
-      if((V{x,y}-p).len()<reach)pavement.insert(terrainKey({x,y}));
+   V d=curve[i]-curve[i-1];double length=d.len();if(length<1)continue;
+   V along=d*(1./length),side=along.left();
+   for(double t=0;t<=length;t+=16)for(int sign:{-1,1}){
+    V p=curve[i-1]+along*t+side*(sign*(roadWidth(road.kind)*.5+48));
+    p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
+    V map=(p-imageMapOrigin())*(1./imageScale);
+    int x=int(map.x),y=int(map.y),key=terrainKey(p);
+    if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||pier[y*w+x]||
+       pavement.count(key)||built.count(key)||(p-safe).len()<180||onTrack(map,5))continue;
+    if(sidewalks.insert(key).second)referenceTemplate.objects.push_back({Sidewalk,p,0,1});
    }
   }
  }
  vector<V> phones;
  auto lot=[&](V p,V inward){
+  p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
   V across={-inward.y,inward.x};
   // Buildings are several tiles across so they dwarf the cars beside them.
   auto footprint=[&](int width,int depth){
@@ -394,12 +407,13 @@ bool prepareReferenceTemplate(){
     V map=(cell-imageMapOrigin())*(1./imageScale);
     int x=int(map.x),y=int(map.y);
     if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||onTrack(map,5)||swampPocket(x,y)||pier[y*w+x]||
-       pavement.count(terrainKey(cell))||(cell-safe).len()<180)return vector<V>{};
+       pavement.count(terrainKey(cell))||sidewalks.count(terrainKey(cell))||(cell-safe).len()<180)return vector<V>{};
     // Leave the Mangrove Cove and Cayo Vista tow yards open.
     if((map-V{232,250}).len()<1.5||(map-V{481,711}).len()<1.5)return vector<V>{};
     // Keep an alley between neighbours.
     for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32)
-     if(built.count(terrainKey(cell+V{double(dx),double(dy)})))return vector<V>{};
+     if(built.count(terrainKey(cell+V{double(dx),double(dy)}))||
+        pavement.count(terrainKey(cell+V{double(dx),double(dy)})))return vector<V>{};
     cells.push_back(cell);
    }
    return cells;
@@ -415,7 +429,12 @@ bool prepareReferenceTemplate(){
    else if(q.y>635)type=array<int,5>{Motel,Diner,BaitShop,BoatWorks,GunStore}[(roll/12)%5];
    else type=q.x>730?WarehouseLot:array<int,5>{Bank,GeneralStore,Diner,Motel,GunStore}[(roll/12)%5];
   }
-  auto cells=footprint(type==WarehouseLot||type==Motel?5:3,3);
+  vector<V> cells;
+  if(type==TownBuilding&&q.x>=605&&q.x<788&&q.y<560&&roll%5==0){
+   cells=footprint(7,5);
+   if(cells.empty())cells=footprint(5,5);
+  }
+  if(cells.empty())cells=footprint(type==WarehouseLot||type==Motel?5:3,3);
   if(cells.empty()&&!businessTool(type))cells=footprint(2,2);
   if(cells.empty())return;
   for(V cell:cells){built.insert(terrainKey(cell));referenceTemplate.objects.push_back({type,cell,0,finish});}
@@ -439,7 +458,8 @@ bool prepareReferenceTemplate(){
   V a=referenceTemplate.roads[r].nodes.front(),b=referenceTemplate.roads[r].nodes.back();
   V along=(b-a)*(1./(b-a).len()),side={-along.y,along.x};
   for(double t=80;t<=(b-a).len()-80;t+=64){
-   lot(a+along*t+side*80,side);lot(a+along*t-side*80,side*-1);
+   double setback=roadWidth(referenceTemplate.roads[r].kind)*.5+64;
+   lot(a+along*t+side*setback,side);lot(a+along*t-side*setback,side*-1);
   }
  }
  // The closed military base: hangars and broken fencing beside the drag strip.

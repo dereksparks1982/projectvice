@@ -128,6 +128,11 @@ bool referenceLand(V p){
  if(q.x<0||q.y<0||q.x>=imageMap.width||q.y>=imageMap.height)return false;
  return !referenceWater[size_t(int(q.y))*imageMap.width+int(q.x)];
 }
+bool storySwamp(V p){
+ if(!referenceCanvas()||worldWiped)return false;
+ V q=(p-imageMapOrigin())*(1./imageScale);
+ return hypot(q.x-470.,(q.y-214.)*1.4)<15;
+}
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;

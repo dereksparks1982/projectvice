@@ -1,5 +1,8 @@
 # Businesses, public phones, weapons and refuge
 
+- Town buildings and businesses use varied CC0 overhead art; new maps set buildings back from roads, add some sidewalks and include larger Pen City buildings. Saved layouts and building collisions stay unchanged.
+- The opening chase uses one shared pistol magazine, with slower shots from Kit. Bail early for an easier escape; spikes stop the Camaro and a late escape brings faster pursuing officers.
+- The swamp hideout has new procedural marsh details and trees; Ray and Kit leave the money behind.
 - The standard and heavy pistols and opening-chase handgun use the selected 9mm recording.
 - Opening-chase police cars accelerate and steer smoothly instead of snapping toward Ray.
 - Changed the police siren to the selected Whelen wail and yelp recordings.

@@ -115,7 +115,7 @@ void beginCity(){
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;kitDownUntil=rayDownUntil=0;rayHospitalPending=homeConversation=radioEntry=0;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
  groundWeapons.clear();cashDrops.clear();race={};looseRoads.clear();ruts.clear();driftSmoke.clear();lastDriftSmoke=-1e9;bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
- arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
+ arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=lateEscape=false;prologueAmmo=0;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
  streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();
  cityLive=terrainOnly&&!roadPaths.empty();
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
@@ -432,6 +432,11 @@ void autoDrive(double dt){
 }
 void driveTick(Controls c,double dt){
  if(kitDriving){autoDrive(dt);return;}
+ if(chapter==Roadblock&&parking[mounted].color==camaroBlue&&parking[mounted].flat){
+  parking[mounted].speed=parking[mounted].lateral=autoSpeed=0;autopilot=false;
+  if(c.y)note("SPIKES STOPPED THE CAR / F TO BAIL",2);
+  return;
+ }
  if(autopilot&&(c.x||c.y||c.fast||c.drift)){autopilot=false;note("AUTOPILOT OFF / YOU HAVE THE WHEEL");}
  if(parking[mounted].hp<=0){
   parking[mounted].speed=autoSpeed=0;autopilot=false;
@@ -678,6 +683,8 @@ void shoot(V aim){
  if(kitDriving){
   // Ray's shots go wide every time.
   V p=me().p,d=aim-p;if(d.len()<20)return;
+  if(prologueAmmo<=0){shotReady=s.time+.5;note("NO AMMO LEFT",2);return;}
+  --prologueAmmo;
   shotReady=s.time+.35;tone=PistolTone;
   shots.push_back({p,aim+d.unit().left()*(++rayShots%2?60.:-60.),s.time+.08});return;
  }
@@ -729,13 +736,13 @@ void shoot(V aim){
 }
 // Kit fires back at whichever cop is closest while they are on your tail.
 void kitShoot(){
- if(!kitWith||kitDriving||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady||s.time<arrestedUntil||file().yielded)return;
+ if(!kitWith||kitDriving||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady||s.time<arrestedUntil||file().yielded||prologueAmmo<=0)return;
  V from=mounted>=0?me().p:kitAt;
  Cop *target=nullptr;double best=480;
  for(auto &c:cops)if(c.hp>0&&(c.p-from).len()<best){best=(c.p-from).len();target=&c;}
  if(!target)return;
  for(double t=16;t<best;t+=16)if(editedBuilding(from+(target->p-from)*(t/best)))return;
- kitReady=s.time+.7;tone=PistolTone;
+ --prologueAmmo;kitReady=s.time+2.2+cityRoll()*1.8;tone=PistolTone;
  bool hit=++kitShots%2==0;
  V miss=hit?V{}:(target->p-from).unit().left()*(kitShots%4==1?34.:-34.);
  shots.push_back({from,target->p+miss,s.time+.08});
@@ -793,7 +800,7 @@ void mapBounds(V &corner,double &scale)const{
 }
 void openRouteMap(){
  if(!cityLive){note("DRAW SOME ROADS FIRST");return;}
- if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
+ if(kitDriving){note("KIT IS DRIVING / SHOOT IF YOU WANT");return;}
  phoneOpen=false;view=view==3?0:3;
  mapZoom=0;gpsPan={};gpsPressed=false;mapIconsDirty=true;mapStamp++;
 }

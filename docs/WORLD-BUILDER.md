@@ -158,3 +158,7 @@ To share the whole local project, run `sh tools/export-project.sh` from the proj
 7. Press **E** after a substantial session to make a shareable copy in Documents.
 
 Shoreline overrides affect walking, driving and the map. Painted roads are driveable hard surfaces. Roads over water act as bridges. Manually placed traffic follows connected road cells. Painting water does not relocate objects; actors on blocked or submerged cells do not start in playtest.
+
+## Building artwork
+
+Connected building tiles with the same type and floor count share an overhead roof. Tiles remain individually editable and keep their existing collision. New reference maps set buildings back from roads, add sidewalks along some town streets and may generate larger Pen City buildings; saved maps retain their current layouts.

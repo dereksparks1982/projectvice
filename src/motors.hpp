@@ -50,6 +50,9 @@ static_assert(size(brushes)==ToolsCount);
 bool businessTool(int t){return (t>=FishHouse&&t<=SafeHouse)||t==GunStore||t==Gunsmith;}
 bool buildingTool(int t){return t==TownBuilding||businessTool(t);}
 unordered_map<int,int> buildingTypes;
+struct BuildingArt{int x,y,w,h,sprite;};
+unordered_map<int,BuildingArt> buildingArt;
+ReferenceImage buildingAtlas;
 struct StoredWeapon{int weapon,rounds=0,reserve=0,finish=0,part=0;};
 string gunName(int weapon,int finish=0,int part=0){
  static constexpr const char *finishes[]={"","BLUED ","NICKEL ","PARKERIZED "};
@@ -163,15 +166,44 @@ void fitMapArea(const vector<Prop> &list){
 }
 void applyTerrain(const vector<Prop> &list){
  fitMapArea(list);
- terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();buildingTypes.clear();streetCells.clear();
+ terrainEdits.clear();roadEdits.clear();paintedRoadEdits.clear();roadMarks.clear();clearedNature.clear();buildingEdits.clear();buildingTypes.clear();buildingArt.clear();streetCells.clear();
+ unordered_map<int,int> buildingPrices;
  for(auto &a:list)if(terrainProp(a.type))terrainEdits[terrainKey(a.p)]=a.type==LandPaint;
  else if(a.type==RoadPaint){int key=terrainKey(a.p);roadEdits.insert(key);paintedRoadEdits.insert(key);}
  else if(markingTool(a.type))roadMarks[terrainKey(a.p)]=(a.owner<<2)|(a.type==MarkYellow?1:a.type==MarkWhite?2:0);
  else if(a.type==ClearNature)clearedNature.insert(terrainKey(a.p));
  else if(buildingTool(a.type)||facilityTool(a.type)||solidPanel(a.type)){
-  buildingEdits.insert(terrainKey(a.p));if(buildingTool(a.type))buildingTypes[terrainKey(a.p)]=a.type;
+  buildingEdits.insert(terrainKey(a.p));if(buildingTool(a.type)){
+   buildingTypes[terrainKey(a.p)]=a.type;buildingPrices[terrainKey(a.p)]=a.price;
+  }
  }
  else if(streetTool(a.type))applyStreet(a);
+ unordered_set<int> seen;
+ int columns=terrainWidth(),rows=terrainHeight();
+ for(auto &[key,type]:buildingTypes){
+  if(!seen.insert(key).second)continue;
+  vector<int> group{key};
+  int minX=key%columns,maxX=minX,minY=key/columns,maxY=minY;
+  for(size_t i=0;i<group.size();i++){
+   int x=group[i]%columns,y=group[i]/columns;
+   minX=min(minX,x);maxX=max(maxX,x);minY=min(minY,y);maxY=max(maxY,y);
+   for(auto [dx,dy]:array<pair<int,int>,4>{{{-1,0},{1,0},{0,-1},{0,1}}}){
+    int nx=x+dx,ny=y+dy;if(nx<0||nx>=columns||ny<0||ny>=rows)continue;
+    int next=ny*columns+nx;auto found=buildingTypes.find(next);
+    if(found!=buildingTypes.end()&&found->second==type&&buildingPrices.at(next)==buildingPrices.at(key)&&seen.insert(next).second)group.push_back(next);
+   }
+  }
+  unsigned variety=terrainNoise(minX,minY);
+  V center{(minX+maxX+1)*16.,(minY+maxY+1)*16.};
+  V map=(center-imageMapOrigin())*(1./imageScale);
+  bool city=referenceCanvas()&&map.x>=605&&map.x<788&&map.y<560;
+  int sprite=type==TownBuilding?((city&&variety%4!=0)?26+variety%9:variety%26):
+   type==Bank||type==WarehouseLot?26+variety%9:
+   type==Motel?38+variety%3:
+   type==SafeHouse||type==FishHouse?variety%26:35+variety%3;
+  BuildingArt art{minX,minY,maxX-minX+1,maxY-minY+1,sprite};
+  for(int cell:group)buildingArt[cell]=art;
+ }
  rebuildNetworkRoads();
  worldWiped=wipedList(list);
  ++terrainRevision;

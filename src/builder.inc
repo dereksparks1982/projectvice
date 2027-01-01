@@ -696,18 +696,24 @@ void beginRidePreview(){
 }
 void mountStreetVehicle(){
  auto &p=me();
- if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
+ if(kitDriving){note("KIT IS DRIVING / SHOOT IF YOU WANT");return;}
  if(mounted>=0){
   auto &v=parking[mounted];
   if(v.type==Helipad&&(!openAt(v.p,32)||serviceSolid(v.p,32))){note("LAND ON CLEAR GROUND FIRST");return;}
   double pace=abs(v.speed);
   if(v.type==Helipad&&pace>12){note("STOP FIRST");return;}
-  for(int side:{1,-1}){
-   V exit=p.p+dir(v.angle).left()*(side*28);
+  V left=dir(v.angle).left();
+  bool opening=chapter>=Chase&&chapter<=Roadblock;
+  int first=opening&&left.y<0?-1:1;
+  for(int side:{first,-first})for(int distance:{opening?48:28,28}){
+   V exit=p.p+left*(side*distance);
    if(walk(exit)&&!serviceSolid(exit)){
     if(v.color==camaroBlue){hotrodStation=radioStation;hotrodRadioOn=radioOn;writeSettings();}
     p.p=exit;mounted=-1;autopilot=false;
-    if(kitWith)kitAt=exit;
+    if(kitWith&&opening){
+     V companion=exit-dir(v.angle)*24;
+     kitAt=walk(companion)&&!serviceSolid(companion)?companion:exit;
+    }else if(kitWith)kitAt=exit;
     // A moving car carries on without its driver.
     v.rolling=pace>12;
     if(!v.rolling)v.speed=v.lateral=0;

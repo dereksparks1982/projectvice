@@ -19,6 +19,7 @@
   "assets/sounds/pistol-9mm.wav",
   "assets/cars.bmp",
   "assets/city-cars.bmp",
+  "assets/city-buildings.bmp",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
@@ -30,6 +31,7 @@
   "licenses/fx-sounds-cc0.txt",
   "licenses/police-siren-cc0.txt",
   "licenses/pistol-9mm-cc0.txt",
+  "licenses/top-down-city-cc0.txt",
   "licenses/kenney-racing-pack.txt",
   "licenses/seveneves-vehicles.txt",
   "vendor/box2d/LICENSE",

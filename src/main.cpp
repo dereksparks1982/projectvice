@@ -584,6 +584,10 @@ int main(int argc,char**argv){
  if(!readReferenceBmp(cityCarAtlas.string(),cityVehicleAtlas)||cityVehicleAtlas.width!=512||cityVehicleAtlas.height!=128){
   cerr<<"Missing or invalid vehicle atlas: "<<cityCarAtlas<<endl;return 9;
  }
+ auto buildings=carAtlas.parent_path()/"city-buildings.bmp";
+ if(!readReferenceBmp(buildings.string(),buildingAtlas)||buildingAtlas.width!=768||buildingAtlas.height!=576){
+  cerr<<"Missing or invalid building atlas: "<<buildings<<endl;return 9;
+ }
  if(cmd=="--test")return tests(false);
  auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
  if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map layout: "<<imagePath<<endl;return 9;}

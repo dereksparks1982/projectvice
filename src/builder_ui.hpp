@@ -52,6 +52,37 @@ U planColor(int t){
  if(t==BikeLane)return 0x369372;
  return t==Sidewalk?0xaba8a4:cream;
 }
+void buildingTileArt(const Prop &a){
+ auto found=buildingArt.find(terrainKey(a.p));
+ if(found==buildingArt.end()||buildingAtlas.width!=768||buildingAtlas.height!=576)return;
+ const auto &art=found->second;
+ int col=int(a.p.x)/32-art.x,row=int(a.p.y)/32-art.y;
+ int left=int(a.p.x)-16+ox,top=int(a.p.y)-16+oy;
+ int atlasX=(art.sprite%8)*96,atlasY=(art.sprite/8)*96;
+ for(int y=max(0,-top);y<min(32,H-top);y++){
+  int sy=atlasY+(row*32+y)*96/(art.h*32);
+  for(int x=max(0,-left);x<min(32,W-left);x++){
+   int sx=atlasX+(col*32+x)*96/(art.w*32);
+   U pixel=buildingAtlas.pixels[sy*buildingAtlas.width+sx];
+   if(pixel!=0xff00ff)buf[(top+y)*W+left+x]=pixel;
+  }
+ }
+}
+void swampTree(V p){
+ int x=int(p.x),y=int(p.y);unsigned n=terrainNoise(x/32,y/32);
+ U shade=n&1?0x304d32:0x395438;
+ for(int i=0;i<5;i++){
+  V d=dir(i*2*PI/5+(n%7)*.1);
+  line(p+d*7,p+d*(20+n%6),3,0x514b35);
+ }
+ disk(x+3,y+4,21,0x253d2b);
+ for(int i=0;i<5;i++){
+  V d=dir(i*2*PI/5+(n%7)*.1);
+  disk(x+int(d.x*12),y+int(d.y*12),12,shade);
+ }
+ disk(x-5,y-7,11,0x50724a);
+ for(int i=-1;i<=1;i++)b(x+i*10,y+8+(n%4),2,8,0x76845a);
+}
 void planArt(const Prop &a,double time,bool editing){
  if(!visible(a.p))return;
  if(studioTool(a.type)){studioArt(a);return;}
@@ -65,6 +96,7 @@ void planArt(const Prop &a,double time,bool editing){
  if(businessTool(t)){
   U roof=planColor(t);
   b(x-16,y-16,32,32,roof);
+  buildingTileArt(a);
   auto same=[&](V d){auto i=buildingTypes.find(terrainKey(a.p+d));return i!=buildingTypes.end()&&i->second==t;};
   if(!same({-32,0}))b(x-16,y-16,2,32,ink);
   if(!same({32,0}))b(x+14,y-16,2,32,ink);
@@ -94,12 +126,13 @@ void planArt(const Prop &a,double time,bool editing){
   U roof=terrainOnly&&countyBase==CountyBase::Reference&&!imageGround.pixels.empty()
    ?referenceRoofColor(a.price):mix(0x9d8276,deep,a.price*14);
   b(x-16,y-16,32,32,roof);
+  buildingTileArt(a);
   bool left=same({-32,0}),right=same({32,0}),up=same({0,-32}),down=same({0,32});
   if(!left)b(x-16,y-16,2,32,ink);
   if(!right)b(x+14,y-16,2,32,ink);
   if(!up)b(x-16,y-16,32,2,ink);
   if(!down)b(x-16,y+14,32,2,ink);
-  if(!up&&!left)for(int i=0;i<a.price;i++)b(x-11+i*5,y-10,3,6,cream);
+  if(buildingAtlas.pixels.empty()&&!up&&!left)for(int i=0;i<a.price;i++)b(x-11+i*5,y-10,3,6,cream);
   if(editing)txt(to_string(a.price),x,y+3,1,white);
   break;
  }
@@ -137,7 +170,7 @@ void decor(int type,V p,double t){
  case Clinic:box(x-15,y-15,30,30,cream);txt("+",x,y,3,red);break;
  case Helipad:disk(x,y,32,ink);disk(x,y,29,cream);disk(x,y,26,road);txt("H",x,y,4,gold);break;
  case LandPaint:case WaterPaint:case RoadPaint:case ClearNature:break;
- case Pine:pineCanopy(x,y,23);break;
+ case Pine:if(storySwamp(p))swampTree(p);else pineCanopy(x,y,23);break;
  case Rock:disk(x,y,13,0x6c7073);disk(x-3,y-4,8,0x98968d);break;
  case TownBuilding:box(x-16,y-16,32,32,0x9d8276,ink,1);b(x-12,y-11,24,2,cream);break;
  default:label(type==Dealer?"K  AUTO":"K  TOW",p,type==Dealer?mint:gold);

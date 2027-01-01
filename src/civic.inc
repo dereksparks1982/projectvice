@@ -86,7 +86,7 @@ bool gpsActive(){return job.kind||hasDestination||(chapter>=Chase&&chapter<=Head
 V gpsTarget(){return job.kind?job.p:hasDestination?gpsGoal:storyGoal();}
 string gpsTask(){
  if(job.kind)return jobTask();
- if(kitDriving)return "SHOOT THE COPS";
+ if(kitDriving)return "SHOOT IF YOU WANT";
  if(hasDestination)return autopilot?"AUTOPILOT":"DESTINATION";
  if(chapter==Chase)return "ESCAPE THE COPS";
  if(chapter==Roadblock)return "ROADBLOCK / F TO BAIL";
