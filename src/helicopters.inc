@@ -5,7 +5,7 @@ void placeHelicopters(){
  if(!referenceCanvas())return;
  for(V at:{V{741,316},V{480,749}}){
   V p=serviceSpot(imageSpot(at.x,at.y));
-  if(none_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return v.type==Helipad&&(v.p-p).len()<512;}))
+  if(none_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return (v.type==Helipad||v.type==ParkedHelicopter)&&(v.p-p).len()<512;}))
    parking.push_back({Helipad,p,0});
  }
 }

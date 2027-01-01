@@ -22,7 +22,7 @@ static constexpr int brushRadii[]={0,1,2,3,4,5,6,7,8,9,10,11,12,16,24,32,48,64,9
 V brushPreview;
 bool brushPreviewSet=false;
 array<bool,ToolsCount> favorites{};
-int finish=5,brushFacing=0;
+int finish=5,brushFacing=0,vehicleSprite=1;
 vector<Prop> blockCopy;
 vector<V> roadDraftNodes;
 int roadDraftKind=0,roadSelected=-1,roadNode=-1;
@@ -172,7 +172,7 @@ void scrollPalette(int rows){paletteTop=clamp(paletteTop+2*rows,0,lastPaletteRow
 bool hasSelection()const{return selected>=0&&selected<int(draft.size());}
 Prop activeProp()const{
  if(hasSelection())return draft[selected];
- return studioTool(brush)?Prop{brush,{},brushFacing,finish}:Prop{brush,{},operatorId,price};
+ return studioTool(brush)?Prop{brush,{},brushFacing,finish}:Prop{brush,{},operatorId,brush==SpriteCar?vehicleSprite:price};
 }
 void setFinish(int value){
  if(hasSelection()){
@@ -190,7 +190,7 @@ void pickBrush(int type){
 }
 int propLayer(int type){
  if(studioTool(type))return floorTool(type)?0:2;
- if(terrainInk(type)||terrainProp(type)||type==RoadPaint||networkTool(type)||markingTool(type)||type<=Paving||streetTool(type)||zoneTool(type))return 0;
+ if(terrainInk(type)||terrainProp(type)||type==RoadPaint||networkTool(type)||markingTool(type)||type==RunwayMarking||type<=Paving||streetTool(type)||zoneTool(type))return 0;
  if(type==Pine||type==ClearNature||type<=Flower)return 1;
  if(type==Rock||buildingTool(type)||actorTool(type)||type<=Lamp)return 2;
  return 3;
@@ -199,7 +199,7 @@ int placementSlot(int t){
  if(studioTool(t))return floorTool(t)?0:2;
  if(terrainProp(t))return LandPaint;
  if(markingTool(t))return MarkYellow;
- if(t==RoadPaint||t==ClearNature||t==OneWay||t==SpeedLimit||(t>=NoLeft&&t<=BusStop)||utilityTool(t))return t;
+ if(t==RoadPaint||t==ClearNature||t==OneWay||t==SpeedLimit||t==RunwayMarking||(t>=NoLeft&&t<=BusStop)||utilityTool(t))return t;
  if(buildingTool(t))return TownBuilding;
  if(facilityTool(t))return PowerPlant;
  if(zoneTool(t))return Residential;
@@ -327,6 +327,7 @@ bool editOne(V q,bool erase){
   if((solidPanel(brush)||brush==DoorFrame)&&samePlace(me().p,q,27)){editStatus="MOVE PLAYER WITH T FIRST";return false;}
  }
  if(brush==CityBus&&!streetAt(q).bus){editStatus="PAINT BUS ROUTE FIRST";return false;}
+ if((brush==ParkedHelicopter||brush==ParkedPlane)&&!openAt(q,32)){editStatus="AIRCRAFT NEEDS CLEAR LAND";return false;}
  if(((brush>=Dealer&&brush<=Clinic)||actorTool(brush)||streetTool(brush))&&!rideGround(q,brush)){editStatus="NEED OPEN LAND";return false;}
  if(zoneTool(brush)&&!land(q)){editStatus="ZONE NEEDS LAND";return false;}
  if((buildingTool(brush)||facilityTool(brush))&&hit<0){
@@ -337,7 +338,7 @@ bool editOne(V q,bool erase){
   }
  }
  if(hit>=0)draft.erase(draft.begin()+hit);
- Prop item=studioTool(brush)?Prop{brush,q,brushFacing,finish}:Prop{brush,q,operatorId,price};
+ Prop item=studioTool(brush)?Prop{brush,q,brushFacing,finish}:Prop{brush,q,operatorId,brush==SpriteCar?vehicleSprite:price};
  selected=int(draft.size());
  if(floorTool(brush)){
   for(int i=0;i<int(draft.size());i++)if(draft[i].type!=WorldWipe&&propLayer(draft[i].type)!=0&&samePlace(q,draft[i].p,3)){
@@ -463,11 +464,21 @@ void editCells(vector<V> cells,bool erase=false,bool confirmed=false,bool contin
  }
  bool checkpointed=!editDragging||!editDragRecorded;
  if(checkpointed)editCheckpoint();
- bool changed=false;
- for(auto q:cells)changed=editOne(q,erase)||changed;
+ bool changed=false,rebuild=false;
+ auto affectsTerrain=[](int t){
+  return terrainProp(t)||t==RoadPaint||t==ClearNature||buildingTool(t)||
+   facilityTool(t)||solidPanel(t)||streetTool(t)||markingTool(t);
+ };
+ for(auto q:cells){
+  int old=propAt(q,true);
+  bool affects=(old>=0&&affectsTerrain(draft[old].type))||
+   (!erase&&affectsTerrain(brush))||(erase&&old<0&&(vegetationBrush(brush)||brush==LandPaint));
+  if(editOne(q,erase)){changed=true;rebuild|=affects;}
+ }
  if(!changed){if(checkpointed){draft=move(history.back().objects);history.pop_back();}return;}
  if(editDragging)editDragRecorded=true;
- applyTerrain(draft);
+ if(rebuild)applyTerrain(draft);
+ else{fitMapArea(draft);++terrainRevision;}
  editStatus=erase?"ERASED":"UNSAVED";
 }
 vector<V> brushCells(V q){
@@ -689,7 +700,11 @@ void beginRidePreview(){
  riders.clear();parking.clear();trafficVisits.clear();mounted=-1;simulationSpeed=1;streetCameraPending=false;
  if(terrainOnly)prepareInteriors();
  if(terrainOnly)for(auto &a:world.objects)if(actorTool(a.type)&&rideGround(a.p,a.type)){
-  if(parkedTool(a.type))parking.push_back({a.type,a.p,a.owner*PI/2});
+  if(parkedTool(a.type)){
+   StreetVehicle vehicle{a.type==SpriteCar?ParkedCar:a.type,a.p,a.owner*PI/2};
+   if(a.type==SpriteCar)vehicle.model=cityModelOffset+a.price;
+   parking.push_back(vehicle);
+  }
   else riders.push_back({a.type,a.p,a.owner});
  }
  beginCity();
@@ -699,9 +714,9 @@ void mountStreetVehicle(){
  if(kitDriving){note("KIT IS DRIVING / SHOOT IF YOU WANT");return;}
  if(mounted>=0){
   auto &v=parking[mounted];
-  if(v.type==Helipad&&(!openAt(v.p,32)||serviceSolid(v.p,32))){note("LAND ON CLEAR GROUND FIRST");return;}
+  if((v.type==Helipad||v.type==ParkedHelicopter||v.type==ParkedPlane)&&(!openAt(v.p,32)||serviceSolid(v.p,32))){note("LAND ON CLEAR GROUND FIRST");return;}
   double pace=abs(v.speed);
-  if(v.type==Helipad&&pace>12){note("STOP FIRST");return;}
+  if((v.type==Helipad||v.type==ParkedHelicopter||v.type==ParkedPlane)&&pace>12){note("STOP FIRST");return;}
   V left=dir(v.angle).left();
   bool opening=chapter>=Chase&&chapter<=Roadblock;
   int first=opening&&left.y<0?-1:1;
@@ -747,7 +762,7 @@ void streetDrive(Controls c,double dt){
  bool cycle=v.type==ParkedCycle;
  double top=cycle?(c.fast?185.:128.):v.type==ParkedMotor?320.:v.type==SwampBuggy?190.:v.type==Airboat?220.:265.;
  if(v.hp<=0){v.speed=v.lateral=0;return;}
- if(v.type==Helipad){flyStreetHelicopter(c,dt);return;}
+ if(v.type==Helipad||v.type==ParkedHelicopter||v.type==ParkedPlane){flyStreetHelicopter(c,dt);return;}
  if(v.flat){top*=.45;v.angle+=dt*.12*clamp(v.speed/200.,-1.,1.);}
  V q;
  if(cycle||v.type==Airboat){
@@ -1106,7 +1121,9 @@ void paint(bool erase){
    if(studioTool(a.type)){
     if(y>=402&&y<421&&x>=870&&x<950)editKey('o');
     else if(y>=426&&y<452&&x>=753&&x<951)setFinish(1+(x-753)/22);
-   }else if(y>=421&&y<451&&x>=753&&x<950){
+   }else if(a.type==SpriteCar&&y>=402&&y<421&&x>=870&&x<950)editKey('o');
+   else if(a.type==SpriteCar&&y>=421&&y<451&&x>=753&&x<950)editKey(x<852?editAdjustDown:editAdjustUp);
+   else if(y>=421&&y<451&&x>=753&&x<950){
     if(directionalTool(a.type))editKey('o');
     else if(a.type==SpeedLimit||floorCountTool(a.type)||radiusTool(a.type)||a.type==FuelPoint)editKey(x<852?editAdjustDown:editAdjustUp);
    }
@@ -1401,13 +1418,18 @@ void editKey(int key){
  }
  if(adjustDown||adjustUp){
   int delta=adjustDown?-1:1;
+  if(activeProp().type==SpriteCar){
+   int value=clamp(activeProp().price+delta,1,int(citySpriteCount));
+   if(hasSelection()&&draft[selected].price!=value){editCheckpoint();draft[selected].price=value;editStatus="UNSAVED";}
+   vehicleSprite=value;return;
+  }
   if(selected>=0&&selected<int(draft.size())){editCheckpoint();draft[selected].price=clamp(draft[selected].price+delta,1,9);price=draft[selected].price;applyTerrain(draft);editStatus="UNSAVED";}
   else price=clamp(price+delta,1,9);
  }
  if(key=='p'){
   int i=propAt(spot());if(i>=0){
    auto a=draft[i];pickBrush(a.type);
-   if(studioTool(a.type)){brushFacing=a.owner;finish=a.price;}else{operatorId=a.owner;price=a.price;}
+   if(studioTool(a.type)){brushFacing=a.owner;finish=a.price;}else{operatorId=a.owner;if(a.type==SpriteCar)vehicleSprite=a.price;else price=a.price;}
    filter.clear();catalogue=brushCategory(brush);paletteTop=0;editStatus="SAMPLED";return;
   }
   int keyAtPointer=streetKey(spot());

@@ -1,6 +1,13 @@
 #pragma once
 #include "studio_art.hpp"
 void decor(int type,V p,double t);
+void streetHelicopterArt(V p,double angle,double time,U color,bool flying);
+void streetPlaneArt(V p,double angle,U color){
+ Stamp k(p,angle);
+ k.r(-46,-15,92,30,ink);k.r(-43,-12,86,24,color);
+ k.r(-9,-42,18,84,ink);k.r(-7,-39,14,78,color);
+ k.r(8,-5,13,10,ice);k.r(-40,-20,10,40,cream);
+}
 void drawRider(int type,V p,double angle,double travel,bool occupied=true){
  if(!visible(p))return;
  if(type==CityBus){
@@ -92,6 +99,9 @@ void planArt(const Prop &a,double time,bool editing){
   if(editing)b(x-15,y-10+(t-PowerLine)*7,30,4,planColor(t));
   return;
  }
+ if(t==SpriteCar){vehicle({a.p,angle,0,0xe9864d,100+int(cityModelOffset)+a.price},false,false);return;}
+ if(t==ParkedHelicopter){streetHelicopterArt(a.p,angle,time,0xe9864d,false);return;}
+ if(t==ParkedPlane){streetPlaneArt(a.p,angle,cream);return;}
  if(parkedTool(t)){parkedArt(t,a.p,angle,0,false);return;}
  if(businessTool(t)){
   U roof=planColor(t);
@@ -116,6 +126,7 @@ void planArt(const Prop &a,double time,bool editing){
  }
  Stamp k(a.p,angle);
  switch(t){
+ case RunwayMarking:k.r(-14,-3,28,6,white);break;
  case NoLeft:txt("L",x-10,y+9,1,red);break;
  case NoRight:txt("R",x+10,y+9,1,red);break;
  case BusRoute:if(editing)disk(x,y,4,gold);break;
@@ -428,6 +439,12 @@ void studioInspector(Game &g){
   b(870,402,80,19,road);txt("ROTATE "+to_string(90*a.owner),910,411,1,cream);
   for(int i=0;i<9;i++)box(753+22*i,426,21,26,finishes[i],i+1==a.price?white:ink,i+1==a.price?3:1);
   return;
+ }
+ if(a.type==SpriteCar){
+  b(870,402,80,19,road);txt("ROTATE "+to_string(90*a.owner),910,411,1,cream);
+  b(753,421,95,30,road);b(854,421,96,30,road);
+  txt("- MODEL "+to_string(a.price),800,436,1,cream);
+  txt("+ MODEL "+to_string(a.price),902,436,1,cream);return;
  }
  if(directionalTool(a.type)){
   b(753,421,197,30,road);txt(string("ROTATE  ")+array{"EAST","SOUTH","WEST","NORTH"}[a.owner],851,436,1,cream);return;

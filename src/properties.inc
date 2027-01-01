@@ -79,7 +79,7 @@ bool propertyInteract(){
   if(mounted>=0){
    auto &car=parking[mounted];
    if(abs(car.speed)>12){note("STOP BEFORE STORING A VEHICLE");return true;}
-   if(car.police||car.cab||car.associate||car.type==Helipad){note("STORE YOUR OWN ROAD VEHICLE");return true;}
+   if(car.police||car.cab||car.associate||car.type==Helipad||car.type==ParkedHelicopter||car.type==ParkedPlane){note("STORE YOUR OWN ROAD VEHICLE");return true;}
    if(home.cars.size()>=2){note("GARAGE FULL / TWO VEHICLES");return true;}
    home.cars.push_back(car);home.cars.back().mine=true;home.cars.back().speed=home.cars.back().lateral=0;
    removeVehicle(mounted);me().p=home.p;note("VEHICLE STORED / PROTECTED FROM TOWING",5);
@@ -138,9 +138,16 @@ vector<MapIcon> mapIcons(){
    icons.push_back({string(friendNames[i])+(friendStage[i]==Friend?" / FRIEND":""),friendAt[i],MapFriends});
  }
  for(int t=0;t<trackCount;t++)if(trackReady(t))icons.push_back({raceTracks[t].name,trackStart(t),MapRaces});
+ if(referenceCanvas())for(const auto &site:airportSites){
+  V pad=imageSpot(site.helipad.x,site.helipad.y);
+  if(any_of(world.objects.begin(),world.objects.end(),[&](const Prop &a){
+   return a.type==Helipad&&(a.p-pad).len()<600;
+  }))icons.push_back({site.name,pad,MapAircraft});
+ }
  for(int i=0;i<int(yards.size());i++)icons.push_back({yardNames[i],yards[i],MapServices});
  for(V p:medicalCenters)icons.push_back({"HOSPITAL / MORGUE",p,MapServices});
- for(auto &v:parking)if(v.type==Helipad)icons.push_back({"HELICOPTER",v.p,MapAircraft});
+ for(auto &v:parking)if(v.type==Helipad||v.type==ParkedHelicopter||v.type==ParkedPlane)
+  icons.push_back({v.type==ParkedPlane?"SMALL PLANE":"HELICOPTER",v.p,MapAircraft});
  for(auto &a:world.objects)if(a.type==PhoneBooth||a.type==GunStore||a.type==Gunsmith||a.type==FuelPoint)
   if(none_of(icons.begin(),icons.end(),[&](const MapIcon &icon){return icon.name==brushes[a.type]&&(icon.p-a.p).len()<128;}))
    icons.push_back({brushes[a.type],a.p,MapServices,true});

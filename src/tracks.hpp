@@ -44,3 +44,18 @@ inline double trackGap(V p,const vector<V> &course){
  }
  return best;
 }
+
+struct AirportSite{const char *name;V a,b,helipad,plane;};
+constexpr AirportSite airportSites[]={
+ {"PEN CITY INTERNATIONAL",{630,535},{682,535},{655,539},{665,539}},
+ {"MANGROVE AIRSTRIP",{230,276},{267,276},{240,279},{253,279}},
+ {"KEYS AIRFIELD",{100,767},{36,797},{82,778},{90,774}}
+};
+inline bool airportReserve(V p){
+ for(const auto &site:airportSites){
+  V d=site.b-site.a;
+  double t=clamp((p-site.a).dot(d)/d.dot(d),0.,1.);
+  if((p-site.a-d*t).len()<4||(p-site.helipad).len()<2||(p-site.plane).len()<2)return true;
+ }
+ return false;
+}

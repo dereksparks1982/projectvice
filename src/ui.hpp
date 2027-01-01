@@ -29,8 +29,9 @@ void vehicle(const Car&a,bool flash,bool night){
  if(a.type>=106&&a.type<=100+int(cityModelOffset+citySpriteCount)&&
     cityVehicleAtlas.width==512&&cityVehicleAtlas.height==128){
   int index=a.type-106,ox=(index%16)*32,oy=(index/16)*16;
+  bool reverse=citySpriteFacesLeft(index+1);
   for(int y=0;y<16;y++)for(int x=0;x<32;x++){
-   U pixel=cityVehicleAtlas.pixels[(oy+y)*512+ox+x];
+   U pixel=cityVehicleAtlas.pixels[(oy+(reverse?15-y:y))*512+ox+(reverse?31-x:x)];
    if(pixel!=0xff00ff)r(x*2-32,y*2-16,2,2,pixel);
   }
   if(night)for(int i:{-1,1})glow(a.p+dir(a.a)*57+dir(a.a).left()*(i*12),33,cream,42);
@@ -282,7 +283,8 @@ void blankScene(Game &g){
   }
  for(size_t i=0;i<g.parking.size();i++){
   auto &v=g.parking[i];
-  if(v.type==Helipad){streetHelicopterArt(v.p,v.angle,g.s.time,v.color,int(i)==g.mounted);continue;}
+  if(v.type==Helipad||v.type==ParkedHelicopter){streetHelicopterArt(v.p,v.angle,g.s.time,v.color,int(i)==g.mounted);continue;}
+  if(v.type==ParkedPlane){streetPlaneArt(v.p,v.angle,v.color);continue;}
   if(v.cab){
    vehicle({v.p,v.angle,0,gold,0},false,false);
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);

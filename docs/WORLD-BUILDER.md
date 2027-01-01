@@ -26,6 +26,14 @@ Place a **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** on open 
 
 The top tabs switch departments. Click a thumbnail on the left to paint, or its **+** to pin it to **Favorites** for the current session. **-** unpins it. Scroll the catalogue or use **Prev / Next**. Click the search field or press **/** to search all departments. Click a result or press Enter to use the first match. The lower toolbar provides undo, redo, brush size, zoom, overview, planning views, save and playtest.
 
+### Vehicles and airports
+
+In **Vehicles**, select **CITY VEHICLE** and use the inspector's **- / + MODEL** buttons to choose one of the 118 existing sprites. **Rotate** or **O** changes its facing. Click the card again before changing the next placement; selecting an existing vehicle instead changes that placement. These sprites use ordinary car handling, even when a sprite depicts a different vehicle type.
+
+Use **HELICOPTER** or **SMALL PLANE** in Vehicles, **HELIPAD** in Transport, and **RUNWAY MARK** in Roads. Runway marks need a road beneath them; use **6 LANE** or another road to draw the runway. Aircraft must be placed on clear land. In playtest, approach and press **F** to board; **W/S** changes speed and **A/D** turns. Stop over clear ground and press **F** to exit. Both use simplified flight: planes do not yet require a runway or simulate altitude, fuel or takeoff.
+
+Newly generated reference maps include Pen City International, the Mangrove airstrip and a Keys airfield sharing the drag strip. Each has a helipad and parked aircraft. Existing saved maps are never replaced or regenerated, so use these tools to add airports to a saved map. Place and save your work with **S**, set a nearby start, then **PLAYTEST**; **F12** returns to the editor.
+
 The centre shows the world; at zoomed-out scales it uses a simplified overview. The right side contains tools, layer visibility and the inspector. WASD pans; hold Shift to pan quickly. The pointer snaps to a 32-unit grid.
 
 | Input | Result |

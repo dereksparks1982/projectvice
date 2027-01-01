@@ -28,6 +28,7 @@ inline std::vector<Stroke> strokes;
 inline std::unordered_map<std::uint64_t,std::vector<std::size_t>> buckets;
 inline std::vector<Centerline> centerlines;
 inline std::unordered_map<std::uint64_t,std::vector<std::size_t>> centerBuckets;
+inline unsigned roadGeneration=0;
 constexpr double bucketSize=512,markWidth=3,dashPeriod=64,dashLength=32;
 inline double dot(V a,V b){return a.x*b.x+a.y*b.y;}
 inline double length(V a){return std::hypot(a.x,a.y);}
@@ -277,6 +278,21 @@ inline std::vector<V> roadCurve(const RoadPath &path){
 // Rebuild again after changing paths or map dimensions; marks need no rebuild.
 inline void rebuildNetworkRoads(){
  using namespace vice_road_detail;
+ static std::vector<RoadPath> cachedPaths;
+ static int cachedWidth=-1,cachedHeight=-1;
+ bool unchanged=cachedWidth==MX&&cachedHeight==MY&&cachedPaths.size()==roadPaths.size();
+ if(unchanged)for(std::size_t i=0;i<roadPaths.size()&&unchanged;i++){
+  const auto &a=cachedPaths[i],&b=roadPaths[i];
+  if(a.kind!=b.kind||a.nodes.size()!=b.nodes.size()){unchanged=false;break;}
+  for(std::size_t j=0;j<a.nodes.size();j++)
+   if(a.nodes[j].x!=b.nodes[j].x||a.nodes[j].y!=b.nodes[j].y){unchanged=false;break;}
+ }
+ if(unchanged){
+  for(const auto &[key,kind]:networkSurface){(void)kind;roadEdits.insert(key);}
+  return;
+ }
+ cachedPaths=roadPaths;cachedWidth=MX;cachedHeight=MY;
+ ++roadGeneration;
  networkSurface.clear();strokes.clear();buckets.clear();
  centerlines.clear();centerBuckets.clear();
  if(MX<TerrainCell||MY<=0)return;
@@ -354,11 +370,57 @@ inline void drawNetworkRoads(V camera,double scale){
  double top=std::max(0.,camera.y-270/scale-margin);
  double bottom=std::min(double(MY),camera.y+270/scale+margin);
  if(left>right||top>bottom)return;
+ if(scale<=1./32){
+  struct OverviewCache{unsigned generation=0;std::vector<Centerline> segments;};
+  static std::array<OverviewCache,3> caches;
+  int level=scale<=1./512?2:scale<=1./128?1:0;
+  double tolerance=level==2?128:level==1?32:8;
+  auto &cache=caches[level];
+  if(cache.generation!=roadGeneration){
+   cache.segments.clear();
+   for(std::size_t first=0;first<centerlines.size();){
+    std::size_t end=first+1;
+    while(end<centerlines.size()&&centerlines[end].road==centerlines[first].road&&
+          centerlines[end-1].b.x==centerlines[end].a.x&&centerlines[end-1].b.y==centerlines[end].a.y)end++;
+    std::vector<V> points;points.reserve(end-first+1);points.push_back(centerlines[first].a);
+    for(std::size_t i=first;i<end;i++)points.push_back(centerlines[i].b);
+    std::vector<unsigned char> keep(points.size());keep.front()=keep.back()=1;
+    std::vector<std::pair<std::size_t,std::size_t>> pending{{0,points.size()-1}};
+    while(!pending.empty()){
+     auto [a,b]=pending.back();pending.pop_back();
+     double greatest=tolerance*tolerance;std::size_t split=0;
+     for(std::size_t i=a+1;i<b;i++){
+      double distance=pointSegment2(points[i],points[a],points[b]);
+      if(distance>greatest){greatest=distance;split=i;}
+     }
+     if(split){keep[split]=1;pending.push_back({a,split});pending.push_back({split,b});}
+    }
+    std::size_t previous=0;
+    for(std::size_t i=1;i<points.size();i++)if(keep[i]){
+     cache.segments.push_back({points[previous],points[i],centerlines[first].kind,centerlines[first].road});previous=i;
+    }
+    first=end;
+   }
+   cache.generation=roadGeneration;
+  }
+  for(int dirt=1;dirt>=0;dirt--)for(const auto &s:cache.segments){
+   if((s.kind==0)!=bool(dirt)||std::max(s.a.x,s.b.x)<left||std::min(s.a.x,s.b.x)>right||
+      std::max(s.a.y,s.b.y)<top||std::min(s.a.y,s.b.y)>bottom)continue;
+   drawSurfaceSegment(s.a,s.b,roadWidth(s.kind),camera,scale,networkRoadColor(s.kind));
+  }
+  return;
+ }
  std::unordered_set<std::size_t> seen;
  int x0=int(left/bucketSize),x1=int(right/bucketSize);
  int y0=int(top/bucketSize),y1=int(bottom/bucketSize);
  std::uint64_t count=std::uint64_t(x1-x0+1)*std::uint64_t(y1-y0+1);
- if(count>centerBuckets.size()){
+ if(count>centerlines.size()){
+  for(std::size_t i=0;i<centerlines.size();i++){
+   const auto &s=centerlines[i];
+   if(std::max(s.a.x,s.b.x)>=left&&std::min(s.a.x,s.b.x)<=right&&
+      std::max(s.a.y,s.b.y)>=top&&std::min(s.a.y,s.b.y)<=bottom)seen.insert(i);
+  }
+ }else if(count>centerBuckets.size()){
   for(const auto &[encoded,ids]:centerBuckets){
    int x=std::int32_t(encoded>>32),y=std::int32_t(encoded&0xffffffffu);
    if(x>=x0&&x<=x1&&y>=y0&&y<=y1)seen.insert(ids.begin(),ids.end());

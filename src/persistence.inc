@@ -105,7 +105,7 @@ void towTick(double dt){
   // Only wrecks and cars left sitting in the road are collected, never the
   // Camaro while the chase is still on.
   bool chased=(v.color==camaroBlue||(v.barricade&&v.hp>0))&&chapter>=Chase&&chapter<HeadHome;
-  if(int(i)==mounted||v.cab||v.associate||v.type==Helipad||v.type==ParkedCycle||chased||(v.hp>0&&!editedRoad(v.p))){v.idle=0;continue;}
+  if(int(i)==mounted||v.cab||v.associate||v.type==Helipad||v.type==ParkedHelicopter||v.type==ParkedPlane||v.type==ParkedCycle||chased||(v.hp>0&&!editedRoad(v.p))){v.idle=0;continue;}
   v.idle+=dt;
   if(!tow.active&&(v.hp<=0?v.idle>wreckWait:v.idle>abandonWait&&(v.p-player).len()>500)){startTow(i);break;}
  }

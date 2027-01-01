@@ -1,5 +1,8 @@
 # Businesses, public phones, weapons and refuge
 
+- The editor draws simplified road geometry at overview zoom and avoids rebuilding roads for ordinary decoration edits. Four backwards pickup sprites now face their direction of travel.
+- New reference maps include Pen City International, the Mangrove airstrip and a Keys airfield sharing the drag strip, with editable helipads, helicopters, planes and runway markings. Existing saved maps remain unchanged.
+- The Vehicles catalogue exposes all 118 existing city sprites as placeable cars, plus helicopters and small planes. Plane handling is currently simplified and does not simulate takeoff or altitude.
 - Town buildings and businesses use varied CC0 overhead art; new maps set buildings back from roads, add some sidewalks and include larger Pen City buildings. Saved layouts and building collisions stay unchanged.
 - The opening chase uses one shared pistol magazine, with slower shots from Kit. Bail early for an easier escape; spikes stop the Camaro and a late escape brings faster pursuing officers.
 - The swamp hideout has new procedural marsh details and trees; Ray and Kit leave the money behind.

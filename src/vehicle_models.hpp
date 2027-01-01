@@ -2,6 +2,9 @@
 
 // IDs 1-5 remain reserved for cars in version 9 saves.
 constexpr unsigned citySpriteCount=118, cityModelOffset=5;
+constexpr bool citySpriteFacesLeft(unsigned sprite){
+ return sprite==51||sprite==73||sprite==81||sprite==102;
+}
 struct CityVehicleDesign { unsigned sprite; int type; U color; const char *paint; };
 constexpr CityVehicleDesign cityVehicleDesigns[]={
  {1,ParkedCar,0x428ac1,"BLUE"},{2,ParkedCar,0x3d633b,"GREEN"},

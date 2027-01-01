@@ -143,10 +143,21 @@ bool prepareReferenceTemplate(){
   }
   path(raceTracks[t].road?1:0,{gate,near<20?joint:best});
  }
+ // The Keys airfield shares the existing drag runway.
+ for(int i=0;i<2;i++)path(3,{airportSites[i].a,airportSites[i].b});
+ path(1,{{630,535},{638,511}});
+ path(1,{{230,276},{224,270}});
+ path(1,{{655,535},{655,539}});
+ path(1,{{665,535},{665,539}});
+ path(1,{{240,276},{240,279}});
+ path(1,{{253,276},{253,279}});
+ path(1,{{82,775.4},{82,778}});
+ path(1,{{90,771.7},{90,774}});
  size_t firstStreet=referenceTemplate.roads.size();
  // Town streets stop at the shore instead of running into the sea.
  auto street=[&](int kind,V a,V b){
   auto wet=[&](V p){
+   if(airportReserve(p))return true;
    for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
     int x=int(p.x)+dx,y=int(p.y)+dy;
     if(x>=0&&y>=0&&x<w&&y<h&&(layout.pixels[size_t(y)*w+x]&0xff0000))return true;
@@ -395,6 +406,61 @@ bool prepareReferenceTemplate(){
    }
   }
  }
+ for(int i=0;i<int(size(airportSites));i++){
+  const auto &site=airportSites[i];
+  auto clearSpot=[&](V at){
+   V p=point(at.x,at.y);
+   p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
+   for(int r=0;r<=512;r+=32)for(int y=-r;y<=r;y+=32)for(int x=-r;x<=r;x+=32){
+    if(max(abs(x),abs(y))!=r)continue;
+    V q=p+V{double(x),double(y)},m=(q-imageMapOrigin())*(1./imageScale);
+    int mx=int(m.x),my=int(m.y),key=terrainKey(q);
+    if(mx<0||my<0||mx>=w||my>=h||referenceWater[my*w+mx]||
+       pavement.count(key)||built.count(key)||sidewalks.count(key))continue;
+    built.insert(key);return q;
+   }
+   return V{-1,-1};
+  };
+  V pad=clearSpot(site.helipad),plane=clearSpot(site.plane);
+  for(V apron:{pad,plane})if(apron.x>=0)
+   for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){
+    V q=apron+V{x*32.,y*32.},m=(q-imageMapOrigin())*(1./imageScale);
+    int mx=int(m.x),my=int(m.y),key=terrainKey(q);
+    if(mx<0||my<0||mx>=w||my>=h||referenceWater[my*w+mx]||
+       pavement.count(key)||(built.count(key)&&key!=terrainKey(apron)))continue;
+    referenceTemplate.objects.push_back({Paving,q,0,5});
+   }
+  if(pad.x>=0){
+   referenceTemplate.objects.push_back({Helipad,pad,0,5});
+   referenceTemplate.objects.push_back({ParkedHelicopter,pad,0,5});
+  }
+  if(plane.x>=0)referenceTemplate.objects.push_back({ParkedPlane,plane,0,5});
+  if(pad.x>=0){
+   bool placed=false;
+   for(int radius=160;radius<=512&&!placed;radius+=64)for(V direction:{V{0,1},V{0,-1},V{1,0},V{-1,0}}){
+    V origin=pad+direction*radius;vector<V> cells;bool clear=true;
+    for(int y=0;y<3;y++)for(int x=0;x<5;x++){
+     V q=origin+V{x*32.,y*32.},m=(q-imageMapOrigin())*(1./imageScale);
+     int mx=int(m.x),my=int(m.y);
+     if(mx<0||my<0||mx>=w||my>=h||referenceWater[my*w+mx]||
+        (q-pad).len()<96||(plane.x>=0&&(q-plane).len()<96))clear=false;
+     for(int dy=-32;dy<=32;dy+=32)for(int dx=-32;dx<=32;dx+=32){
+      int key=terrainKey(q+V{double(dx),double(dy)});
+      if(pavement.count(key)||built.count(key)||sidewalks.count(key))clear=false;
+     }
+     cells.push_back(q);
+    }
+    if(!clear)continue;
+    for(V q:cells){built.insert(terrainKey(q));referenceTemplate.objects.push_back({WarehouseLot,q,0,5});}
+    placed=true;break;
+   }
+  }
+  if(i<2)for(double t=.1;t<.95;t+=.1){
+   V p=point(site.a.x+(site.b.x-site.a.x)*t,site.a.y);
+   p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
+   if(pavement.count(terrainKey(p)))referenceTemplate.objects.push_back({RunwayMarking,p,0,5});
+  }
+ }
  vector<V> phones;
  auto lot=[&](V p,V inward){
   p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
@@ -407,7 +473,7 @@ bool prepareReferenceTemplate(){
     V map=(cell-imageMapOrigin())*(1./imageScale);
     int x=int(map.x),y=int(map.y);
     if(x<0||y<0||x>=w||y>=h||referenceWater[y*w+x]||onTrack(map,5)||swampPocket(x,y)||pier[y*w+x]||
-       pavement.count(terrainKey(cell))||sidewalks.count(terrainKey(cell))||(cell-safe).len()<180)return vector<V>{};
+       pavement.count(terrainKey(cell))||sidewalks.count(terrainKey(cell))||airportReserve(map)||(cell-safe).len()<180)return vector<V>{};
     // Leave the Mangrove Cove and Cayo Vista tow yards open.
     if((map-V{232,250}).len()<1.5||(map-V{481,711}).len()<1.5)return vector<V>{};
     // Keep an alley between neighbours.
@@ -481,7 +547,7 @@ bool prepareReferenceTemplate(){
  }
  for(int y=2;y<h-2;y+=2)for(int x=12;x<w-10;x+=2){
   int i=y*w+x;U cell=layout.pixels[i];
-  if(referenceWater[i]||mask[i]||pier[i]||(cell&0x80)==0||onTrack({x+.5,y+.5},4))continue;
+  if(referenceWater[i]||mask[i]||pier[i]||(cell&0x80)==0||onTrack({x+.5,y+.5},4)||airportReserve({x+.5,y+.5}))continue;
   unsigned n=terrainNoise(x*7,y*7);
   bool glades=x>230&&x<610&&y>275&&y<610,city=x>600&&y<560;
   if(n%(glades?5:city?20:9))continue;

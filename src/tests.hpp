@@ -61,6 +61,17 @@ int tests(bool images){
   first=buf;
   fill(buf.begin(),buf.end(),0);vehicle({g.me().p,PI/2,0,cityVehicleDesigns[1].color,107},false,false);
   check(first!=buf,"new civilian vehicles render while rotated");
+  fill(buf.begin(),buf.end(),0);
+  vehicle({g.me().p,0,0,0xe9864d,100+int(cityModelOffset)+51},false,false);
+  bool pickupFacesForward=false;
+  for(int y=0;y<16&&!pickupFacesForward;y++)for(int x=0;x<32;x++){
+   int ox=(50%16)*32,oy=(50/16)*16;
+   U expected=cityVehicleAtlas.pixels[(oy+15-y)*512+ox+31-x];
+   U original=cityVehicleAtlas.pixels[(oy+y)*512+ox+x];
+   if(expected!=0xff00ff&&expected!=original&&buf[(int(center.y)+y*2-16)*W+int(center.x)+x*2-32]==expected)
+    pickupFacesForward=true;
+  }
+  check(pickupFacesForward,"backwards pickup artwork is rotated to face its direction of travel");
   Game::StreetVehicle old{ParkedCar,g.me().p,0};old.model=5;
   stringstream data;Game::writeStreetVehicle(data,old);
   Game::StreetVehicle loaded{ParkedCar,{},0};
@@ -556,6 +567,31 @@ int tests(bool images){
    if(map.x>=605&&map.x<788&&map.y<560&&art.w>=5&&art.h>=5){largeCityBuilding=true;break;}
   }
   check(largeCityBuilding,"new Pen City maps include large multi-tile buildings");
+  bool airportsReady=true;
+  for(const auto &site:airportSites){
+   auto nearby=[&](int type,V at){
+    V worldAt=imageMapOrigin()+at*imageScale;
+    return any_of(fresh.objects.begin(),fresh.objects.end(),[&](const Prop &a){
+     return a.type==type&&(a.p-worldAt).len()<600;
+    });
+   };
+   airportsReady&=nearby(Helipad,site.helipad)&&nearby(ParkedHelicopter,site.helipad)&&
+    nearby(ParkedPlane,site.plane)&&nearby(WarehouseLot,site.helipad);
+  }
+  check(airportsReady,"each new airport has an editable helipad, helicopter and plane");
+  {
+   string path=templateFile.string()+".aircraft";
+   V p=imageMapOrigin()+V{700,300}*imageScale;
+   p={floor(p.x/32)*32+16,floor(p.y/32)*32+16};
+   vector<Prop> tools={{SpriteCar,p,2,118},{ParkedPlane,p+V{32,0},1,5},
+    {ParkedHelicopter,p+V{64,0},3,5},{RunwayMarking,p+V{96,0},0,5}};
+   Canvas loaded;
+   check(world.write(tools,path)&&loaded.read(path,false)&&loaded.objects.size()==4&&
+    loaded.objects[0].price==118&&loaded.objects[1].type==ParkedPlane&&
+    loaded.objects[2].type==ParkedHelicopter&&loaded.objects[3].type==RunwayMarking,
+    "vehicle models, aircraft and runway markings survive map export and import");
+   fs::remove(path);
+  }
   int sidewalkCount=0;bool sidewalkClear=true,buildingSetbacks=true;
   for(auto &a:fresh.objects){
    if(a.type==Sidewalk){
@@ -678,6 +714,22 @@ int tests(bool images){
    "playtest opens with Kit in the blue Camaro on the highway out of Pen City");
   check(g.chapter==Game::Chase&&abs(remainder(g.me().a-PI,2*PI))<.3&&g.cops.size()==2&&g.policeHelicopters.size()==1,
    "the opening is a police chase toward Mangrove Cove");
+  {
+   auto plane=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.type==ParkedPlane;});
+   bool flew=false;
+   if(plane!=g.parking.end()){
+    int id=int(plane-g.parking.begin()),oldMounted=g.mounted,oldChapter=g.chapter,oldRadio=g.radioEntry;
+    V oldPosition=g.me().p;double oldAngle=g.me().a;
+    bool oldDriving=g.kitDriving,oldKit=g.kitWith,oldCamera=g.streetCameraPending;
+    auto oldPlane=g.parking[id];
+    g.mounted=-1;g.chapter=Game::NoStory;g.kitDriving=g.kitWith=false;
+    g.me().p=oldPlane.p+V{0,32};g.mountStreetVehicle();
+    if(g.mounted==id){V before=g.me().p;g.streetDrive({0,-1},1);flew=(g.me().p-before).len()>100;}
+    g.parking[id]=oldPlane;g.mounted=oldMounted;g.chapter=oldChapter;g.radioEntry=oldRadio;
+    g.me().p=oldPosition;g.me().a=oldAngle;g.kitDriving=oldDriving;g.kitWith=oldKit;g.streetCameraPending=oldCamera;
+   }
+   check(flew,"a placed small plane can be boarded and flown");
+  }
   {
    auto savedCops=g.cops;
    auto &cop=g.cops[0];V start=cop.p;
@@ -1025,7 +1077,9 @@ int tests(bool images){
    check(filtered.size()==1&&filtered[0].name=="PEN CITY TAXI","map search intersects category filters case-insensitively");
    g.mapSearch="no such icon";check(g.filteredMapIcons().empty(),"unmatched map searches show no results");
    g.mapSearch="";g.mapCategory=Game::MapAircraft;
-   check(g.filteredMapIcons().size()==2,"map locates two flyable helicopters");
+   auto aircraftIcons=g.filteredMapIcons();
+   check(count_if(aircraftIcons.begin(),aircraftIcons.end(),[](const auto &icon){return icon.name=="HELICOPTER";})>=2,
+    "map locates the flyable helicopters");
    g.mapCategory=Game::MapTaxi;g.mapSearch="pen";g.routeMapKey(13);
    check(g.view==0&&g.hasDestination&&!g.autopilot&&(g.gpsGoal-g.taxiDepots[1]).len()<1,
     "selecting a map result sets its exact destination without taking over driving");
@@ -1498,6 +1552,12 @@ int tests(bool images){
   roadPaths={{1,{p+V{-500,0},p+V{500,0}}},{0,{p+V{0,-500},p+V{0,500}}}};
   applyTerrain(wiped);fill(buf.begin(),buf.end(),0);drawNetworkRoads(p,1.);
   check(buf[270*W+480]==road,"asphalt remains on top where it crosses dirt");
+  fill(buf.begin(),buf.end(),0);drawNetworkRoads(p,1./512);
+  bool overviewCrossing=buf[270*W+480]==road;
+  roadPaths={{0,{p+V{10000,-500},p+V{10000,500}}}};applyTerrain(wiped);
+  fill(buf.begin(),buf.end(),0);drawNetworkRoads(p,1./512);
+  check(overviewCrossing&&buf[270*W+480]==0,
+   "simplified overview roads preserve crossing order and update after edits");
   roadPaths={{0,{{0,8},{200,8}}}};applyTerrain(wiped);
   fill(buf.begin(),buf.end(),0);drawNetworkRoads({0,0},1.);
   check(buf[278*W+490]==networkRoadColor(0)&&buf[278*W+479]==0&&buf[269*W+490]==0,
@@ -1675,6 +1735,21 @@ int tests(bool images){
  g.editKey('u');g.cityStats();check(g.connectedBuildings[0]==1,"undo reconnects utility network");
  world.objects.clear();applyTerrain(world.objects);g.init();g.startEdit();
  g.camera=rideStart+V{160,0};g.mouse.at=center;V room=g.spot();
+ g.pickBrush(SpriteCar);g.vehicleSprite=118;g.editCells({room+V{128,0}});
+ check(g.draft.size()==1&&g.draft[0].type==SpriteCar&&g.draft[0].price==118,
+  "the vehicle catalogue places the selected city sprite");
+ g.editKey(editAdjustDown);
+ check(g.draft[0].price==117,"the model inspector changes a selected vehicle");
+ g.editKey('u');
+ Prop placedSprite=g.draft[0];
+ g.editKey('u');
+ check(g.draft.empty(),"placing a city sprite is undoable");
+ world.objects={placedSprite};g.beginRidePreview();
+ check(any_of(g.parking.begin(),g.parking.end(),[](const auto &v){
+  return v.type==ParkedCar&&v.model==cityModelOffset+118;
+ }),"a placed city sprite retains its model in playtest");
+ world.objects.clear();applyTerrain(world.objects);g.init();g.startEdit();
+ g.camera=rideStart+V{160,0};g.mouse.at=center;
  auto studioClick=[&](int x,int y){
   Event click{};click.type=0x401;click.key=x;click.scan=1;memcpy(click.tail,&y,4);
   pointerEvent(g,click);click.type=0x402;pointerEvent(g,click);

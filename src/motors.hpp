@@ -33,7 +33,8 @@ enum Tool {Grass,Sand,Asphalt,Paving,Palm,Bush,Flower,Crate,Bench,Lamp,Dealer,Ch
  SofaSeat,Armchair,DiningTable,DiningChair,SingleBed,WritingDesk,Bookshelf,KitchenSink,Fridge,StoveTop,ToiletSeat,Bathtub,
  Mailbox,TrashCan,Dumpster,Hydrant,PhoneBooth,NewsBox,BikeRack,Bollard,Planter,StreetSign,NeonSign,BeachShade,DirtPaint,RockPaint,SwampPaint,
  RoadDirt,RoadTwo,RoadFour,RoadSix,MarkYellow,MarkWhite,MarkClear,DeepPaint,ShallowPaint,BogPaint,MudPaint,MarshPaint,ForestPaint,ConcretePaint,
- FishHouse,BaitShop,BoatWorks,GeneralStore,Diner,Motel,WarehouseLot,Bank,SafeHouse,SwampBuggy,Airboat,GunStore,Gunsmith,ParkedPickup,ParkedVan,ToolsCount};
+ FishHouse,BaitShop,BoatWorks,GeneralStore,Diner,Motel,WarehouseLot,Bank,SafeHouse,SwampBuggy,Airboat,GunStore,Gunsmith,ParkedPickup,ParkedVan,
+ SpriteCar,ParkedHelicopter,ParkedPlane,RunwayMarking,ToolsCount};
 constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH","FLOWERS","CRATE","BENCH","LAMP","CAR LOT","CHOP SHOP","HELIPAD","FUEL PUMP","FIRST AID","LAND","WATER","PINE","ROCK","ROAD","CLEAR TREES","BUILDING","CYCLIST","BICYCLE COP","MOTORCYCLIST","MOTOR COP",
  "SIDEWALK","CROSSWALK","BIKE LANE","PARKING","ONE WAY","SPEED LIMIT","SIGNAL","STOP SIGN",
  "RESIDENTIAL","COMMERCIAL","INDUSTRIAL","FARM","MIXED USE","PARK",
@@ -45,7 +46,8 @@ constexpr const char* brushes[]={"GRASS","SAND","TARMAC","PAVING","PALM","BUSH",
  "SOFA","ARMCHAIR","TABLE","CHAIR","BED","DESK","BOOKSHELF","SINK","FRIDGE","STOVE","TOILET","BATHTUB",
  "MAILBOX","TRASH CAN","DUMPSTER","HYDRANT","PHONE BOOTH","NEWS BOX","BIKE RACK","BOLLARD","PLANTER","STREET SIGN","NEON SIGN","PARASOL","DIRT","ROCK","SWAMP",
  "DIRT ROAD","2 LANE","4 LANE","6 LANE","YELLOW LINE","WHITE LINE","ERASE LINES","DEEP SEA","SHALLOWS","BOG WATER","MUD","MARSH","FOREST","CONCRETE",
- "FISH HOUSE","BAIT & TACKLE","BOAT REPAIR","GENERAL STORE","DINER","MOTEL","WAREHOUSE","BANK","SAFE HOUSE","SWAMP BUGGY","AIRBOAT","GUN STORE","GUNSMITH","PARKED PICKUP","PARKED VAN"};
+ "FISH HOUSE","BAIT & TACKLE","BOAT REPAIR","GENERAL STORE","DINER","MOTEL","WAREHOUSE","BANK","SAFE HOUSE","SWAMP BUGGY","AIRBOAT","GUN STORE","GUNSMITH","PARKED PICKUP","PARKED VAN",
+ "CITY VEHICLE","HELICOPTER","SMALL PLANE","RUNWAY MARK"};
 static_assert(size(brushes)==ToolsCount);
 bool businessTool(int t){return (t>=FishHouse&&t<=SafeHouse)||t==GunStore||t==Gunsmith;}
 bool buildingTool(int t){return t==TownBuilding||businessTool(t);}
@@ -73,11 +75,11 @@ constexpr int coverageSites[]={FireStation,PoliceStation,Hospital,WasteDepot};
 enum CityView {NormalView,ZoneView,PowerView,WaterView,SewerView,FireView,PoliceView,HospitalView,WasteView,FlowView,CityViews};
 bool streetTool(int t){return (t>=Sidewalk&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
 bool roadControl(int t){return (t>=OneWay&&t<=StopSign)||(t>=NoLeft&&t<=BusStop);}
-bool needsRoad(int t){return markingTool(t)||roadControl(t)||t==Crosswalk||t==TrafficCar||t==PatrolCar||t==CityBus;}
+bool needsRoad(int t){return markingTool(t)||roadControl(t)||t==Crosswalk||t==TrafficCar||t==PatrolCar||t==CityBus||t==RunwayMarking;}
 bool openTopped(int type){return type==SwampBuggy||type==Airboat;}
-bool parkedTool(int t){return (t>=ParkedCar&&t<=ParkedCycle)||t==SwampBuggy||t==Airboat||t==ParkedPickup||t==ParkedVan;}
+bool parkedTool(int t){return (t>=ParkedCar&&t<=ParkedCycle)||t==SwampBuggy||t==Airboat||t==ParkedPickup||t==ParkedVan||t==SpriteCar||t==ParkedHelicopter||t==ParkedPlane;}
 bool actorTool(int t){return (t>=Cyclist&&t<=MotorCop)||(t>=Walker&&t<=ParkedCycle)||t==CityBus||parkedTool(t);}
-bool directionalTool(int t){return markingTool(t)||t==OneWay||t==Parking||t==Crosswalk||t==BikeLane||actorTool(t);}
+bool directionalTool(int t){return markingTool(t)||t==OneWay||t==Parking||t==Crosswalk||t==BikeLane||actorTool(t)||t==RunwayMarking;}
 bool floorCountTool(int t){return buildingTool(t)||(zoneTool(t)&&t!=FarmZone&&t!=ParkZone);}
 bool radiusTool(int t){return (t>=FireStation&&t<=Hospital)||t==WasteDepot;}
 bool pathTool(int t){return t==RoadPaint||t==Sidewalk||t==BikeLane||t==Crosswalk||t==BusRoute||utilityTool(t);}
@@ -92,7 +94,7 @@ constexpr int actionWidth=W/size(studioActions);
 static_assert(size(studioActions)==size(studioKeys));
 int brushCategory(int t){
  if(t==LandPaint||t==WaterPaint||t==Grass||t==Sand||(t>=DirtPaint&&t<=SwampPaint)||(t>=DeepPaint&&t<=ConcretePaint))return TerrainTab;
- if(networkTool(t)||markingTool(t))return RoadsTab;
+ if(networkTool(t)||markingTool(t)||t==RunwayMarking)return RoadsTab;
  if(t==BusRoute||t==BusStop||t==CityBus||t==Helipad)return TransitTab;
  if(streetTool(t)||t==RoadPaint||t==Asphalt||t==Paving||t==Bollard||t==StreetSign||t==BikeRack)return RoadsTab;
  if(zoneTool(t))return ZoningTab;
@@ -262,8 +264,8 @@ struct Canvas {
   vector<Prop> list;
   for(int i=0;i<count;i++){
    Prop a{};
-   if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||(a.type>BeachShade&&!(roadFormat&&(markingTool(a.type)||businessTool(a.type)||parkedTool(a.type)))&&!(a.type==WorldWipe&&signature=="PEN6"))||
-   !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature!="PEN1"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>9))||
+   if(!(in>>a.type>>a.p.x>>a.p.y)||a.type<0||(a.type>BeachShade&&!(roadFormat&&(markingTool(a.type)||businessTool(a.type)||parkedTool(a.type)||a.type==RunwayMarking))&&!(a.type==WorldWipe&&signature=="PEN6"))||
+   !(a.p.x>=0&&a.p.x<MX&&a.p.y>=0&&a.p.y<MY)||(signature!="PEN1"&&(!(in>>a.owner>>a.price)||a.owner<0||a.owner>3||a.price<1||a.price>(a.type==SpriteCar?118:9)))||
    ((signature=="PEN1"||signature=="PEN2")&&a.type>=LandPaint)||
    ((signature=="PEN1"||signature=="PEN2"||signature=="PEN3")&&a.type>=RoadPaint)||
    (signature!="PEN5"&&signature!="PEN6"&&a.type>=ClearNature)||
