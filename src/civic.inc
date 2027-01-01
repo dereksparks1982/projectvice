@@ -5,6 +5,11 @@ bool sceneCrew=false;
 bool radioOn=false;
 string radioStation;
 int radioVolume=70;
+// The station banner only flashes up after tuning or changing the volume.
+static constexpr double radioBannerTime=4;
+double radioBannerUntil=0;
+void showRadioBanner(){radioBannerUntil=s.time+radioBannerTime;}
+bool radioBannerShowing()const{double left=radioBannerUntil-s.time;return left>0&&left<=radioBannerTime;}
 string radioName()const{return std::filesystem::path(radioStation).filename().string();}
 bool headlightsOn=true,flashlightOn=false,streetSurrenderAsked=false;
 int streetStars=0;

@@ -122,7 +122,7 @@ void sound(void*,uint8_t* data,int n){
 }
 void action(Game&g,int key){
  if(terrainOnly&&!g.view&&(key==1073741906||key==1073741905)){
-  g.radioVolume=clamp(g.radioVolume+(key==1073741906?10:-10),0,100);radio.volume=g.radioVolume;
+  g.radioVolume=clamp(g.radioVolume+(key==1073741906?10:-10),0,100);radio.volume=g.radioVolume;g.showRadioBanner();
   if(g.writeSettings())g.note("RADIO VOLUME / "+to_string(g.radioVolume)+"%");
   return;
  }
@@ -134,7 +134,7 @@ void action(Game&g,int key){
     (station+(key==1073741903?1:-1)+int(radio.stations.size()))%int(radio.stations.size()));
   else if(g.radioStation.empty())station=radio.stations.empty()?-1:0;
   if(station<0||!radio.start(size_t(station))){g.radioOn=false;g.note(radio.error.empty()?"NO STATIONS IN ~/Music/Radio Stations":radio.error,5);return;}
-  g.radioOn=true;g.radioStation=radio.stations[station].name;
+  g.radioOn=true;g.radioStation=radio.stations[station].name;g.showRadioBanner();
   if(g.writeSettings())g.note("RADIO / "+g.radioName(),4);
   return;
  }
@@ -498,7 +498,8 @@ int run(bool smoke){
   if(g.radioOn&&!title&&g.view!=8){
    int station=radio.find(g.radioStation);
    if(station<0){g.radioOn=false;g.note("SAVED RADIO STATION NOT FOUND / CHECK ~/Music/Radio Stations",5);}
-   else if((radio.station>=radio.stations.size()||radio.stations[radio.station].name!=g.radioStation||radio.kind==0)&&
+   else if((radio.station>=radio.stations.size()||radio.stations[radio.station].name!=g.radioStation||radio.kind==0||
+     (musicEnabled&&!radio.enabled))&&
     !radio.start(size_t(station))){g.radioOn=false;g.note(radio.error,5);}
   }
   bool customRadio=!title&&g.view!=8&&g.radioOn&&musicEnabled;

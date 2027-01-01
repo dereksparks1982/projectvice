@@ -140,6 +140,11 @@ int tests(bool images){
   int emotion=radio.find("GTA Vice City/Emotion 98.3");
   check(emotion>=0&&radio.stations[emotion].files[0].filename()=="01-song.WAV",
    "radio sorts tracks and recognizes uppercase extensions without treating text as audio");
+  // The two tracks last 0.1 s each, so 0.15 s on air is halfway through the second.
+  radio.onAir=chrono::steady_clock::now()-chrono::milliseconds(150);
+  check(emotion>=0&&radio.start(size_t(emotion))&&radio.track==1&&radio.next.load()->samples.size()<8820,
+   "tuning in joins the station's live broadcast instead of restarting it");
+  radio.onAir=chrono::steady_clock::now()+chrono::hours(1);
   check(emotion>=0&&radio.start(size_t(emotion))&&radio.next.load()->samples.size()==8820&&
    radio.next.load()->samples[0]==radio.next.load()->samples[1],
    "radio converts mono 22050 Hz into bounded stereo 44100 Hz PCM");
@@ -153,7 +158,8 @@ int tests(bool images){
   check(g.radioOn&&g.radioStation=="GTA V/Flash FM"&&g.radioName()=="Flash FM","right arrow tunes the next station and wraps");
   action(g,1073741904);
   check(g.radioOn&&g.radioStation=="GTA Vice City/Emotion 98.3","left arrow tunes the previous station and wraps");
-  action(g,1073741906);check(g.radioVolume==80,"up arrow increases radio volume");
+  g.s.time+=5;check(!g.radioBannerShowing(),"the station banner fades after a few seconds");
+  action(g,1073741906);check(g.radioVolume==80&&g.radioBannerShowing(),"up arrow increases radio volume");
   for(int i=0;i<12;i++)action(g,1073741905);
   check(g.radioVolume==0,"down arrow lowers volume without going below zero");
   check(radio.sample()==pair<int,int>{0,0},"zero radio volume silences both channels");
@@ -604,6 +610,18 @@ int tests(bool images){
   check(all_of(g.traffic.begin(),g.traffic.end(),[&](const auto &car){
    return !car.roadblockQueue||(car.way<0?car.p.x>g.roadblockAt.x+50:car.p.x<g.roadblockAt.x-50);
   }),"queued cars stop behind the roadblock instead of ghosting through");
+  {
+   auto traffic=g.traffic;auto people=g.people;auto parking=g.parking;
+   int ride=g.mounted;unsigned rng=g.cityRng;V at=g.me().p;bool kit=g.kitWith;
+   auto jammed=g.traffic[0];jammed.roadblockQueue=false;jammed.v=0;jammed.stuck=30;jammed.want=1;
+   g.traffic={jammed};g.people.clear();g.trafficTick(1/60.);
+   check(g.traffic.empty(),"a hopelessly jammed driver leaves instead of driving through cars");
+   g.mounted=-1;g.kitWith=true;g.traffic={jammed};g.me().p=jammed.p;g.cityRng=0;
+   while(true){unsigned seed=g.cityRng;if(g.cityRoll()<.35){g.cityRng=seed;break;}}
+   check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER",
+    "carjacking drags the driver out and Kit drags out the passenger");
+   g.traffic=traffic;g.people=people;g.parking=parking;g.mounted=ride;g.cityRng=rng;g.me().p=at;g.kitWith=kit;
+  }
   g.mounted=-1;g.storyTick(1/60.);
   check(g.chapter==Game::Swamp&&g.walk(g.swampAt),"ditching the Camaro starts the swamp escape");
   check(count_if(g.parking.begin(),g.parking.end(),[](const auto &car){return car.police&&!car.barricade;})>=2,

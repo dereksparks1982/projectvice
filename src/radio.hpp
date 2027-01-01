@@ -8,7 +8,7 @@
 
 // Decoding and file access stay on the main thread; the callback consumes PCM.
 struct Radio {
- struct Station{string name;vector<fs::path> files;};
+ struct Station{string name;vector<fs::path> files;vector<double> lengths={};};
  struct Chunk{vector<int16_t> samples;};
  vector<Station> stations;
  atomic<bool> enabled{false},needChunk{false};
@@ -21,6 +21,9 @@ struct Radio {
  int gain=0,kind=0,channels=0,rate=0;
  drwav wav{};drmp3 mp3{};drflac *flac=nullptr;
  string error;
+ // Every station has been on air since the game launched.
+ chrono::steady_clock::time_point onAir=chrono::steady_clock::now();
+ double airtime()const{return chrono::duration<double>(chrono::steady_clock::now()-onAir).count();}
 
  ~Radio(){close();}
  void close(){
@@ -63,6 +66,31 @@ struct Radio {
   }
   return true;
  }
+ // Tune in wherever the looping playlist has got to, not at its beginning.
+ void joinBroadcast(){
+  Station &now=stations[station];
+  if(now.lengths.size()!=now.files.size()){
+   now.lengths.clear();
+   for(track=0;track<now.files.size();track++){
+    double seconds=0;
+    if(open()){
+     uint64_t frames=kind==1?wav.totalPCMFrameCount:kind==2?drmp3_get_pcm_frame_count(&mp3):flac->totalPCMFrameCount;
+     seconds=double(frames)/rate;close();
+    }
+    now.lengths.push_back(seconds);
+   }
+  }
+  track=0;
+  double total=0;for(double seconds:now.lengths)total+=seconds;
+  if(total<=0)return;
+  double at=fmod(airtime(),total);
+  while(track+1<now.files.size()&&at>=now.lengths[track])at-=now.lengths[track++];
+  if(!open())return;
+  uint64_t frame=uint64_t(at*rate);
+  if(kind==1)drwav_seek_to_pcm_frame(&wav,frame);
+  else if(kind==2)drmp3_seek_to_pcm_frame(&mp3,frame);
+  else drflac_seek_to_pcm_frame(flac,frame);
+ }
  bool fill(){
   size_t attempts=stations[station].files.size()+1;
   while(attempts--){
@@ -95,7 +123,7 @@ struct Radio {
  bool start(size_t index){
   if(index>=stations.size()){error="NO CUSTOM RADIO STATIONS / ADD TRACKS TO radio/";return false;}
   enabled=false;close();next.store(nullptr);generation++;needChunk=false;station=index;track=0;
-  error.clear();bool ready=fill();enabled=ready;return ready;
+  joinBroadcast();error.clear();bool ready=fill();enabled=ready;return ready;
  }
  bool service(){
   if(next.load())return true;

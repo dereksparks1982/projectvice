@@ -1,5 +1,9 @@
 # Businesses, public phones, weapons and refuge
 
+- Carjacking drags the driver out, and Kit drags out a passenger; they get up and run.
+- Cars no longer drive through each other to clear jams; a hopelessly stuck driver leaves the road.
+- Radio stations broadcast from game launch, so tuning in joins them mid-song. The station banner fades after a few seconds.
+- The "M MAP" hint is no longer cut off.
 - The camera no longer turns at corners or zooms; it only levels the road when you start driving.
 - Ray and Kit's heads no longer show through car roofs; only open-topped vehicles show them.
 - Far fewer pay phones: they are now spread well apart.

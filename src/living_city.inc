@@ -12,10 +12,10 @@ struct RoadLine{vector<V> p;vector<double> at;int kind=1;bool track=false;
 };
 struct RoadNode{V p;int road;double s;vector<int> links;};
 struct RoadCross{V p;int a,b;double sa,sb;};
-struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;double stuck=0,squeeze=0;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;double stuck=0;};
 // A look is all a witness can give: clothes, and the vehicle if there was one.
 struct Look{int coat=0,vehicle=-1;U paint=0;};
-struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;int weapon=Fists;bool mobile=false;};
+struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;int weapon=Fists;bool mobile=false;double down=0;};
 struct Report{int witness;double due;Look look;V scene;bool mobile=true,crew=true;V caller{},phone{};vector<V> path{};size_t step=0;};
 struct Hunter{V p,goal;int hp=2;bool boss=false,chasing=false;double seen=-1e9,hit=0,angle=0,steps=0;};
 enum PersonKind{Passerby,CallGirl,Fisher,Wealthy};
@@ -26,7 +26,7 @@ static constexpr U camaroBlue=0x2f6396;
 bool kitWith=false,arrowDown=false;
 struct Shot{V a,b;double until;};
 vector<Shot> shots;
-double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0,autoSqueezeUntil=0;
+double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
 int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
@@ -114,7 +114,7 @@ void beginCity(){
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
  groundWeapons.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
- streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoSqueezeUntil=0;
+ streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();
  cityLive=terrainOnly&&!roadPaths.empty();
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
  if(!cityLive){lines.clear();nodes.clear();roadCrosses.clear();nodeCells.clear();return;}
@@ -266,11 +266,11 @@ static bool carsTouch(V a,double aa,V b,double ba){
 }
 // True if moving a car from one spot to the next would press into another car.
 // Moving apart is always allowed, so overlapping cars can free themselves.
-bool carBlocks(V from,V to,double angle,const void *self,bool pastTraffic=false){
+bool carBlocks(V from,V to,double angle,const void *self){
  auto hit=[&](V p,double a){return carsTouch(to,angle,p,a)&&
   (!carsTouch(from,angle,p,a)||(to-p).len()<(from-p).len());};
  bool blocked=false;
- for(auto &car:traffic)if(!pastTraffic&&&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
+ for(auto &car:traffic)if(&car!=self&&hit(car.p,car.angle)){car.v=0;blocked=true;}
  for(auto &v:parking)if(&v!=self&&v.type!=ParkedCycle&&!(v.type==Helipad&&mounted>=0&&&v==&parking[mounted])&&hit(v.p,v.angle))blocked=true;
  for(auto &c:cops)if(!c.foot&&&c!=self&&hit(c.p,c.angle))blocked=true;
  for(auto &r:race.rivals)if(hit(r.p,r.angle))blocked=true;
@@ -279,15 +279,11 @@ bool carBlocks(V from,V to,double angle,const void *self,bool pastTraffic=false)
 }
 void trafficTick(double dt){
  for(auto &car:traffic){
-  // A driver jammed for longer than any red light squeezes past other traffic.
-  car.squeeze=max(0.,car.squeeze-dt);
+  // Cars never drive through each other; hopeless jams are cleared below instead.
   car.stuck=car.v<5&&!car.roadblockQueue?car.stuck+dt:0;
-  if(car.stuck>15){car.squeeze=3;car.stuck=0;}
-  if(car.squeeze>0)car.v=max(car.v,60.);
   TrafficAuto old=car;
   V heading;lanePoint(car,&heading);
   car.v=followSpeed(car.v,car.want,roomAhead(car.p,heading,&car),dt);
-  if(car.squeeze>0)car.v=max(car.v,60.);
   double before=car.s;car.s+=car.way*car.v*dt;
   for(auto &c:roadCrosses)for(int side=0;side<2;side++){
    int road=side?c.b:c.a,other=side?c.a:c.b;
@@ -304,13 +300,16 @@ void trafficTick(double dt){
   V step=target-car.p;double reach=max(car.v*1.6,40.)*dt;
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
-  if(carBlocks(old.p,car.p,car.angle,car.squeeze>0?nullptr:&car,car.squeeze>0)){car=old;car.v=0;continue;}
+  if(carBlocks(old.p,car.p,car.angle,&car)){car=old;car.v=0;continue;}
   for(auto &person:people)if(person.hp>0&&car.v>65&&(person.p-car.p).len()<24)injurePerson(person);
   if(mounted>=0){
    auto &mine=parking[mounted];
    if((car.p-mine.p).len()<(old.p-mine.p).len()&&carsTouch(car.p,car.angle,mine.p,mine.angle)){car=old;car.v=0;}
   }
  }
+ // A driver jammed longer than any red light gives up: at once out of sight, later if in view.
+ traffic.erase(remove_if(traffic.begin(),traffic.end(),[&](const TrafficAuto &car){
+  return car.stuck>25||(car.stuck>15&&(car.p-me().p).len()>560);}),traffic.end());
 }
 
 // A* over the road graph, returned as the points to drive through.
@@ -336,7 +335,7 @@ vector<V> roadRoute(int from,int to)const{
  return route;
 }
 bool planRoute(V goal){
- gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;autoSqueezeUntil=0;autoStuck=0;
+ gpsLine.clear();gpsStep=0;autopilot=false;hasDestination=false;autoStuck=0;
  // A spot out in the wilds still works: drive to the closest road to it.
  int from=nearestNode(me().p,900),to=nearestNode(goal,900);
  if(to<0)for(int i=0;i<int(nodes.size());i++)
@@ -372,17 +371,13 @@ void autoDrive(double dt){
  if(gpsStep+3>=gpsLine.size())top=min(top,70.);
  double gap=roomAhead(v.p,heading,nullptr);
  autoSpeed=followSpeed(autoSpeed,top,gap,dt);
- // After a long jam, squeeze past civilian traffic for a few seconds.
- if(autoStuck>12){autoSqueezeUntil=s.time+4;autoStuck=0;}
- bool squeeze=s.time<autoSqueezeUntil;
- if(squeeze)autoSpeed=max(autoSpeed,60.);
  double step=min(to.len(),autoSpeed*dt);
  V q=v.p+heading*step;
  // Cut off by a wall: aim for the middle of the road again before giving up.
  if(!rideGround(q,v.type,8)){heading=(gpsLine[gpsStep]-v.p).unit();q=v.p+heading*step;}
  bool walled=!rideGround(q,v.type,8);
  if(walled&&autoStuck>10){autopilot=false;v.speed=0;note("AUTOPILOT OFF / ROAD BLOCKED",4);return;}
- if(walled||(autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v,squeeze)){
+ if(walled||(autoSpeed<1&&gap<0)||carBlocks(v.p,q,atan2(heading.y,heading.x),&v)){
   // Wait in the queue rather than swerve off the road.
   autoStuck+=dt;v.speed=autoSpeed=0;return;
  }
@@ -519,8 +514,9 @@ void cityTick(double dt){
  kitTick(dt);
  gunTick(dt);
  for(auto &w:people){
-  if(w.hp<=0||w.kind==CallGirl)continue;
+  if(w.hp<=0||w.kind==CallGirl||s.time<w.down)continue;
   if(any_of(reports.begin(),reports.end(),[&](const Report &r){return r.witness==w.id;}))continue;
+  if(w.down&&s.time<w.down+5){stepToward(w.p,w.goal,110,dt,w.angle,w.steps);continue;}
   if((w.goal-w.p).len()<8||cityRoll()<dt*.15){
    V q=w.p+dir(cityRoll()*2*PI)*120;
    w.goal=openAt(q)&&!editedRoad(q)&&pedestrianArea(q)?q:w.p;
@@ -679,6 +675,16 @@ void changeClothes(){
  if(!atVehicle){note("STAND BY A PARKED CAR TO CHANGE");return;}
  bag().coat=(bag().coat+1)%4;note(string("NOW WEARING / ")+coats[bag().coat]);
 }
+// Someone from a carjacked car hits the road beside it, then gets up and runs.
+void pullOut(const StreetVehicle &car,int side){
+ V out=dir(car.angle).left()*side;
+ Person w;w.id=nextPerson++;w.kind=Passerby;w.p=car.p+out*30;
+ if(!openAt(w.p))w.p=car.p-out*30;
+ if(!openAt(w.p))w.p=car.p;
+ w.goal=w.p+(w.p-car.p).unit()*140-dir(car.angle)*160;
+ w.angle=car.angle;w.down=s.time+1.2;
+ people.push_back(w);
+}
 bool takeTrafficCar(){
  for(size_t i=0;i<traffic.size();i++)if((traffic[i].p-me().p).len()<64){
   auto &car=traffic[i];
@@ -686,6 +692,8 @@ bool takeTrafficCar(){
   if(taxiCompany>=0){v.associate=true;v.company=taxiCompany;v.recovery=worldClock+30;}
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
   traffic.erase(traffic.begin()+i);streetCameraPending=true;
+  pullOut(v,-1);
+  if(cityRoll()<.35){pullOut(v,1);if(kitWith)note("KIT PULLS OUT THE PASSENGER",3);}
   if(!phoneKind&&cityRoll()<.1){givePhone(StolenPhone);note("PHONE IN THE GLOVEBOX / P CALLS THE EXCHANGE",6);}
   return true;
  }

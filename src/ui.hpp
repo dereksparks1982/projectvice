@@ -270,7 +270,10 @@ void blankScene(Game &g){
   for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,0},false,false);
   for(auto &w:g.people){
    if(w.hp<=0)continue;
-   person(w.p,w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:w.kind==Game::Wealthy?mint:cream,w.angle,w.steps,w.id);
+   U shirt=w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:w.kind==Game::Wealthy?mint:cream;
+   // Just dragged out of a car: sprawled on the road before getting up.
+   if(g.s.time<w.down){if(visible(w.p)){Stamp sprawl(w.p,w.angle);sprawl.r(-13,-7,20,14,shirt);sprawl.r(7,-5,9,10,0xe0a878);}continue;}
+   person(w.p,shirt,w.angle,w.steps,w.id);
    if(any_of(g.reports.begin(),g.reports.end(),[&](const Game::Report &r){return r.witness==w.id;}))
     txt(w.mobile?"CELL CALL":"PAYPHONE",w.p.x,w.p.y-28,1,ice);
   }
@@ -623,12 +626,12 @@ void blankDraw(Game &g){
     else if(g.streetStars>=4)meter(Game::lethalResponse(g.streetStars,g.belt().weapon,g.file().yielded)?
       "SWAT / ARMED":"SWAT / ARREST",754,196,194,ice);
    }
-   meter("TAB / MIDDLE WEAPONS   J DROP   M MAP",8,50,430,ice);
+   meter("TAB / MIDDLE WEAPONS  J DROP  M MAP",8,50,434,ice);
    meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
    if(string racing=g.raceStatus();!racing.empty())meter(racing,220,412,728,ice);
    if(g.job.kind)meter(g.jobTask()+" / "+to_string(max(0,int(g.job.until-g.s.time)))+" SECONDS / Y QUIT",220,380,728,gold);
-   if(g.radioOn)meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
+   if(g.radioOn&&g.radioBannerShowing())meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){
    box(148,176,664,174,ink,ice,3);txt("PEN CITY  /  OPERATOR",480,204,2,ice);
