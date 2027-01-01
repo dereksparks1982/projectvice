@@ -25,16 +25,21 @@ int tests(bool images){
   g.init();g.me().p=g.s.cars[3].p;g.camera=g.focus();g.enter();capture(g,"bike");
   g.init();g.me().p=g.homeBay();g.camera=g.focus();action(g,'u');capture(g,"home");
   g.init();g.view=3;capture(g,"southmap");g.view=0;
-  g.camera=trail[3];capture(g,"swamp");g.camera=mile[10];capture(g,"marathon");
+  g.camera=trail[3];capture(g,"swamp");g.camera=mile[10];capture(g,"reef");
   g.init();g.startEdit();g.brush=Flower;capture(g,"editor");
   g.init();g.desk();capture(g,"desk");action(g,'l');capture(g,"paper");
   g.init();g.enter();g.puncture(0,17,-14);g.rubberTick(15);capture(g,"rubber");
   g.init();g.me().p=pads[0];g.desk();g.trade('5');g.fly({},step);capture(g,"scout");
   g.init();g.me().p=routines[0][4].p;action(g,'o');capture(g,"visit");
-  g.init();g.camera={9600,2560};capture(g,"pencity");
-  for(auto &site:sites)if(site.name=="CITY HALL"){g.camera={site.r.x+500.,site.r.y+180.};capture(g,"downtown");break;}
-  g.camera={4160,5760};capture(g,"cypress");
-  g.camera=keyWestCenter;capture(g,"keywest");
+  g.init();
+  auto visit=[&](V p,string name){g.me().p=g.camera=p;capture(g,name);};
+  visit({11200,1920},"pencity");
+  visit({9280,1920},"downtown");
+  visit({3930,5440},"cypress");
+  visit({4050,31040},"cove");
+  visit({7680,4160},"freight");
+  visit({14400,4300},"airport");
+  g.init();
   g.camera={6500,4000};capture(g,"between");
   g.view=3;g.mapScale=0;capture(g,"worldmap");
   return 0;
@@ -42,6 +47,12 @@ int tests(bool images){
  int count=0,failed=0;
  auto check=[&](bool ok,string t){count++;if(!ok){cout<<"FAIL: "<<t<<endl;failed++;}};
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
+ fill(buf.begin(),buf.end(),0x808080);
+ filmGrade(0,0);U day=buf[0];
+ fill(buf.begin(),buf.end(),0x808080);
+ filmGrade(0,0);check(buf[0]==day,"film grade is deterministic");
+ fill(buf.begin(),buf.end(),0x808080);
+ filmGrade(1,0);check(((day>>16)&255)>((buf[0]>>16)&255)&&(day&255)<(buf[0]&255),"film grade cools at night");
  check(g.s.count>20&&g.s.count<=fleet,"vehicle capacity");
  check(keys.size()==size(chars),"font");
  for(int i=0;i<g.s.count;i++)check(g.space(g.s.cars[i].p,i,g.s.cars[i].a),"valid parked vehicle "+to_string(i));
@@ -50,7 +61,7 @@ int tests(bool images){
  check(land({3400,1400})&&land({9500,6000})&&land({6800,11480}),"continuous main island");
  check(mainIslandLand({11640,6240})&&mainIslandLand({1500,8000}),"main island terrain mask");
  check(!land({90,9000})&&!land({16620,9000}),"open water outside main island");
- check(mainlandBiome({1500,8000})==MangroveCoast&&mainlandBiome({5000,9000})==EvergladesMarsh&&
+ check(mainlandBiome({1500,8000})==MangroveCoast&&mainlandBiome({5000,9000})==BlackwaterMarsh&&
   mainlandBiome({12000,5000})==PineFlatwoods&&mainlandBiome({14500,5000})==CoastalBeach,
   "south Florida mainland biomes");
  check(region({3540,5980})=="CYPRESS CROSSING"&&ruralTownAt({3000,6000}),
@@ -71,6 +82,26 @@ int tests(bool images){
    if((x<road+72&&x+w>road-72)||(y<road+72&&y+h>road-72))roadsClear=false;
  }
  check(roadsClear,"Pen City buildings stay off the carriageways");
+ auto clearRoutes=[](const auto &streets){
+  for(auto s:streets)for(int i=s.vertical?s.y:s.x;i<=s.end;i+=16){
+   V p=s.vertical?V{double(s.x),double(i)}:V{double(i),double(s.y)};
+   if(!openAt(p,s.radius()-4))return false;
+  }
+  return true;
+ };
+ check(clearRoutes(cityStreets),"city streets clear through to the airfield");
+ check(clearRoutes(countryStreets),"country streets clear through to Pen City");
+ auto pavedRoute=[](V from,V to){
+  auto path=Game::findRoute(from,to);
+  return !path.empty()&&all_of(path.begin(),path.end(),[](V p){
+   return p.y>=shoreY?terrain(p).street>0:mainlandStreet(p,64);
+  });
+ };
+ check(pavedRoute({3520,5440},{12480,4160}),"GPS follows Main Street to the airport without crossing fields");
+ check(pavedRoute({8640,4160},mile[0]),"Pen City connects to the coastal highway");
+ check(pavedRoute(parrotCoveCenter,{5940,31040}),"island main street reaches the marina");
+ check(baseSurface({2880,6500})==SurfaceDirt&&baseSurface({5440,6080})==SurfaceGrass&&
+  baseSurface({9280,3200})==SurfaceGrass,"farm tracks and interrupted streets replace the uniform road grid");
  bool ruralVehicles=true;
  constexpr int ruralModels[]={3,16,15,6};
  for(int j=0;j<int(size(ruralCars));j++){

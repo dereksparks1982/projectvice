@@ -4,7 +4,8 @@ struct Rect {
  int x,y,w,h;
  bool covers(V p,int k=0)const{return p.x>x-k&&p.x<x+w+k&&p.y>y-k&&p.y<y+h+k;}
 };
-struct Building{Rect r;U roof;string name;bool top;};
+enum Architecture{Shop,Tower,Cottage,Barn,Warehouse};
+struct Building{Rect r;U roof;string name;bool top;Architecture style=Shop;};
 vector<Building> sites;
 #include <unordered_map>
 #include <unordered_set>
@@ -71,47 +72,50 @@ void setup(){
  sites.push_back({{5590,9640,340,130},0xd8cbb0,"MASON'S",false});
  sites.push_back({{4270,1090,158,160},0xc1986d,"ICE",true});
  // Cypress Crossing grew around the county road, feed store and boat ramp.
- sites.push_back({{2990,5040,190,116},0xc19a69,"CYPRESS FEED",true});
- sites.push_back({{3650,5000,204,132},0xa85445,"THE TIN ROOF",false});
- sites.push_back({{3890,5070,168,108},0x8f7658,"WASH & DRY",true});
- sites.push_back({{4370,5000,190,124},0x8e634d,"PINEY WOODS CHAPEL",false});
- sites.push_back({{2990,5630,196,128},0x7f8066,"COUNTY CO-OP",false});
- sites.push_back({{3650,5680,224,140},0xb98a56,"CYPRESS CROSSING",true});
- sites.push_back({{3890,5620,190,116},0x8b6848,"MUDDY'S BAR",false});
- sites.push_back({{4370,5660,210,122},0x9b745d,"TIRE & TOW",true});
- sites.push_back({{2990,6260,196,122},0x807757,"SWAMP BUGGY CLUB",true});
- sites.push_back({{3650,6300,184,112},0x9b8a69,"FLEA MARKET",false});
- sites.push_back({{3890,6250,220,132},0xb57757,"PINEY MOTEL",true});
- sites.push_back({{4370,6260,192,118},0x7b8862,"LIVESTOCK EXCHANGE",false});
- sites.push_back({{2990,6890,210,128},0x967957,"FISH CAMP",false});
- sites.push_back({{3650,6920,188,114},0x876c55,"RIVER TAVERN",true});
- sites.push_back({{3890,6880,206,126},0xa95849,"AUTO WRECKERS",false});
- sites.push_back({{4370,6890,210,124},0x8d775b,"CYPRESS MOTEL",true});
- sites.push_back({{4910,5050,180,88},0x8a785f,"MOBILE HOME COURT",false});
- sites.push_back({{4910,5650,172,92},0x8d7f62,"PINE TRAILER PARK",true});
- sites.push_back({{4910,6270,186,96},0x9d805c,"COUNTY RENTALS",false});
- sites.push_back({{4910,6890,176,90},0x917651,"RIVERBANK TRAILERS",true});
- const U cityRoofs[]={0x5f6266,0x6d6865,0x68645d,0x8a7d70,0x5e6d74,0x786e61};
- const char* cityLandmarks[]={"CITY HALL","PEN DAILY","PALM COURT CASINO","CENTRAL POLICE",
-  "COUNTY COURT","GRAND HOTEL","BUS DEPOT","PUBLIC MARKET","SOUTHERN CREDIT","LYRIC THEATRE",
-  "STAR PHARMACY","UNION STATION","MARINA TOWER","ORPHEUM","CIVIC AUDITORIUM","PORT EXCHANGE"};
+ sites.push_back({{3000,5140,270,155},0xa95646,"CYPRESS FEED",false,Barn});
+ sites.push_back({{3640,5190,200,130},0xb96c49,"TIN ROOF DINER",false});
+ sites.push_back({{3850,5200,155,120},0x8f7658,"POST",false});
+ sites.push_back({{4330,5050,168,208},0xe2d4b5,"CHAPEL",false,Barn});
+ sites.push_back({{3190,5570,196,128},0x7f8066,"SHERIFF",true});
+ sites.push_back({{3640,5570,192,138},0xb98a56,"CO-OP",true});
+ sites.push_back({{3840,5570,190,116},0x8b6848,"MUDDY'S BAR",true});
+ sites.push_back({{4370,5660,210,122},0x9b745d,"TIRE & TOW",true,Warehouse});
+ sites.push_back({{3010,6890,225,144},0x967957,"STOCK YARD",false,Barn});
+ sites.push_back({{4370,6900,280,170},0xa95849,"WRECKERS",true,Warehouse});
+ for(int x:{3010,3250,3670,3890})sites.push_back({{x,6220+x%67,136,94},roofs[x%6],"",true,Cottage});
+ for(int y:{5640,5790,5940})sites.push_back({{4940,y,195,74},0xb4a389,"",true,Cottage});
  expandCoast();
- // Fill the block interiors the waterfront pass left empty. Roads run along
- // x,y = 320+640k, so multiples of 640 are block centres.
- int landmark=0;
- for(int y=640;y<=4480;y+=640)for(int x=7680;x<=11520;x+=640){
-  bool reserved=false;
-  for(int dx:{-190,190})for(int dy:{-190,190})if(!inland({x+dx*1.,y+dy*1.}))reserved=true;
-  for(auto &s:sites){auto r=s.r;
-   if(r.x<x+209&&r.x+r.w>x-209&&r.y<y+209&&r.y+r.h>y-209)reserved=true;
-  }
-  if(reserved)continue;
-  int n=x/640*23+y/640*17,split=-20+n%5*14;
-  string name=n%2==0&&landmark<int(size(cityLandmarks))?cityLandmarks[landmark++]:"";
-  sites.push_back({{x-180,y-180,360,150+split},cityRoofs[n%6],name,true});
-  sites.push_back({{x-180,y+14+split,166+split,166-split},cityRoofs[(n+2)%6],"",false});
-  sites.push_back({{x+10+split,y+14+split,170-split,166-split},mix(cityRoofs[(n+4)%6],cream,42),"",false});
+ // Old quay, hotel row and the financial core flank the north boulevard.
+ const char* hotels[]={"SEA GLASS","GRAND HOTEL","PELICAN CLUB","SURF INN","BLUE PALMS"};
+ for(int i=0;i<5;i++)sites.push_back({{8140+640*i,460,310,220},roofs[i],hotels[i],false});
+ const char* offices[]={"CITY HALL","PEN DAILY","ROYAL BANK","CENTRAL POLICE",
+  "EXCHANGE","SUN TOWER","COUNTY COURT","CROWN LIFE","LYRIC"};
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+  int x=8960+i*640,y=1280+j*640;
+  sites.push_back({{x-175,y-162,254+i*24,290},U(0x7098a8+j*0x080608),offices[j*3+i],false,Tower});
  }
+ for(int x:{7680,8320}){
+  for(int k:{-1,1})sites.push_back({{x+k*98-85,1970,170,148},roofs[(x/640+k)%6],k<0?"VINYL":"BILLIARDS",false});
+  sites.push_back({{x-190,2380,380,154},0xba7956,x==7680?"PUBLIC MARKET":"PALM CASINO",true});
+ }
+ sites.push_back({{8130,1100,334,235},0x907592,"ORPHEUM",true});
+ sites.push_back({{8150,1740,275,150},0xbe6169,"STARLIGHT",true});
+ // Detached houses, apartment courts and larger freight lots.
+ for(int x:{10880,11520})for(int y:{1920,2560,3200})for(int k:{-1,1}){
+  int n=x/640+y/640+k;
+  sites.push_back({{x+k*102-73,y-100+n%4*30,146,108},roofs[n%6],"",true,Cottage});
+ }
+ for(int x:{8320,8960,9600}){
+  sites.push_back({{x-182,3020,164,342},0xaca084,"",true});
+  sites.push_back({{x+64,3030,124,335},0xb77b61,"",false});
+ }
+ const char* freight[]={"COLD STORAGE","FREIGHT","PORT EXCHANGE","MACHINE WORKS","AIR CARGO","DEPOT"};
+ for(int i=0;i<6;i++){
+  int x=8320+640*i;
+  sites.push_back({{x-185,3660,370,215},0x78888c,freight[i],true,Warehouse});
+  if(i<5)sites.push_back({{x-180,4320,360,228},0x937966,"",true,Warehouse});
+ }
+ sites.push_back({{12600,4350,395,224},0x74909d,"PEN AIR TERMINAL",true});
  // The petrol sign replaces the old advertising on the shop behind it.
  for(auto &s:sites)for(auto a:stations){
   auto [x,y,w,h]=s.r;
@@ -160,7 +164,7 @@ string region(V p){
   return zone.name;
  }
  if(land(p))return "OLD CAUSEWAY";
- return "FLORIDA STRAIT";
+ return "PEARL STRAIT";
 }
 void palm(int x,int y,int r){
  if(natureCleared({double(x),double(y)}))return;
@@ -225,7 +229,7 @@ void mainlandFlora(V cam){
   int mx=int(p.x)%640,my=int(p.y)%640;
   if(abs(mx-320)<135||abs(my-320)<135)continue;
   switch(mainlandBiome(p)){
-   case EvergladesMarsh:
+   case BlackwaterMarsh:
     if(n%100<54)sawgrassTuft(p.x,p.y,n);
     if(n%100>=62&&n%100<87)cypressCanopy(p.x,p.y,18+n%11);
     break;
@@ -253,7 +257,35 @@ void lamp(int x,int y,double night){
 }
 void building(const Building&s,double night){
  auto [x,y,w,h]=s.r;int cx=x+w/2;
- if(!visible(V{cx*1.,y+h*.5},250))return;
+ if(!visible(V{cx*1.,y+h*.5},max(250,w/2)))return;
+ if(s.style==Tower){
+  int height=84+int(terrainNoise(x,y)%7)*12;
+  b(x+16,y+18,w,h,0x494757);
+  box(x,y,w,h,0x26384d,ink,5);
+  for(int j=0;j<height;j+=12){
+   b(x+5,y+h-height+j,w-10,3,0x687586);
+   for(int i=10;i<w-14;i+=17)
+    b(x+i,y+h-height+j+4,12,6,night>.2&&terrainNoise(i+x,j+y)%3?0xfcd986:0x53849b);
+  }
+  h-=height;
+ }else if(s.style==Cottage||s.style==Barn){
+  b(x+7,y+8,w,h,0x695947);
+  box(x,y,w,h,s.roof,ink,3);
+  b(x+3,y+h/2,w-6,h/2-3,dim(s.roof,170));
+  for(int i=10;i<w-6;i+=14)b(x+i,y+4,2,h-8,dim(s.roof,198));
+  b(x+2,y+h/2-2,w-4,4,cream);
+  int porch=s.top?y:y+h-16;
+  box(x+14,porch,w-28,16,0xcda576,cream,2);
+  for(int i=17;i<w-14;i+=26)b(x+i,porch,4,16,cream);
+  if(!s.name.empty())banner(s.name,cx,y+h/2,mint,2);
+  return;
+ }else if(s.style==Warehouse){
+  box(x,y,w,h,s.roof,ink,4);
+  for(int i=12;i<w-8;i+=16)b(x+i,y+4,4,h-8,dim(s.roof,190));
+  for(int i=24;i<w-46;i+=70)box(x+i,y+h-26,44,26,0x414653,cream,3);
+  if(!s.name.empty())banner(s.name,cx,y+24,gold,2);
+  return;
+ }
  b(x+9,y+11,w,h,0x635c66);box(x,y,w,h,s.roof,ink,4);b(x+4,y+5,w-8,5,cream);
  for(int t=20;t<h-6;t+=14)b(x+5,y+t,w-10,3,dim(s.roof,209));
  b(x+4,y+h-9,w-8,6,dim(s.roof,177));

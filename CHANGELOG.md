@@ -1,3 +1,12 @@
+# Town layouts
+
+- Retain the original coast and highway. Add distinct street networks for Pen City, Cypress Crossing and Parrot Cove, including farm tracks, freight access and an island loop.
+- Use the new streets for navigation, traffic, terrain, the atlas and the driving minimap.
+
+# Visual effects
+
+- Add a subtle day/night film color grade and grain, with F10 to toggle it for the current session.
+
 # Vehicle controls
 
 - Restore keyboard driving and the original left/right mouse vehicle actions, including machinery controls.

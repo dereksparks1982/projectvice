@@ -67,7 +67,7 @@ struct Game {
  string info;
  double ttl=0;
  int view=0,mapScale=0;
- bool muted=false;
+ bool muted=false,film=true;
  double aim=0;
  int pins=-1;
  int tone=0;

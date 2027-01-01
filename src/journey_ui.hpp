@@ -7,7 +7,7 @@ string regionalHint(Game &g){
  if(g.me().car<0&&!g.afloat()&&g.service(Clinic))return "F FIRST AID $10";
  int station=g.station(),k=g.pier();
  if(g.atStory())return g.s.coast.stage==4?
-  (samePlace(g.me().p,cargo[5],86)?"F  DELIVER LEDGER TO KEY WEST UNION":
+  (samePlace(g.me().p,cargo[5],86)?"F  DELIVER LEDGER TO PARROT COVE UNION":
    samePlace(g.me().p,cargo[4],86)?"F  GIVE LEDGER TO PRESS":"F  SELL LEDGER"):"F  INVESTIGATE FREIGHT";
  if(station>=0){
   if(g.me().car>=0)return (g.fuelPrice()?"F  GAS "+g.money(min(g.fuelPrice(),g.me().money)):"TANK FULL")+string("   B  REPAIR $35");
@@ -97,7 +97,7 @@ void journeyHud(Game &g){
  if(g.ttl<=0&&(s.coast.bulletin>s.time||g.wet())){
   const char* lines[]={"","WPEN   /   GAS STATION ALARM","WPEN   /   FREIGHT CASE CLOSED",
    "WPEN   /   COUNTY BOSS INDICTED","WPEN   /   STORM. FERRIES HALTED.",
-   "WPEN   /   KEY WEST UNION BUYS THE FERRY DOCK"};
+   "WPEN   /   PARROT COVE UNION BUYS THE FERRY DOCK"};
   string msg=lines[s.coast.bulletin>s.time?s.coast.news:4];
   meter(msg,470-width(msg)/2,395,width(msg)+20,ice);
  }
@@ -110,7 +110,7 @@ void journeyHud(Game &g){
   for(int j=-32;j<=32;j++)for(int i=-32;i<=32;i++){
    V q=p.p+V{i*36.36,j*36.36};
    if(!land(q))continue;
-   bool street=q.y>=11500?terrain(q).street>0:!inland(q)||abs(fmod(q.x,640)-320)<79||abs(fmod(q.y,640)-320)<79;
+   bool street=editedRoad(q)||(q.y>=11500?terrain(q).street>0:!inland(q)||mainlandStreet(q,79));
    b(89+2*i,405+2*j,2,2,street?road:0x679779);
   }
  for(size_t i=1;i<g.route.size();i++){

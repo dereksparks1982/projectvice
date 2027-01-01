@@ -4,9 +4,15 @@
 
 The creative direction is original top-down pixel art and a grounded, morally gray crime story. Ray and Kit are committed partners in an open relationship; intimacy, casino trips and other social activities are optional, with no relationship meter or forced family arc. See [the encounter design](docs/ENCOUNTERS.md) for the tone and relationship rules.
 
+## Three town centers
+
+The original coastline, bridges and southern highway remain. Drive east from **Cypress Crossing** on Main Street, then turn north to enter **Pen City**. The freight boulevard leads east to the airport. Downtown towers sit between hotel row and the apartment courts, with houses east of the center. The southern highway ends at **Parrot Cove**, where a coastal loop circles the cottages and the main road leads to the marina.
+
+Press **M** and zoom in for district labels, or **M** then **S** to pin Parrot Cove. Earlier release notes below describe older layouts.
+
 ## Editor and driving playtest
 
-The F12 builder can paint land, water and drivable roads, clear generated plants, place city layouts, use adjustable brushes and polygons, zoom, and trace a supplied BMP image or show a stylised Key West guide. Shorelines, roads, buildings, vegetation edits and decorations save together in a PEN6 map export. **0** wipes the entire built-in map after a **Y/N** confirmation, leaving a blank water world to build on; it can be undone or restored. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
+The F12 builder can paint land, water and drivable roads, clear generated plants, place city layouts, use adjustable brushes and polygons, zoom, and trace a supplied BMP image or show a stylised Parrot Cove guide. Shorelines, roads, buildings, vegetation edits and decorations save together in a PEN6 map export. **0** wipes the entire built-in map after a **Y/N** confirmation, leaving a blank water world to build on; it can be undone or restored. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
 
 Driving uses tire slip and axle load inspired by the MIT-licensed `spacejack/carphysics2d` project, tuned for steadier rear grip at speed; car spacing uses Box2D's segment-distance code. These are not a complete rigid-body collision simulation. Source versions and licenses are in `vendor/`.
 
@@ -172,6 +178,7 @@ Use **F** at a gold dollar sign for supplies, then **4** to buy weapons. At the 
 | F12 | Open the world builder; during a builder playtest, return to the same draft |
 | F / left-click / right-click in machinery | Operate blade or bucket / dump spoil |
 | F5 / F9 | Save / reload the single slot |
+| F10 | Toggle the film color grade and grain for this session |
 | F11 / V / Y | Fullscreen / all sound / voices. Captions remain available. |
 | Esc, R | Return the active character home on foot if stuck |
 | Esc, N, Enter or S | Start a fresh story or Sandbox game. The next save replaces the slot. |

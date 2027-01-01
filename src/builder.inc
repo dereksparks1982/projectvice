@@ -133,8 +133,7 @@ bool waterHazard(const vector<V> &cells){
   if(q.x<0||q.x>=MX||q.y<0||q.y>=MY)continue;
   if(!worldWiped&&q.y>=shoreY&&terrain(q).street)return true;
   if(!worldWiped&&q.y<shoreY&&land(q)){
-   auto lane=[](double v){return abs(fmod(v,640.)-320.)<112;};
-   if(lane(q.x)||lane(q.y))return true;
+   if(mainlandStreet(q,112))return true;
   }
   if(!worldWiped)for(auto &s:sites)if(s.r.covers(q,32))return true;
   for(auto &a:draft)if(a.type!=WorldWipe&&!terrainProp(a.type)&&a.type!=ClearNature&&samePlace(a.p,q,32))return true;
@@ -422,7 +421,7 @@ void editKey(int key){
  }
  if(key=='['||key==']'){brushRadius=clamp(brushRadius+(key==']'?1:-1),0,12);editStatus="BRUSH "+to_string(brushRadius*64+32);return;}
  if(key==','||key=='.'){editZoom=clamp(editZoom+(key==','?1:-1),0,5);editStatus="ZOOM 1/"+to_string(1<<editZoom);return;}
- if(key=='k'){camera=keyWestCenter;editZoom=3;outlineGuide=true;editStatus="KEY WEST OUTLINE GUIDE";return;}
+ if(key=='k'){camera=parrotCoveCenter;editZoom=3;outlineGuide=true;editStatus="PARROT COVE OUTLINE GUIDE";return;}
  if(key=='c'){outlineGuide=!outlineGuide;return;}
  if(key=='f'){loadReference(referencePath());return;}
  if(key=='n'){

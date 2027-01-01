@@ -50,11 +50,6 @@ void atlasRoads(Atlas m,bool detail=true){
   int i=pass==0?int(size(zones))-1:pass-1;
   auto [r,title,turf,roof]=zones[i];auto [x,y,w,h]=r;
   patch(x,y,w,h,mix(turf,deep,71));
-  if(title=="PEN CITY"||title=="CYPRESS CROSSING"){
-   for(int a:cols)if(a>x&&a<x+w)patch(a-36,y,72,h,0x354155);
-   for(int a:rows)if(a>y&&a<y+h)patch(x,a-36,w,72,0x354155);
-   continue;
-  }
   if(i>=9)continue;
   for(int a:cols)if(a>x&&a<x+w&&(i!=5||a<14000))patch(a-53,y,106,h,0x354155);
   for(int a:rows)if(a>y&&a<y+h)patch(x,a-53,i==5?1780:w,106,0x354155);
@@ -75,6 +70,12 @@ void atlasRoads(Atlas m,bool detail=true){
    patch(edge-17,r.y+y,35,h,0x76cdb4);
   }
  }
+ auto drawStreet=[&](const Street &s){
+  auto [x,y,w,h]=s.strip(s.radius());
+  patch(x,y,w,h,s.kind==Farm?0xbc975f:s.kind==Boulevard?0xead19b:0x354155);
+ };
+ for(auto &s:countryStreets)drawStreet(s);
+ for(auto &s:cityStreets)drawStreet(s);
  for(auto r:spans){
   auto c=channelAround(r);patch(c.x,c.y,c.w,c.h,0x10536a);
  }
@@ -137,18 +138,20 @@ void mapScreen(Game &g){
  if(!g.bag().diamonds&&s.coast.stage)mark(cargo[s.coast.stage-1],"A",pink,2);
  if(!g.trip().race)mark(racePath[0],"T",gold);
  if(!g.mapScale){
-  mark({1870,3140},"CYPRESS",cream);
   mark({3540,5980},"CYPRESS CROSSING",gold);
   mark({9680,2720},"PEN CITY",cream);
   mark(ruralRacePath[0],"T",gold);
-  mark({14400,4480},"KESTREL",cream);
-  mark({6870,9880},"LUCERO",cream);
-  mark({4620,14500},"EVERGLADES",mint);
-  mark({13020,16400},"SOUTH BAY",cream);
-  mark({14100,21100},"UPPER KEYS",cream);
-  mark({9700,26100},"MARATHON",gold);
-  mark({1750,29900},"LANDS END",gold);
-  mark(keyWestCenter,"KEY WEST",gold);
+  mark({14400,4480},"AIRPORT",cream);
+  mark({6870,9880},"PORT",cream);
+  mark({4620,14500},"BLACKWATER SWAMP",mint);
+  mark(parrotCoveCenter,"PARROT COVE",gold);
+ }else{
+  mark({9600,1920},"DOWNTOWN",cream);
+  mark({10860,320},"QUAY",ice);
+  mark({7680,3840},"FREIGHT",gold);
+  mark({14400,4480},"AIRPORT",cream);
+  mark({3800,5440},"MAIN STREET",gold);
+  mark({5140,31040},"MARINA",ice);
  }
  if(g.goal().x){auto q=m.point(g.goal());if(m.inside(q,11)){
   for(int k:{-1,1}){b(q.x-9,q.y+k*9,19,2,gold);b(q.x+k*9,q.y-9,2,19,gold);}
@@ -169,7 +172,7 @@ void mapScreen(Game &g){
  txt("D  DOCK  +  WRECK",x,190,2,ice,-1);
  txt("$  SUPPLY   F  FARE",x,219,2,cream,-1);
  txt(s.fare>=0&&s.guest<0?"F  "+places[s.fare]:"H  NEAREST GAS",x,268,2,ice,-1);
- txt("E GLADES   S SOUTH",x,295,2,gold,-1);
+ txt("E RAMP   S COVE",x,295,2,gold,-1);
  if(g.bag().diamonds){
   txt("A  EVIDENCE   $300",x,342,2,ice,-1);txt("B  FENCE      $750",x,370,2,gold,-1);
  }else{

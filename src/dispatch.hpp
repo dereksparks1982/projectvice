@@ -70,7 +70,7 @@ struct Streets {
    if(editedRoad(p)){pass[i]=2;continue;}
    if(worldWiped){pass[i]=1;continue;}
    if(p.y>=11500){pass[i]=terrain(p).street?2:1;continue;}
-   pass[i]=(abs(fmod(p.x,640)-320)<64||abs(fmod(p.y,640)-320)<64)?2:1;
+   pass[i]=mainlandStreet(p,64)?2:1;
   }
  }
  int closeNode(V p,int mode)const{

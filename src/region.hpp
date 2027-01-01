@@ -40,8 +40,8 @@ struct RegionState {
 };
 constexpr V racePath[]={{640,2245},{1600,4160},{1600,8000},{1600,9920},{4800,9920},{7040,9920}};
 constexpr V ruralRacePath[]={{3520,4800},{4800,5440},{4800,7360},{2240,7360},{2240,5440},{3520,4800}};
-constexpr V cargo[]={{3840,4074},{7040,6809},signalBox,{8960,10146},{5760,10148},keyWestCenter};
-const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE","KEY WEST UNION"};
+constexpr V cargo[]={{3840,4074},{7040,6809},signalBox,{8960,10146},{5760,10148},parrotCoveCenter};
+const char* storyName[]={"PORT OFFICE","NETTLE PIER","RADIO CAY","CASA LUNA","GAZETTE","PARROT COVE UNION"};
 constexpr V directions[]={{1,0},{0,1},{-1,0},{0,-1}};
 struct Crossing {
  V p;
@@ -57,7 +57,7 @@ const vector<Crossing>& crossings(){
     for(int j=1;j<=4;j++){
      V q=p+d*(j*640);
      bool connected=true;
-     for(int t=0;t<=640;t+=40)if(!land(q-d*t,25)){connected=false;break;}
+     for(int t=0;t<=640;t+=40)if(!land(q-d*t,25)||!mainlandStreet(q-d*t,48)){connected=false;break;}
      if(!connected)break;
      if(junction(int(q.x),int(q.y))){mask|=1<<k;break;}
     }

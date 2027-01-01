@@ -198,6 +198,7 @@ void draw(Game &g){
   shade(int(night*86));for(int x:cols)for(int y:rows)if(junction(x,y)&&visible({x*1.,y*1.},185))for(int k:{-1,1})lamp(x+k*86,y-k*85,night);
   if(p.car>=0)glow(p.p+dir(p.a)*72,71,cream,60*night);
  }
+ if(g.film&&g.view!=8)filmGrade(night,t);
  for(int i=0;i<2;i++){auto &h=s.h[i];if(i==1&&g.partnerWithRay()&&s.tale.riding)continue;V a=h.p-V{0,h.car>=0?44.:27.};int x=a.x,y=a.y;
   if(s.active==i){for(int j=0;j<7;j++)b(x-7+j,y+j,15-2*j,2,colors[i]);}
   else if(visible(a,0)){b(x-22,y-10,44,20,ink);txt(names[i],x,y,2,colors[i]);}}

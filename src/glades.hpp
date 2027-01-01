@@ -46,7 +46,7 @@ void glades(V cam,double t){
   else if(z.soil==Key&&n%4==0)palmettoClump(p.x,p.y,13+n%7);
   else if(n%8==0)palm(p.x,p.y,24);
  }
- for(int i=0;i<5;i++)if(visible(fuelStops[i],150)){
+ for(unsigned i=0;i<size(fuelStops);i++)if(visible(fuelStops[i],150)){
   auto p=fuelStops[i];box(p.x-24,p.y-15,48,30,red,ink);txt("GAS",p.x,p.y,2,cream);
   banner(keyNames[i],p.x,p.y-44,gold,2);
  }

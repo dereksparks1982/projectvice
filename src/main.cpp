@@ -119,7 +119,9 @@ void action(Game&g,int key){
  if(g.view==1&&key=='n'){g.view=5;return;}
  if(g.view==5){
   if(key==13||key=='s'){
+   bool film=g.film;
    g.init(time(nullptr));
+   g.film=film;
    if(key=='s'){g.s.county.arcade=true;for(auto &k:g.s.county.kit)k.owned=k.carried=allArms;}
    g.intro();
   }
@@ -138,7 +140,7 @@ void action(Game&g,int key){
   if(key=='+'||key=='='||key=='-')g.mapScale=clamp(g.mapScale+(key=='-'?-1:1),0,3);
   if(key=='h'){g.trip().pin=g.nearestFuel();g.view=0;}
   if(key=='c')g.trip().pin={};
-  if(key=='e'||key=='s'){g.trip().pin=key=='e'?ports[13].quay():mile[15];g.view=0;}
+  if(key=='e'||key=='s'){g.trip().pin=key=='e'?ports[13].quay():parrotCoveCenter;g.view=0;}
   return;
  }
  if(g.view==2){
@@ -279,12 +281,17 @@ int run(bool smoke){
    click.type=0x402;click.key=900;memcpy(click.tail,&y,4);
    if(SDL_PushEvent(&click)!=1)result=7;
   }
+  if(smoke&&(frames==10||frames==11)){
+   Event key{};key.type=0x300;key.scan=67;
+   if(SDL_PushEvent(&key)!=1)result=7;
+  }
   Event ev{};
   while(SDL_PollEvent(&ev)){
    if(ev.type==0x100)loop=false;
    if(ev.type==0x200&&ev.state==13&&!smoke&&!g.flight.kind&&g.view!=8){g.view=1;g.mouse.cancel();}
    if(ev.type>=0x400&&ev.type<=0x403){pointerEvent(g,ev);continue;}
    if(ev.type!=0x300||ev.repeat)continue;
+   if(ev.scan==67){g.film=!g.film;g.note(g.film?"FILM EFFECT ON":"FILM EFFECT OFF");continue;}
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
    if((g.flight.kind||g.view==8)&&(ev.scan==62||ev.scan==66))continue;
    if(ev.scan==62&&!smoke){g.mouse.cancel();g.note(save(g,pathName())?(g.held?"CAMPAIGN SAVED / BLANK TRIP NOT KEPT":"GAME SAVED"):"SAVE FAILED");g.view=0;continue;}
@@ -298,6 +305,9 @@ int run(bool smoke){
     cerr<<"SDL mouse check failed: "<<g.mouse.at.x<<","<<g.mouse.at.y<<" expected "<<x<<","<<y<<endl;
     result=7;
    }else cout<<"SDL wheel, click, release and scaled aim passed"<<endl;
+  }
+  if(smoke&&(frames==10||frames==11)&&g.film!=(frames==11)){
+   cerr<<"SDL film toggle check failed"<<endl;result=7;
   }
   const uint8_t*k=SDL_GetKeyboardState(nullptr);
   Controls c{(k[7]||k[79])-(k[4]||k[80]),(k[22]||k[81])-(k[26]||k[82]),(k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};

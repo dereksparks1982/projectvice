@@ -281,7 +281,7 @@ void stepOut(Officer &u){
 void obstruction(int id,double dt){
  auto &d=s.county.file[id];auto &h=s.h[id];
  bool stopped=h.car>=0&&abs(s.cars[h.car].v)<4&&
-  (abs(fmod(h.p.x,640)-320)<53||abs(fmod(h.p.y,640)-320)<53);
+  (h.p.y>=shoreY?terrain(h.p).street>0:mainlandStreet(h.p,53));
  if(!stopped){
   d.blocking=0;
   for(auto &u:s.county.unit)if(u.who==id)release(u);

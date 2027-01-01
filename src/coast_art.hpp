@@ -39,6 +39,73 @@ void shoreline(V cam){
   }
  }
 }
+void townStreet(const Street &s,V cam){
+ if(!s.strip(110).covers(cam,550))return;
+ auto band=[&](int r,U color){
+  auto [x,y,w,h]=s.strip(r);b(x,y,w,h,color);
+ };
+ int r=s.radius();
+ if(s.kind==Farm){band(r,0xa08056);band(r-6,0xb79869);}
+ else{band(r+18,paper);band(r+4,ink);band(r,road);}
+ auto stripe=[&](int offset,int start,int length,int width,U c){
+  if(s.vertical)b(s.x+offset,start,width,length,c);
+  else b(start,s.y+offset,length,width,c);
+ };
+ int start=s.vertical?s.y:s.x;
+ if(s.kind==Farm){
+  for(int k:{-1,1})stripe(k*29,start,s.end-start,9,0xa48861);
+ }else if(s.kind==Boulevard){
+  for(int k:{-1,1})stripe(k*4-1,start,s.end-start,3,gold);
+ }else for(int j=start;j<s.end;j+=48)stripe(-2,j,22,4,cream);
+}
+void townArt(V cam){
+ if(penCity.covers(cam,600)){
+  b(7280,320,4800,4800,0x817b75);
+  b(10500,146,680,124,0x827e77);
+  for(int x:{10520,10632,10950,11062}){
+   box(x,168,98,47,x<10800?0xb67746:0x468584,ink,3);
+   for(int i=9;i<95;i+=12)b(x+i,173,3,37,cream);
+  }
+  b(10560,1600,1520,1920,0x809057);
+  b(7360,2240,640,1280,0x63844f);
+  b(7360,3520,4720,1600,0x68676a);
+  for(int x:{10880,11520})for(int y:{1920,2560,3200})for(int k:{-1,1}){
+   b(x+k*102-24,y==1920?y:y-280,48,250,0xc1ac92);
+   palm(x+k*164,y+145,23);
+  }
+  for(int x:{8320,8960,9600}){
+   b(x-15,2960,72,480,road);
+   for(int y=3030;y<3380;y+=46)b(x+14,y,43,3,cream);
+  }
+  for(int x=7490;x<7890;x+=85)for(int y=3020;y<3400;y+=88)palm(x,y,26);
+  for(int x=7510;x<7860;x+=105)for(int y=3680;y<4630;y+=70){
+   if(abs(y-4160)<155)continue;
+   box(x,y,99,48,(x+y)%3?0xb36a42:0x558492,ink,3);
+   for(int i=9;i<95;i+=12)b(x+i,y+5,3,38,cream);
+  }
+ }
+ if(ruralTown.covers(cam,650)){
+  for(int y=4830;y<7490;y+=28)if(y<5250||y>6430)b(5000,y,500,12,0x958949);
+  for(int x:{3120,3370,3710,3950})b(x,6120,38,200,0xb1976f);
+  for(int k:{-1,1})line({4650.+k*48,5230},{4650.+k*28,5100},7,ink);
+  disk(4650,5090,65,ink);disk(4650,5090,60,0xb6bdb6);disk(4640,5080,42,cream);
+  txt("WATER",4650,5090,2,ink);
+ }
+ auto network=[&](const auto &streets,bool crossings){
+  for(auto &s:streets)townStreet(s,cam);
+  for(auto &s:streets)if(s.vertical)for(auto &h:streets)
+   if(!h.vertical&&h.x<=s.x&&h.end>=s.x&&s.y<=h.y&&s.end>=h.y){
+    int x=s.x,y=h.y,w=s.radius(),r=h.radius();
+    b(x-w,y-r,2*w,2*r,h.kind==Farm?0xb79869:road);
+    if(!crossings)continue;
+    for(int k:{-1,1})for(int j=-48;j<=48;j+=12){
+     b(x+j,y+k*(r+10)-8,6,16,cream);b(x+k*(w+10)-8,y+j,16,6,cream);
+    }
+   }
+ };
+ network(countryStreets,false);
+ network(cityStreets,true);
+}
 void coastArt(V cam,double t,double night){
  for(int pass=0;pass<int(size(zones));pass++){
   int id=pass==0?int(size(zones))-1:pass-1;
@@ -66,13 +133,14 @@ void coastArt(V cam,double t,double night){
     b(x+w+11,j+3,5,34,cream);
    }
   }
+  if(title=="PEN CITY"||title=="CYPRESS CROSSING")continue;
   int end=id==5?13960:x+w;
   for(int a:cols)if(id<int(size(zones))-1&&a>x&&a<end&&junction(a,id==1?960:(y/640)*640+320)){
    b(a-108,y+4,216,h-8,paper);b(a-76,y+6,152,h-12,ink);b(a-72,y+8,144,h-16,road);
    for(int k=-1;k<=1;k+=2)b(a+k*63,y+19,2,h-38,0xa6a7b5);
    for(int j=y+30;j<y+h-30;j+=44)b(a-2,j,4,23,gold);
   }
-  for(int a:rows)if(a>y&&a<y+h&&(id<9||title=="PEN CITY"||title=="CYPRESS CROSSING")&&abs(a-cam.y)<410)
+  for(int a:rows)if(a>y&&a<y+h&&id<9&&abs(a-cam.y)<410)
    street(x+5,a,end-x-10,h<1400);
   for(int a:cols)if(a>x&&a<end)for(int j:rows)if(j>y&&j<y+h&&junction(a,j)&&visible({a*1.,j*1.},250)){
    for(int k:{-1,1})for(int l:{-1,1})palm(a+k*132,j+l*135,26+(a%7));
@@ -89,7 +157,7 @@ void coastArt(V cam,double t,double night){
      for(int f=-73;f<80;f+=13)b(u+f,v-15,3,29,cream);
     }
     for(int k:{-60,60}){disk(a+k,j+284,52,ink);disk(a+k,j+284,48,cream);disk(a+k,j+284,37,0x9bacbc);disk(a+k,j+284,8,ink);}
-   }else if(id==7||(id>=9&&title!="PEN CITY"&&title!="CYPRESS CROSSING")||
+   }else if(id==7||id>=9||
      (id==2&&j>3800)||(id==0&&j>3800)){
     for(int k=0;k<12;k++)palm(a-57+(k*41)%138,j-18+k*13,20+k%11);
    }else if(id==4||id==8){
@@ -100,18 +168,7 @@ void coastArt(V cam,double t,double night){
   }
  }
  mainlandFlora(cam);
- if(ruralTown.covers(cam,760)){
-  // Fence lines and scrubby pasture break up the town's tight road grid.
-  for(int x:{2620,5060})for(int y=4900;y<7700;y+=42)
-   if(abs(y-cam.y)<390)b(x,y,3,24,(y/42)%2?0x806d4c:0xa28a60);
-  for(int y:{4910,7580})for(int x=2620;x<5100;x+=42)
-   if(abs(y-cam.y)<390)b(x,y,24,3,(x/42)%2?0x806d4c:0xa28a60);
-  for(int i=0;i<18;i++){
-   int x=2710+(i*137)%2210,y=4930+(i*197)%2510;
-   if(abs(x-cam.x)<560&&abs(y-cam.y)<390&&i%3==0)
-    pineCanopy(x,y,18+i%10);
-  }
- }
+ townArt(cam);
  for(auto r:spans){
   auto c=channelAround(r);
   if(c.covers(cam,550)){
@@ -132,10 +189,19 @@ void coastArt(V cam,double t,double night){
   for(int j=70;j<length;j+=185)for(int k:{-9,132})strip(j,k,14,10,cream);
  }
  if(cam.x>13400&&abs(cam.y-4480)<980){
+  b(13960,3860,2660,1240,0x989a96);
+  b(13760,4157,2520,6,gold);
+  for(int x:{14200,15200,16200})b(x,4160,6,180,gold);
   box(14040,4340,2450,280,road,cream,5);
   for(int i=14150;i<16400;i+=95)b(i,4474,51,12,white);
   for(int x:{14070,16340})for(int i=-3;i<=3;i++)b(x,4476+30*i,115,9,white);
-  for(int i=0;i<5;i++)box(14150+i*420,4040,324,170,0x5d7275,ink,6);
+  for(int i=0;i<5;i++){
+   int x=14150+i*420;
+   box(x,3970,324,170,0x5d7275,ink,6);
+   for(int j=12;j<314;j+=18)b(x+j,3976,4,136,0x849799);
+   box(x+30,4112,264,26,0x344559,cream,3);
+   txt("H"+to_string(i+1),x+162,4050,3,cream);
+  }
  }
  V plane{11600+fmod(t*352,6000.),4480};
  if(visible(plane,145)){

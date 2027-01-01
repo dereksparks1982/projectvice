@@ -56,8 +56,8 @@ inline int baseSurface(V p){
   if(inland(p))return SurfaceGrass;
   return SurfaceSand;
  }
- auto lane=[](double v){double m=fmod(v,640.);if(m<0)m+=640.;return abs(m-320.)<112.;};
- return lane(p.x)||lane(p.y)?SurfaceHard:SurfaceGrass;
+ if(auto s=plannedStreet(p))return s->kind==Farm?SurfaceDirt:SurfaceHard;
+ return mainlandStreet(p,112)?SurfaceHard:SurfaceGrass;
 }
 inline int surfaceAt(const EarthState &e,V p){
  auto c=earthCell(e,p);return c&&c->material?c->material:baseSurface(p);

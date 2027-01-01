@@ -42,6 +42,22 @@ void disk(int x,int y,int r,U color){for(int k=-r;k<=r;k++){int w=sqrt(r*r-k*k);
 void line(V p,V q,int sz,U f){V d=q-p;int n=int(max(abs(d.x),abs(d.y)))+1;
  for(int i=0;i<=n;i++){V t=p+d*(i*1./n);b(round(t.x)-sz/2,round(t.y)-sz/2,sz,sz,f);}}
 void shade(int n=110){for(U &f:buf)f=mix(f,0x100e25,n);}
+void filmGrade(double night,double time){
+ int cool=int(clamp(night,0.,1.)*7);
+ double minutes=fmod(1110.+max(0.,time)*1.5,1440.);
+ int sunset=int(6*max(0.,1.-abs(minutes-1110.)/100.));
+ unsigned frame=unsigned(max(0.,time)*8);
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  U &p=buf[y*W+x];
+  unsigned n=unsigned(x)*0x9e3779b9u^unsigned(y)*0x85ebca6bu^frame*0xc2b2ae35u;
+  n^=n>>16;n*=0x7feb352du;n^=n>>15;
+  int grain=int(n%5)-2;
+  int r=clamp(int((p>>16)&255)+5+sunset-cool+grain,0,255);
+  int g=clamp(int((p>>8)&255)+2-cool/2+grain,0,255);
+  int blue=clamp(int(p&255)-3-sunset/2+cool/2+grain,0,255);
+  p=U((r<<16)|(g<<8)|blue);
+ }
+}
 void glow(V p,int r,U f,int power){
  int x=lround(p.x)+ox,y=lround(p.y)+oy;
  for(int j=max(0,y-r);j<min(H,y+r);j++)for(int i=max(0,x-r);i<min(W,x+r);i++){

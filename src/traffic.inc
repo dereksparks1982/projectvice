@@ -83,7 +83,7 @@ void populate(){
  }
  // Additional wheels on both southern approaches, the port and the air base.
  for(int y:rows)for(int x:cols){
-  if(!junction(x,y)||!junction(x+640,y)||(y<=1600&&x<8000))continue;
+  if(!junction(x,y)||!junction(x+640,y)||!mainlandStreet({x+320.,double(y)},48)||(y<=1600&&x<8000))continue;
   if((x/640+y/640)%3==0&&s.count<160){
    add({{x+172.,y-87.},PI,0,U(roll(2)?0x67bac7:0xe5754d),int(roll(2))});
   }

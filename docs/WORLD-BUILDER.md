@@ -20,8 +20,8 @@ The left catalogue contains terrain, surfaces, plants, props and services. The c
 | **[ / ]** | Decrease / increase brush radius |
 | Mouse wheel | Zoom; over the catalogue, scroll its entries |
 | **, / .** | Zoom out / in |
-| **K** | Centre the editor on Key West and show its outline |
-| **C** | Toggle the stylised Key West outline guide |
+| **K** | Centre the editor on Parrot Cove and show its outline |
+| **C** | Toggle the stylised Parrot Cove outline guide |
 | **F** | Load and centre your reference image at the camera |
 | **N** | Show / hide the loaded reference image |
 | **; / '** | Shrink / enlarge the reference image |
@@ -62,7 +62,7 @@ The whole road layout must fit on land and avoid existing structures and placed 
 
 ## Trace a reference image
 
-Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/ProjectVice/Key-West-reference.bmp`. Images can be up to 4096 by 4096 pixels. Press **K** to go to Key West, then **F** to load the image centred on the camera. Press **C** to hide the built-in outline if it gets in the way. Use **; / '** to change the image scale; pan with WASD and press **F** again to centre the image at the new camera position. Press **N** to hide or show it while painting.
+Save your own reference as an uncompressed 24-bit or 32-bit BMP at `~/Documents/ProjectVice/Key-West-reference.bmp`. Images can be up to 4096 by 4096 pixels. Press **K** to go to Parrot Cove, then **F** to load the image centred on the camera. Press **C** to hide the built-in outline if it gets in the way. Use **; / '** to change the image scale; pan with WASD and press **F** again to centre the image at the new camera position. Press **N** to hide or show it while painting.
 
 The reference is a translucent editor guide only. It does not change the terrain, appear in playtest, or travel with a `.pvmap` export. Reload it after restarting the game; send the image separately if you want to share it.
 

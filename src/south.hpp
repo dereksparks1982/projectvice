@@ -7,17 +7,17 @@ struct Tile {unsigned char soil=Sea,street=0;};
 vector<Tile> south;
 struct Link {V a,b;};
 vector<Link> highway;
-constexpr Rect keyWest{1500,29800,4700,2500};
-constexpr V keyWestCenter{3520,31040};
+constexpr Rect parrotCove{1500,29800,4700,2500};
+constexpr V parrotCoveCenter{3520,31040};
 // Stylised west-to-east island outline, not a surveyed geographic boundary.
-constexpr V keyWestOutline[]={{1680,30480},{2050,30000},{2700,29880},{3330,30040},
+constexpr V parrotCoveOutline[]={{1680,30480},{2050,30000},{2700,29880},{3330,30040},
  {3780,29880},{4220,29960},{4650,30180},{5440,30200},{5990,30620},{6130,31180},
  {5710,31600},{4930,31740},{4390,32120},{3740,32200},{3190,31980},{2670,31880},
  {2210,31600},{1940,31180}};
-bool inKeyWest(V p){
+bool inParrotCove(V p){
  bool inside=false;
- for(unsigned i=0,j=size(keyWestOutline)-1;i<size(keyWestOutline);j=i++){
-  V a=keyWestOutline[i],z=keyWestOutline[j];
+ for(unsigned i=0,j=size(parrotCoveOutline)-1;i<size(parrotCoveOutline);j=i++){
+  V a=parrotCoveOutline[i],z=parrotCoveOutline[j];
   if((a.y>p.y)!=(z.y>p.y)&&p.x<(z.x-a.x)*(p.y-a.y)/(z.y-a.y)+a.x)inside=!inside;
  }
  return inside;
@@ -29,7 +29,7 @@ constexpr V mile[]={{8640,11170},{8640,13500},{11800,13500},{12480,14500},
 constexpr V trail[]={{11520,15500},{8550,15500},{6880,14600},{4710,15200},{2640,15140},{2030,16800}};
 constexpr V creek[]={{200,16900},{2260,16900},{3680,16240},{5200,15400},{5870,13720},{7740,13200}};
 constexpr V fuelStops[]={{12395,14200},{4820,15163},{14170,21550},{9770,27142},{1600,29290},{3520,31180}};
-constexpr const char* keyNames[]={"GATEWAY","SAWGRASS","TARPON","MARATHON","KEY WEST"};
+constexpr const char* keyNames[]={"GATEWAY","SAWGRASS","TARPON","GULL REEF","LAST STOP","PARROT COVE"};
 Tile terrain(V p){
  if(p.y<shoreY||p.x<0||p.x>=MX||p.y>=MY)return {};
  Tile t=south[(int(p.y)-shoreY)/cell*sw+int(p.x)/cell];
@@ -65,7 +65,7 @@ void southernCounty(){
  stretch({14810,12400},{14210,16780},323,242,Key);
  stretch({11200,12410},{11200,17200},880,1040,Coastal);
  for(int y=29800;y<32300;y+=cell)for(int x=1600;x<6200;x+=cell)
-  if(inKeyWest({x+4.,y+4.}))south[(y-shoreY)/cell*sw+x/cell].soil=Key;
+  if(inParrotCove({x+4.,y+4.}))south[(y-shoreY)/cell*sw+x/cell].soil=Key;
  // Sawgrass ponds and hardwood hammocks.
  for(int i=0;i<92;i++){
   V p{double(1270+i*853%8830),double(12250+i*367%5060)};
@@ -88,58 +88,48 @@ void southernCounty(){
  auto roadLink=[](V a,V b){stretch(a,b,94,94,-1);highway.push_back({a,b});};
  for(unsigned i=1;i<size(mile);i++)roadLink(mile[i-1],mile[i]);
  for(unsigned i=1;i<size(trail);i++)roadLink(trail[i-1],trail[i]);
- for(int x:{10560,11520,12480,13440})roadLink({double(x),12220},{double(x),16640});
- for(int y:{12540,13500,14500,15500,16460})roadLink({10560.,double(y)},{y==14500?14520.:13440.,double(y)});
+ roadLink({11520,13500},{11520,15500});
+ roadLink({11520,15500},{12480,15500});
+ roadLink({12480,14500},{14520,14500});
  roadLink({14520,14500},{14520,15900});
- for(int i:{10,15}){
-  V p=mile[i];roadLink(p-V{440,0},p+V{440,0});roadLink(p-V{0,450},p+V{0,450});
-  roadLink(p+V{-375,320},p+V{375,320});
-  roadLink(p+V{-375,-320},p+V{375,-320});
- }
- auto cityRoad=[&](V a,V b){
-  V d=b-a;double length=d.len();V start{};bool active=false;
-  for(double t=0;t<=length;t+=32){
-   V p=a+d*(t/max(1.,length));bool onLand=southern(p,110,false);
-   if(onLand&&!active){start=p;active=true;}
-   if(active&&(!onLand||t+32>length)){
-    V end=onLand?p:p-d.unit()*32;
-    if((end-start).len()>64)roadLink(start,end);
-    active=false;
-   }
-  }
+ auto lane=[](V a,V b){
+  stretch(a,b,65,65,-1);highway.push_back({a,b});
  };
- for(int x:{2240,2880,3520,4160,4800})cityRoad({double(x),29440},{double(x),32640});
- for(int y:{29440,30080,30720,31360,32000,32640})cityRoad({1920.,double(y)},{5120.,double(y)});
+ constexpr V loop[]={{3520,31040},{2260,31040},{2080,30500},{2450,30200},
+  {3910,30200},{4920,30420},{5470,30600},{5740,31040},{5370,31400},
+  {4610,31540},{4080,31900},{3520,31760},{2690,31580},{2260,31040}};
+ for(unsigned i=1;i<size(loop);i++)lane(loop[i-1],loop[i]);
+ roadLink(parrotCoveCenter,{5740,31040});
+ lane({5740,31040},{5940,31040});
+ lane({3520,30200},{3520,31760});
+ lane({4600,30350},{4600,31540});
+ lane({2690,31040},{2690,31580});
+ lane({3910,30200},{3910,30680});
 }
 string southernName(V p){
- if(keyWest.covers(p))return "KEY WEST";
- if(p.y<19750)return p.x<10100?"EVERGLADES":p.x>13700?"ATLANTIC BEACH":"SOUTH BAY";
- if(p.y<25200)return "UPPER KEYS";
- if(p.x>7670)return "MARATHON SOUND";
- return p.x>2950?"LOWER KEYS":"LANDS END";
+ if(parrotCove.covers(p))return "PARROT COVE";
+ if(p.y<19750)return p.x<10100?"BLACKWATER SWAMP":p.x>13700?"GULL BEACH":"REED BAY";
+ return "GULL REEF CAUSEWAY";
 }
 void southSites(){
- const char* towers[]={"ORCHID","BANK","MARITIME","BISCAYNE","LINCOLN","SURF FM","CRYSTAL","EL MAR"};
- for(int i=0;i<3;i++)for(int j=0;j<4;j++)for(int a:{0,1})for(int b:{0,1}){
-  int x=10710+960*i+354*a,y=12695+990*j+337*b;
-  if(x+305>=11700&&x<12480&&y<14500)continue;
-  sites.push_back({{x,y,305,252},U(a==b?0xde9c72:0x7896be),towers[(i*3+j+a+2*b)%8],bool(b)});
- }
+ sites.push_back({{12670,14810,208,106},0xa77855,"REED BAIT",true});
  for(int i:{10,15})for(int dx:{-350,142})for(int dy:{-239,128}){
   V p=mile[i]+V{double(dx),double(dy)};
   bool off=true;
   for(int x=0;x<=210;x+=15)for(int y=0;y<=104;y+=13)if(terrain(p+V{double(x),double(y)}).street)off=false;
   if(off)sites.push_back({{int(p.x),int(p.y),210,104},0xd18f76,dx>0?"BAIT":"MOTEL",true});
  }
- const char* names[]={"DUVAL STREET","SOUTHERNMOST POINT","CONCH HOUSE","KEY WEST UNION",
-  "MALLORY PIER","OLD CUSTOMS","CIGAR FACTORY","BIGHT MARINA","THE DAILY GULL","SUNSET BAR",
-  "FERRY TERMINAL","SEAFOOD MARKET"};
- int n=0;
- for(int y=29760;y<=32320;y+=640)for(int x=2560;x<=5120;x+=640){
-  V p{x*1.,y*1.};if(!southern(p,160,false)||(p-keyWestCenter).len()<1)continue;
-  int w=190+(n%3)*25,h=116+(n%4)*17;
-  sites.push_back({{x-w/2,y-h/2, w,h},U(n%2?0x9f7457:0x826d5a),n%3==0?names[n%size(names)]:"",n%2==0});
-  n++;
+ const U paint[]={0xe68a72,0x62bcad,0xf1cd68,0xbb86b1,0x82b8cc};
+ for(int i=0;i<5;i++){
+  sites.push_back({{2810+i*120,31170+(i%2)*32,98,118},paint[i],"",true,Cottage});
+  sites.push_back({{3700+i*162,31360-(i%3)*44,132,124},paint[4-i],"",true,Cottage});
  }
- sites.push_back({{3700,30780,236,146},0x92795e,"KEY WEST UNION HALL",true});
+ sites.push_back({{3640,30790,256,128},0x65b69e,"COVE UNION",false});
+ sites.push_back({{3920,30810,221,108},0xe18881,"SUNSET BAR",false});
+ sites.push_back({{4160,30760,244,158},0xe2b461,"DAILY GULL",false});
+ sites.push_back({{4040,30440,326,196},0x879db2,"OLD CUSTOMS",true});
+ sites.push_back({{4730,30610,272,240},0xe2ac80,"BEACH HOTEL",false});
+ sites.push_back({{5140,30770,234,142},0x63b7cc,"COVE MARINA",false});
+ sites.push_back({{4770,31200,324,124},0xc66d56,"FISH MARKET",true});
+ sites.push_back({{2380,30790,310,118},0xdd9561,"BOAT WORKS",false,Warehouse});
 }

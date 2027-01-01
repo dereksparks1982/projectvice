@@ -150,9 +150,9 @@ void builderPanel(Game &g){
   origin();
  }
  if(g.outlineGuide){
-  for(unsigned i=0;i<size(keyWestOutline);i++){
-   V a=(keyWestOutline[i]-g.camera)*g.editorScale()+center;
-   V z=(keyWestOutline[(i+1)%size(keyWestOutline)]-g.camera)*g.editorScale()+center;
+  for(unsigned i=0;i<size(parrotCoveOutline);i++){
+   V a=(parrotCoveOutline[i]-g.camera)*g.editorScale()+center;
+   V z=(parrotCoveOutline[(i+1)%size(parrotCoveOutline)]-g.camera)*g.editorScale()+center;
    line(a,z,2,mint);
   }
  }
@@ -192,7 +192,7 @@ void builderPanel(Game &g){
   txt("ARROWS MOVE",760,450,2,ice,-1);
  }else txt("CLICK WITH TOOL 2",760,420,2,cream,-1);
  b(0,458,W,82,ink);
- txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K KEY WEST   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
+ txt(g.typing?"FIND "+g.filter+"_":"[ ] BRUSH   WHEEL ZOOM   K PARROT COVE   C GUIDE   U UNDO R REDO",18,473,2,mint,-1);
  txt("Z CITY Q PLACE   / FIND P SAMPLE   F REF N HIDE ; ' SCALE   B IMPORT",18,493,1,ice,-1);
  txt(string(brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size()-wipedList(g.draft))+" OBJECTS",18,507,1,gold,-1);
  txt(wipedList(g.draft)?"0 RESTORE MAP":"0 WIPE MAP",940,507,1,pink,1);

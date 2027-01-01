@@ -51,8 +51,8 @@
  check(g.me().money==415,"wreck paid once");
  g.init();g.me().p=ports[2].quay();g.s.time=156;action(g,'f');check(g.pier()==2,"ferry delayed by storm");
  g.s.time=197;action(g,'f');check(g.pier()==8,"ferry returns after storm");
- check(region(keyWestCenter)=="KEY WEST"&&land(keyWestCenter)&&openAt(cargo[5]),
-  "Key West is a traversable story destination");
+ check(region(parrotCoveCenter)=="PARROT COVE"&&land(parrotCoveCenter)&&openAt(cargo[5]),
+  "Parrot Cove is a traversable story destination");
  for(int ending:{1,2,3}){
   g.init();action(g,'p');action(g,'5');
   for(int n=0;n<3;n++){g.me().p=cargo[n];check(openAt(g.me().p),"story point");action(g,'f');}

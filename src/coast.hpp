@@ -7,7 +7,56 @@ vector<Rect> spans;
 vector<array<int,4>> cuts;
 constexpr Rect penCity{7280,320,4800,4800};
 constexpr Rect ruralTown{2520,4700,3240,3240};
-enum MainlandBiome{PineFlatwoods,EvergladesMarsh,MangroveCoast,KeysScrub,CoastalBeach};
+enum StreetKind{Boulevard,Local,Farm};
+struct Street{
+ int x,y,end;bool vertical;StreetKind kind;
+ int radius()const{return kind==Boulevard?84:kind==Local?62:54;}
+ Rect strip(int r)const{
+  return vertical?Rect{x-r,y-r,2*r,end-y+2*r}:Rect{x-r,y-r,end-x+2*r,2*r};
+ }
+};
+// The freight road continues to the airfield. Local streets stop at the
+// warehouse yards and the park rather than cutting through every block.
+constexpr Street cityStreets[]={
+ {7360,320,4800,true,Local},{8000,320,3520,true,Local},
+ {8640,320,11200,true,Boulevard},{9280,960,2880,true,Local},
+ {9920,320,4800,true,Boulevard},{10560,960,3520,true,Local},
+ {11200,320,960,true,Local},{11200,2240,4800,true,Local},{11840,2240,4160,true,Local},
+ {7360,320,11200,false,Local},{7360,960,11200,false,Boulevard},
+ {7360,1600,10800,false,Local},{7360,2240,11840,false,Local},
+ {8000,2880,11840,false,Boulevard},{7360,3520,11200,false,Local},
+ {7360,4160,12480,false,Boulevard},{7360,4800,11200,false,Local}
+};
+constexpr Street countryStreets[]={
+ {1600,5440,6720,false,Boulevard},{2880,6080,4800,false,Local},
+ {2880,6720,4800,false,Farm},{2240,7360,4800,false,Farm},
+ {2240,5440,7360,true,Farm},{2880,5440,7360,true,Farm},{3520,4160,7360,true,Local},
+ {4160,5440,6720,true,Local},{4800,4160,7360,true,Farm},
+ {6720,4800,5440,true,Boulevard},{6720,4800,7360,false,Boulevard}
+};
+bool plannedArea(V p){
+ return penCity.covers(p,1)||ruralTown.covers(p,1)||Rect{5760,5100,1400,700}.covers(p)||
+  Rect{8310,5100,660,3880}.covers(p);
+}
+template<size_t N> const Street* streetAt(const Street (&streets)[N],V p,int radius){
+ const Street *found=nullptr;
+ for(auto &s:streets)if(s.strip(min(radius,s.radius())).covers(p)){
+  if(!found||s.radius()>found->radius())found=&s;
+ }
+ return found;
+}
+const Street* plannedStreet(V p,int radius=100){
+ if(p.x>=7200&&p.y<=11284)if(auto s=streetAt(cityStreets,p,radius))return s;
+ if(p.x<7500&&p.y>=4000&&p.y<7500)return streetAt(countryStreets,p,radius);
+ return nullptr;
+}
+bool mainlandStreet(V p,int radius){
+ if(plannedStreet(p,radius))return true;
+ for(auto r:spans)if(r.covers(p))return true;
+ if(plannedArea(p))return false;
+ return abs(fmod(p.x,640)-320)<radius||abs(fmod(p.y,640)-320)<radius;
+}
+enum MainlandBiome{PineFlatwoods,BlackwaterMarsh,MangroveCoast,KeysScrub,CoastalBeach};
 unsigned terrainNoise(int x,int y){
  unsigned n=unsigned(x)*0x9e3779b9u+unsigned(y)*0x85ebca6bu;
  n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);
@@ -32,12 +81,12 @@ MainlandBiome mainlandBiome(V p){
  if(penCity.covers(p))return PineFlatwoods;
  if(ruralTown.covers(p))return PineFlatwoods;
  unsigned n=terrainNoise(int(p.x)/1050,int(p.y)/1050);
- if(p.y>8200&&p.x<12600)return EvergladesMarsh;
+ if(p.y>8200&&p.x<12600)return BlackwaterMarsh;
  if(p.x<2100&&p.y>4700)return MangroveCoast;
  if(p.x>13800)return CoastalBeach;
  if(p.x>10500&&p.y>7000)return KeysScrub;
  if(p.x>8600&&p.y<8500)return PineFlatwoods;
- if((n&7)==0)return EvergladesMarsh;
+ if((n&7)==0)return BlackwaterMarsh;
  if((n&15)==1)return MangroveCoast;
  return PineFlatwoods;
 }
@@ -45,7 +94,7 @@ U mainlandGround(V p){
  auto biome=mainlandBiome(p);
  unsigned n=terrainNoise(int(p.x)/160,int(p.y)/160);
  switch(biome){
-  case EvergladesMarsh:{const U c[]={0x607f4d,0x6c8950,0x718750,0x52734c,0x82905b};return c[n%5];}
+  case BlackwaterMarsh:{const U c[]={0x607f4d,0x6c8950,0x718750,0x52734c,0x82905b};return c[n%5];}
   case MangroveCoast:{const U c[]={0x547d59,0x5b855b,0x6c8e5d,0x52765a,0x7a9564};return c[n%5];}
   case KeysScrub:{const U c[]={0x8f9b69,0x9ca275,0x7f9062,0xaaa77a,0x849267};return c[n%5];}
   case CoastalBeach:{const U c[]={0xd2bf8e,0xcbb987,0xd9c99a,0xc5b583,0xe0cea0};return c[n%5];}
@@ -125,6 +174,7 @@ bool districtRoad(V p){
 }
 bool junction(int x,int y){
  V p{double(x),double(y)};
+ if(plannedArea(p)&&!plannedStreet(p))return false;
  if(!inland(p)||(!districtRoad(p)&&!mainIslandLand(p)))return false;
  if(y>7000&&x>11000)return false;
  if(y>=3860&&x>=14400)return false;
@@ -200,8 +250,9 @@ void expandCoast(){
  for(int z=0;z<9;z++){
   auto [r,name,turf,roof]=zones[z];
   for(int x=640;x<MX;x+=640)for(int y=640;y<MY;y+=640){
+   if(plannedArea({double(x),double(y)}))continue;
    if(!r.covers({x*1.,y*1.},-195)||(y<1920&&(x<2540||(x>5780&&x<8320))))continue;
-   if(z==5&&x>=14000)continue;
+   if(z==5)continue;
    int n=(x/640*23+y/640*17+z*3)%37;
    if((z==7||(y>=3840&&z==2)||(z==0&&y>=3800))&&n%3)continue;
    if(z==3&&n%2)continue;
