@@ -91,8 +91,30 @@ int tests(bool images){
   for(int i=0;i<Music::fadeFrames;i++)music.sample(Music::Off);
   fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
   check(all_of(audio.begin(),audio.end(),[](int16_t sample){return sample==0;}),"music can be switched off independently");
-  motor=100;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));motor=0;
-  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"sound effects remain audible with music off");
+  check(vehicleAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds"),
+   "vehicle engine and siren loops load");
+  vehicleAudio.engineSpeed=100;vehicleAudio.engineLevel=1000;
+  fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"engine sounds remain audible with music off");
+  vehicleAudio.engineLevel=0;vehicleAudio.engineGain=0;vehicleAudio.sirenLevel=1000;
+  fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"police sirens remain audible with music off");
+  vehicleAudio.sirenLevel=0;vehicleAudio.sirenGain=0;
+  bool oldTerrain=terrainOnly;terrainOnly=true;
+  g.parking.clear();g.traffic.clear();g.cops.clear();g.mounted=-1;g.chapter=Game::NoStory;
+  V listener=g.me().p;g.parking.push_back({ParkedCar,listener,0});g.mounted=0;
+  auto idle=vehicleSoundState(g,true);
+  g.parking[0].speed=180;
+  auto driving=vehicleSoundState(g,true);
+  g.cops.push_back({listener+V{300,0},0});
+  auto near=vehicleSoundState(g,true);
+  g.cops[0].p=listener+V{2000,0};
+  auto far=vehicleSoundState(g,true);
+  g.cops[0].foot=true;
+  check(idle.engine==1000&&idle.speed==0&&driving.speed==180,"vehicle sound follows engine speed including idle");
+  check(near.siren>0&&far.siren==0&&vehicleSoundState(g,false).siren==0,
+   "pursuit sirens fade with distance and stay silent outside gameplay");
+  g.parking.clear();g.cops.clear();g.mounted=-1;terrainOnly=oldTerrain;g.init();
   Music missing;
   check(!missing.loadTrack(Music::Country,"/nonexistent-race-and-chase-music.wav")&&
    !missing.available(Music::Country)&&missing.sample(Music::Country)==pair<int,int>{0,0},

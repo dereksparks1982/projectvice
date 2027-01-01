@@ -90,25 +90,22 @@ bool loadSave(Game &g,string path){
 #include "music.hpp"
 #include "radio.hpp"
 #include "title.hpp"
-atomic<int> fx{},motor{};atomic<bool> siren{},silent{};
+#include "vehicle_audio.hpp"
+atomic<int> fx{};atomic<bool> silent{};
 void sound(void*,uint8_t* data,int n){
- static int tick=0,kind=0;static unsigned k=0,rand=387;static double phase=0;
+ static int tick=0,kind=0;static unsigned rand=387;
  if(int t=fx.exchange(0)){tick=0;kind=t;}
- auto* dest=(int16_t*)data;int engine=motor;bool police=siren,mute=silent;
+ auto* dest=(int16_t*)data;bool mute=silent;
  static int voice=-1;static size_t cursor=0;
  int line=voices.request.exchange(-1);
  if(line>=0){voice=line;cursor=0;}
  int left=voices.left,right=voices.right,track=music.selected;
- for(int i=0;i<n/4;i++,k++){
+ for(int i=0;i<n/4;i++){
  auto [musicLeft,musicRight]=music.sample(track);
  auto [radioLeft,radioRight]=radio.sample();musicLeft+=radioLeft;musicRight+=radioRight;
- double sample=0;
+ double sample=vehicleAudio.sample();
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
- if(engine){
- phase+=2*PI*(50+engine*.32)/44100.;
- sample+=810*sin(phase)+335*sin(phase*2)+135*noise;}
- if(police)sample+=480*sin(k*.102+240*sin(k*.00019));
  if(kind&&tick<9500){
  double t=tick/44100.;tick++;
  double freq=kind==1?780:kind==2?132:kind==3?(tick<4200?440:660):78;
@@ -383,6 +380,7 @@ int run(bool smoke){
  if(!tex){cerr<<SDL_GetError()<<endl;SDL_Quit();return 4;}
  if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
  bool titleMusicReady=music.prepare();
+ vehicleAudio.prepare(fs::read_symlink("/proc/self/exe").parent_path()/"assets"/"sounds");
  fs::path radioRoot;
  if(const char *home=getenv("HOME"))radioRoot=fs::path(home)/"Music"/"Radio Stations";
  if(const char *custom=getenv("RC9_RADIO_DIR"))radioRoot=custom;
@@ -494,6 +492,9 @@ int run(bool smoke){
   {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
+  auto vehicleSound=vehicleSoundState(g,!title&&g.view!=8);
+  vehicleAudio.engineSpeed=vehicleSound.speed;vehicleAudio.engineLevel=vehicleSound.engine;
+  vehicleAudio.sirenLevel=vehicleSound.siren;
   int chosen=title?Music::Title:manualMusic?manualMusic:regionalMusic(g.view==8?g.camera:g.me().p);
   if(g.radioOn&&!title&&g.view!=8&&g.mounted>=0){
    int station=radio.find(g.radioStation);

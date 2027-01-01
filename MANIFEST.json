@@ -14,6 +14,8 @@
   "country.wav",
   "swamp.wav",
   "island.wav",
+  "assets/sounds/engine-v8.wav",
+  "assets/sounds/police-siren.wav",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
@@ -22,6 +24,7 @@
   "licenses/libsamplerate.txt",
   "licenses/80s-synth-wave.txt",
   "licenses/regional-music.txt",
+  "licenses/fx-sounds-cc0.txt",
   "vendor/box2d/LICENSE",
   "vendor/carphysics2d/LICENSE",
   "vendor/tracy/LICENSE",
@@ -33,6 +36,7 @@
  "source": [
   "build.sh",
   "src/driving.hpp",
+  "src/vehicle_audio.hpp",
   "src/reference.hpp",
   "src/city_presets.hpp",
   "vendor/box2d/src/distance.c",

@@ -1,5 +1,6 @@
 # Businesses, public phones, weapons and refuge
 
+- Added engine sounds for nearby traffic and the player's car, plus distance-based sirens for active police cars.
 - Traffic no longer guarantees braking for Ray: some drivers yield, others keep going. Vehicle impacts knock Kit down briefly before she resumes following.
 - Town buildings are now several tiles across, much bigger than cars.
 - Knocked down or killed people drop cash (walk over it) and any weapon they carried.
