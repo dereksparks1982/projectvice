@@ -261,7 +261,11 @@ void blankScene(Game &g){
  }
  if(terrainOnly){
   if(g.kitWith){
-   if(g.mounted<0)person(g.kitAt,pink,g.kitAngle,g.kitSteps,1);
+   if(g.mounted<0){
+    if(g.s.time<g.kitDownUntil){
+     if(visible(g.kitAt)){Stamp body(g.kitAt,g.kitAngle);body.r(-20,-6,42,12,ink);body.r(-18,-4,15,8,0x343448);body.r(-2,-5,17,10,pink);body.r(15,-4,7,8,0xd69c78);}
+    }else person(g.kitAt,pink,g.kitAngle,g.kitSteps,1);
+   }
    else if(visible(g.me().p)&&openTopped(g.parking[g.mounted].type)){
     Stamp seats(g.me().p,g.me().a);
     for(int side:{-8,3}){seats.r(-8,side,7,6,ink);seats.r(-7,side+1,5,4,side<0?0x513449:pink);}

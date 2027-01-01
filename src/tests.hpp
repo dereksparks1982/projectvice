@@ -645,6 +645,26 @@ int tests(bool images){
    int cash=g.me().money,amount=g.cashDrops[0].amount;g.me().p=where+V{16,14};g.cashTick();
    check(g.me().money==cash+amount&&g.cashDrops.empty(),"walking over dropped cash picks it up");
    g.me().money=cash;g.casualties.clear();g.groundWeapons.resize(weapons);
+   V kitAt=g.kitAt;double down=g.kitDownUntil;
+   auto crosses=g.roadCrosses;
+   g.traffic.clear();g.parking.clear();g.people.clear();g.roadCrosses.clear();
+   g.me().p=where+V{100,0};g.kitAt=where+V{100,80};g.kitDownUntil=0;
+   jammed.color=0;
+   double impatient=g.roomAhead(where,{1,0},&jammed);
+   jammed.color=1;
+   check(impatient>1000&&g.roomAhead(where,{1,0},&jammed)<100,
+    "some drivers yield to Ray in the street but others keep driving");
+   g.hitKit(where,where+V{200,0},0,180);
+   check(g.kitDownUntil==0,"a car passing beside Kit does not knock her down");
+   g.kitAt=where+V{100,0};
+   g.hitKit(where,where+V{200,0},0,180);
+   V fallen=g.kitAt;g.kitTick(1);
+   check(g.kitDownUntil>g.s.time&&(g.kitAt-fallen).len()==0,
+    "a car crossing Kit knocks her down and pauses following");
+   g.kitDownUntil=g.s.time-.1;g.me().p=where+V{200,0};g.kitTick(.1);
+   check((g.kitAt-fallen).len()>0,"Kit resumes following after recovering from an impact");
+   g.kitAt=kitAt;g.kitDownUntil=down;
+   g.roadCrosses=crosses;
    g.traffic=traffic;g.people=people;g.parking=parking;g.mounted=ride;g.cityRng=rng;g.me().p=at;g.kitWith=kit;
   }
   g.mounted=-1;g.storyTick(1/60.);

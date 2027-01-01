@@ -744,6 +744,7 @@ void streetDrive(Controls c,double dt){
  bool hard=abs(v.speed)>170;
  if(!rideGround(q,v.type,v.type==ParkedCar?14:8)){v.speed=v.lateral=0;if(hard)damageVehicle(v);return;}
  if(carBlocks(v.p,q,v.angle,&v)){v.speed*=-.25;v.lateral=0;if(hard)damageVehicle(v);return;}
+ hitKit(v.p,q,v.angle,v.speed);
  for(auto &person:people)if(person.hp>0&&abs(v.speed)>65&&(person.p-q).len()<24)injurePerson(person);
  double moved=(q-v.p).len();
  if(!cycle&&v.type!=Airboat)churnMud(v,c,dt,moved);

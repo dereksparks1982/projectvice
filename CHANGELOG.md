@@ -1,8 +1,9 @@
 # Businesses, public phones, weapons and refuge
 
+- Traffic no longer guarantees braking for Ray: some drivers yield, others keep going. Vehicle impacts knock Kit down briefly before she resumes following.
 - Town buildings are now several tiles across, much bigger than cars.
 - Knocked down or killed people drop cash (walk over it) and any weapon they carried.
-- Traffic stops for pedestrians instead of running them over.
+- Some traffic drivers stop for pedestrians instead of running them over.
 - The radio only plays in a vehicle and cuts out when you get out.
 - Carjacking drags the driver out, and Kit drags out a passenger; they get up and run.
 - Cars no longer drive through each other to clear jams; a hopelessly stuck driver leaves the road.

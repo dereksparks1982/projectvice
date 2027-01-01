@@ -30,6 +30,7 @@ double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
 int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
+double kitDownUntil=0;
 vector<RoadLine> lines;
 vector<RoadNode> nodes;
 vector<RoadCross> roadCrosses;
@@ -110,7 +111,7 @@ void buildStreets(){
 void beginCity(){
  traffic.clear();people.clear();reports.clear();hunters.clear();knownCoats.clear();knownCars.clear();gpsLine.clear();
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
- nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
+ nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;kitDownUntil=0;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
  groundWeapons.clear();cashDrops.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
@@ -174,6 +175,7 @@ void startInCamaro(){
 }
 void kitTick(double dt){
  if(!kitWith)return;
+ if(s.time<kitDownUntil)return;
  V p=me().p;
  if(mounted>=0||(p-kitAt).len()>600){kitAt=p;return;}
  if((p-kitAt).len()>46)stepToward(kitAt,p,150,dt,kitAngle,kitSteps);
@@ -242,9 +244,13 @@ double roomAhead(V p,V heading,const TrafficAuto *self){
  // gap; otherwise perpendicular drivers can deadlock an intersection.
  for(auto &car:traffic)if(&car!=self&&dir(car.angle).dot(heading)>.85)obstacle(car.p,72);
  for(auto &v:parking)if(self||mounted<0||&v!=&parking[mounted])obstacle(v.p,72);
- if(self)obstacle(me().p,mounted>=0?72:44);
- // Drivers stop for people instead of mowing them down.
- if(self)for(auto &person:people)if(person.hp>0)obstacle(person.p,44);
+ if(self&&mounted>=0)obstacle(me().p,72);
+ // Some drivers yield to pedestrians; others do not react in time.
+ if(self&&(self->color&1)){
+  if(mounted<0)obstacle(me().p,44);
+  if(kitWith&&mounted<0&&s.time>=kitDownUntil)obstacle(kitAt,44);
+  for(auto &person:people)if(person.hp>0)obstacle(person.p,44);
+ }
  for(auto &c:roadCrosses){
   V d=c.p-p;if(abs(d.x)>320||abs(d.y)>320)continue;
   if(!lines[c.a].kind||!lines[c.b].kind)continue;
@@ -279,6 +285,17 @@ bool carBlocks(V from,V to,double angle,const void *self){
  if(medical.active&&&medical!=self&&hit(medical.p,medical.angle))blocked=true;
  return blocked;
 }
+void hitKit(V from,V to,double angle,double speed){
+ if(!kitWith||mounted>=0||s.time<kitDownUntil||(to-from).len()<.001)return;
+ V forward=dir(angle),side=forward.left(),offset=kitAt-from,move=to-from;
+ double along=offset.dot(forward),across=offset.dot(side);
+ double travel=move.dot(forward),drift=move.dot(side);
+ if(along<min(0.,travel)-42||along>max(0.,travel)+42||
+    across<min(0.,drift)-24||across>max(0.,drift)+24)return;
+ kitDownUntil=s.time+2;
+ kitAngle=angle;
+ note(abs(speed)>65?"KIT: WATCH WHERE YOU'RE DRIVING!":"KIT: HEY! WATCH IT!",3);
+}
 void trafficTick(double dt){
  for(auto &car:traffic){
   // Cars never drive through each other; hopeless jams are cleared below instead.
@@ -303,6 +320,7 @@ void trafficTick(double dt){
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
   if(carBlocks(old.p,car.p,car.angle,&car)){car=old;car.v=0;continue;}
+  hitKit(old.p,car.p,car.angle,car.v);
   for(auto &person:people)if(person.hp>0&&car.v>65&&(person.p-car.p).len()<24)injurePerson(person);
   if(mounted>=0){
    auto &mine=parking[mounted];
