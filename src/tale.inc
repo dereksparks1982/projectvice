@@ -158,7 +158,7 @@ bool swapSeats(){
  s.tale.seat=!s.tale.seat;s.tale.stuck=s.tale.back=0;mouse.cancel();
  note(s.tale.seat?"KIT DRIVES   /   MOUSE TO SHOOT":"YOU DRIVE   /   KIT SHOOTS",3);return true;
 }
-Controls kitDriving(Controls c,double dt){
+Controls kitSteering(Controls c,double dt){
  if(!shotgun()||c.x||c.y||c.fast)return c;
  auto &a=car();auto &t=s.tale;
  if(route.size()<2){c.fast=true;return c;}

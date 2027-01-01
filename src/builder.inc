@@ -652,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -707,6 +707,7 @@ void beginRidePreview(){
 }
 void mountStreetVehicle(){
  auto &p=me();
+ if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
  if(mounted>=0){
   auto &v=parking[mounted];
   if(abs(v.speed)>12){note("STOP FIRST");return;}
@@ -730,6 +731,7 @@ void streetDrive(Controls c,double dt){
  bool cycle=v.type==ParkedCycle;
  double top=cycle?(c.fast?185.:128.):v.type==ParkedMotor?320.:v.type==SwampBuggy?190.:v.type==Airboat?220.:265.;
  if(v.hp<=0){v.speed=v.lateral=0;return;}
+ if(v.flat){top*=.45;v.angle+=dt*.12*clamp(v.speed/200.,-1.,1.);}
  V q;
  if(cycle||v.type==Airboat){
   v.speed=clamp(v.speed-c.y*dt*(cycle?105.:185.),-top*.35,top);
@@ -737,6 +739,12 @@ void streetDrive(Controls c,double dt){
   v.angle+=c.x*dt*(cycle?3.6:2.5)*clamp(v.speed/38.,-1.,1.);
   q=v.p+dir(v.angle)*(v.speed*dt);
  }else q=rollVehicle(v,c,dt,top);
+ // The opening chase is penned to the road: the shoulder acts as a wall.
+ if((chapter==Chase||chapter==Roadblock)&&editedRoad(v.p)&&!editedRoad(q)){
+  V along{q.x,v.p.y},across{v.p.x,q.y};
+  if(editedRoad(along))q=along;else if(editedRoad(across))q=across;else{v.speed=v.lateral=0;return;}
+  v.speed*=pow(.3,dt);v.lateral=0;
+ }
  // Hitting something flat out does real damage.
  bool hard=abs(v.speed)>170;
  if(!rideGround(q,v.type,v.type==ParkedCar?14:8)){v.speed=v.lateral=0;if(hard)damageVehicle(v);return;}
@@ -1187,6 +1195,7 @@ void blankKey(int key){
   if(!view&&key=='x'&&autopilot){autopilot=false;note("AUTOPILOT OFF");}
   if(!view&&key=='g')throwGrenade(mouseWorld());
   if(!view&&key=='h')toggleLights();
+  if(!view&&key=='y')toggleJob();
   if(!view&&(key=='['||key==']')){
    streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;cameraManual=true;
    note("CAMERA ROTATED / C ALIGNS TO ROAD");

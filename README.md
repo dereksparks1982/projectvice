@@ -32,6 +32,10 @@ The retro title screen flashes **INSERT COIN**; press **Enter** or click to star
 
 **Race tracks:** the GPS map marks a dirt figure-8 near Mangrove Cove, a paved oval near Pen City, a drag strip at the closed military base past Cayo Vista and a mud run in the swamp. Drive to a start line and press **T** to pay the entry fee and race; **T** again forfeits. Lose any police first. On the drags, don't move before the lights.
 
+**Opening chase:** Kit drives while you click to shoot; Ray can't hit anything, so she takes the gun and hands you the wheel. Stay on the road, survive the spike strip, bail at the roadblock, hide in the swamp, then follow the arrow to the swamp buggy.
+
+**Side jobs:** a taxi, police cruiser and fire truck are parked at Mangrove Cove. Get in one (any cruiser or dispatched cab also works) and press **Y** for fares, vigilante or fire calls; **Y** again quits.
+
 **Driving and mud:** vehicles build speed through gears, slide when turned hard and grip differently on pavement, gravel, dirt, grass and mud; **Space** is the handbrake. In mud you can bog down and leave ruts: rock between forward and reverse to get out.
 
 The reference-based map opens centered on the peninsula. Select and reshape its reconstructed road paths, remove individual building cells and vegetation, paint terrain, or add new objects. Terrain colors and details are generated rather than copied from the supplied image; ground details and overview labels are not individual objects. The classic base retains the original terrain at 7.125 times the original distances. Both use a 237,120 by 525,312 world-unit canvas (7,410 by 16,416 editor cells). Vehicles, traffic and the opening chapter appear only in playtest.

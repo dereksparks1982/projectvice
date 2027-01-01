@@ -69,9 +69,11 @@ void grenadeTick(){
  }
  grenadeBlasts.erase(remove_if(grenadeBlasts.begin(),grenadeBlasts.end(),[&](const Shot &blast){return s.time>=blast.until;}),grenadeBlasts.end());
 }
-bool gpsActive(){return hasDestination||(chapter>=Chase&&chapter<=Impound);}
-V gpsTarget(){return hasDestination?gpsGoal:storyGoal();}
+bool gpsActive(){return job.kind||hasDestination||(chapter>=Chase&&chapter<=Impound);}
+V gpsTarget(){return job.kind?job.p:hasDestination?gpsGoal:storyGoal();}
 string gpsTask(){
+ if(job.kind)return jobTask();
+ if(kitDriving)return "SHOOT THE COPS";
  if(hasDestination)return autopilot?"AUTOPILOT":"DESTINATION";
  if(chapter==Chase)return "ESCAPE THE COPS";
  if(chapter==Roadblock)return "ROADBLOCK / F TO BAIL";

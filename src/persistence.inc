@@ -291,6 +291,8 @@ bool readSave(int slot){
  if(!yards.size()&&!records.empty())return false;
  worldClock=clock;me().money=money;bag().coat=clamp(coat,0,3);health=life;chapter=part;cops.clear();
  parking=move(cars);towed=move(records);mounted=ride;kitWith=kit;
+ // Rebuilding the city restarted the opening; drop its live state.
+ kitDriving=autopilot=hasDestination=spikesDown=false;gpsLine.clear();placeJobCars();
  me().p=camera=kitAt=at;me().a=angle;me().car=-1;
  feud=hunted;feudOver=over;bossOut=boss;crewDown=down;huntAt=s.time+hunt;lastKnown=known;
  knownCoats=move(coats);knownCars=move(rides);

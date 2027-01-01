@@ -113,7 +113,7 @@ void beginCity(){
  nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;cameraManual=mouse.held=false;
  groundWeapons.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
- arrestedUntil=0;queuedTraffic=false;casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
+ arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
  streetStars=0;streetSurrenderAsked=false;file().yielded=false;policeUnseen=0;grenades.clear();grenadeBlasts.clear();autoSqueezeUntil=0;
  cityLive=terrainOnly&&!roadPaths.empty();
  towed.clear();tow={};yards.clear();worldClock=0;autosaveAt=s.time+autosaveEvery;menuPage=menuRow=0;confirmNew=false;
@@ -128,6 +128,7 @@ void beginCity(){
  me().money=max(me().money,200);
  if(referenceCanvas())startInCamaro();
  placeEscapeVehicles();
+ placeJobCars();
  V p=me().p;
  int n=nearestNode(p,900);
  if(n<0&&!startSet&&!nodes.empty()){
@@ -389,6 +390,7 @@ void autoDrive(double dt){
  v.p=me().p=q;me().a=v.angle;v.speed=autoSpeed;v.travel+=step;
 }
 void driveTick(Controls c,double dt){
+ if(kitDriving){autoDrive(dt);return;}
  if(autopilot&&(c.x||c.y||c.fast)){autopilot=false;note("AUTOPILOT OFF / YOU HAVE THE WHEEL");}
  if(parking[mounted].hp<=0){
   parking[mounted].speed=autoSpeed=0;autopilot=false;
@@ -508,6 +510,7 @@ void cityTick(double dt){
   if(workers<2&&s.time-sceneTime>60)spawnPerson(CallGirl,p,560,1200);
  }
  raceTick(dt);
+ jobTick(dt);
  trafficTick(dt);
  kitTick(dt);
  gunTick(dt);
@@ -590,6 +593,13 @@ void hurtCop(Cop &c){
 // A bullet flies toward the chosen spot and stops at the first thing in its way.
 void shoot(V aim){
  if(!cityLive||!simulationSpeed||s.time<shotReady||s.time<arrestedUntil||file().yielded)return;
+ if(kitDriving){
+  // Ray's shots go wide every time.
+  V p=me().p,d=aim-p;if(d.len()<20)return;
+  shotReady=s.time+.35;tone=5;
+  shots.push_back({p,aim+d.unit().left()*(++rayShots%2?60.:-60.),s.time+.08});return;
+ }
+ if(kitWith&&chapter>=Chase&&chapter<=Swamp){note("KIT HAS THE ONLY GUN",2);return;}
  if(belt().weapon==Fists||!(bag().carried&bit(belt().weapon))){note("NO WEAPON / F TO PICK ONE UP");return;}
  if(belt().weapon==Grenade){throwGrenade(aim);return;}
  if(copsSee())streetStars=max(streetStars,2);
@@ -630,7 +640,7 @@ void shoot(V aim){
 }
 // Kit fires back at whichever cop is closest while they are on your tail.
 void kitShoot(){
- if(!kitWith||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady||s.time<arrestedUntil||file().yielded)return;
+ if(!kitWith||kitDriving||chapter<Chase||chapter>Swamp||hidden>0||s.time<kitReady||s.time<arrestedUntil||file().yielded)return;
  V from=mounted>=0?me().p:kitAt;
  Cop *target=nullptr;double best=480;
  for(auto &c:cops)if(c.hp>0&&(c.p-from).len()<best){best=(c.p-from).len();target=&c;}
@@ -672,6 +682,7 @@ void mapBounds(V &corner,double &scale)const{
 }
 void openRouteMap(){
  if(!cityLive){note("DRAW SOME ROADS FIRST");return;}
+ if(kitDriving){note("KIT IS DRIVING / KEEP SHOOTING");return;}
  phoneOpen=false;view=view==3?0:3;
 }
 void pickDestination(V screen){

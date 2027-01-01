@@ -1,5 +1,7 @@
 # Businesses, public phones, weapons and refuge
 
+- Opening chase: Kit drives until Ray's missed shots make her swap seats; spike strip, road-only driving and an arrow to the swamp buggy.
+- Taxi, vigilante and fire jobs (**Y**), with vehicles parked at Mangrove Cove.
 - New driving feel: gears, momentum, sliding and separate grip for pavement, gravel, dirt, grass and mud, with bogging and ruts.
 - A fourth race, the Glades Mud Run, against AI in the swamp.
 - Three playable race tracks, marked on the GPS map: a dirt figure-8 near Mangrove Cove, a paved oval near Pen City and a drag strip at a closed military base past Cayo Vista. Press **T** at a start line with a car to pay the entry fee and race; T again forfeits.

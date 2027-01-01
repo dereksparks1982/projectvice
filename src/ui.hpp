@@ -291,6 +291,21 @@ void blankScene(Game &g){
    }
    if(unit.phase==1||unit.phase==2)person(unit.medic,ice,unit.angle,g.s.time,1);
   }
+  if(g.spikesDown&&g.chapter==Game::Roadblock&&visible(g.spikeAt))
+   for(int y=-96;y<96;y+=12){
+    box(int(g.spikeAt.x)-5,int(g.spikeAt.y)+y,11,10,ink);box(int(g.spikeAt.x)-2,int(g.spikeAt.y)+y+3,5,4,cream);
+   }
+  if(g.job.kind&&visible(g.job.p)){
+   V q=g.job.p;
+   if(g.job.kind==Game::VigilanteJob)vehicle({q,g.job.angle,0,0x792f3au,0},false,false);
+   else if(g.job.kind==Game::FireJob)
+    for(int i=0;i<9;i++){
+     int flick=int(g.s.time*12+i*5)%9;
+     box(int(q.x)-30+i%3*22,int(q.y)-30+i/3*20-flick,14+flick,14+flick,flick%2?gold:red);
+    }
+   else if(!g.job.stage)person(q,gold,0,g.s.time,1);
+   box(int(q.x)-4,int(q.y)-44,9,9,gold,ink,2);
+  }
   if(g.chapter>=Game::Swamp&&g.chapter<=Game::Impound&&visible(g.storyGoal())){
    V q=g.storyGoal();box(int(q.x)-18,int(q.y)-18,36,36,mint,ink,3);
   }
@@ -363,7 +378,7 @@ void storyArrow(Game &g){
  if(age<0||age>=3.6||fmod(age,.6)>=.4)return;
  V way{0,1};
  if(!g.arrowDown){
-  V d=g.roadblockAt-g.me().p;double a=g.streetCameraAngle,c=cos(a),s=sin(a);
+  V d=g.storyGoal()-g.me().p;double a=g.streetCameraAngle,c=cos(a),s=sin(a);
   V screen{d.x*c+d.y*s,d.y*c-d.x*s};
   way=abs(screen.x)>abs(screen.y)?V{screen.x<0?-1.:1.,0}:V{0,screen.y<0?-1.:1.};
  }

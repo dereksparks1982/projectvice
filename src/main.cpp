@@ -183,7 +183,7 @@ void action(Game&g,int key){
   if(key=='7'||key=='8'){g.bank(key=='7');return;}
   if(key=='9'){g.view=14;return;}
   switch(key){
-   case '1':g.job();break;case '2':g.taxi();break;case '3':g.view=3;g.mapPan={};break;
+   case '1':g.takeDelivery();break;case '2':g.taxi();break;case '3':g.view=3;g.mapPan={};break;
    case '4':{auto &h=g.other();g.view=0;g.note(names[1-g.s.active]+"   /   "+region(h.p)+"   /   "+g.occupation(1-g.s.active));break;}
   }return;
  }

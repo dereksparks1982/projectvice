@@ -324,7 +324,7 @@ int tests(bool images){
  check(save(g,file),"second save creates backup");
  ofstream(file,ios::binary|ios::trunc)<<"bad";check(!loadSave(copy,file),"reject damaged primary");check(loadSave(copy,file+".bak"),"recover valid backup");
  fs::remove(file);fs::remove(file+".bak");fs::remove(tmp);
- g.init();run(1.5);g.enter();g.job();run(30,{0,-1});cout<<"Long drive: "<<g.me().p.x<<" / "<<g.me().p.y<<endl;
+ g.init();run(1.5);g.enter();g.takeDelivery();run(30,{0,-1});cout<<"Long drive: "<<g.me().p.x<<" / "<<g.me().p.y<<endl;
  check(g.me().p.x>5900,"cross to port by road");check(g.me().job==-1&&g.me().money==380,"delivery at actual curb");
  g.init();unsigned r=44;
  for(int j=0;j<300;j++){
@@ -553,19 +553,31 @@ int tests(bool images){
    for(int i=0;i<60;i++)g.streetDrive({0,-1},1/60.);
    check((g.parking[car].p-g.parking.back().p).len()>60,"a car cannot drive through another car");
    g.parking.pop_back();g.parking[car].speed=0;g.parking[car].p=g.me().p=start;
-
+   // Ray's shots all miss while Kit drives, then she takes the gun.
    g.cops.push_back({start+dir(heading)*-200.,heading});
-   for(int i=0;i<8;i++){g.s.time+=.3;g.shoot(g.cops[0].p);}
-   check(g.cops[0].hp==0&&!g.shots.empty(),"shooting at the clicked spot wrecks a cruiser");
-   g.cops[0].hp=8;
+   check(g.kitDriving,"the chase opens with Kit driving");
+   for(int i=0;i<6;i++){g.s.time+=.4;g.shoot(g.cops[0].p);}
+   g.storyTick(1/60.);
+   check(g.cops[0].hp==8&&!g.kitDriving,"Ray keeps missing until Kit hands him the wheel");
+   g.s.time+=1;g.shots.clear();g.shoot(g.cops[0].p);
+   check(g.shots.empty(),"Ray drives without a gun");
    for(int i=0;i<2;i++){g.s.time+=1;g.kitShoot();}
    check(g.cops[0].hp==7,"Kit shoots back at chasing cops");
-   g.s.time+=1;g.shots.clear();
+   {
+    V kept=g.parking[car].p;
+    g.parking[car].p=start;g.parking[car].angle=heading;g.parking[car].speed=200;
+    V off=start;
+    for(int i=0;i<120;i++){g.parking[car].angle=heading+PI/2;g.parking[car].speed=200;g.streetDrive({0,-1},1/60.);off=g.parking[car].p;}
+    check(editedRoad(off),"the opening chase cannot leave the road");
+    g.parking[car].p=kept;g.parking[car].angle=heading;g.parking[car].speed=g.parking[car].lateral=0;g.me().p=kept;
+   }
+   g.chapter=Game::NoStory;g.s.time+=1;g.shots.clear();
    Event click{};click.type=0x401;click.scan=1;click.key=700;int y=200;memcpy(click.tail,&y,4);
    pointerEvent(g,click);
    const bool fired=g.mouse.held&&!g.shots.empty();
    click.type=0x402;pointerEvent(g,click);
    check(fired&&!g.mouse.held,"clicking fires from the car and releasing stops");
+   g.chapter=Game::Chase;
   }
   g.me().p=g.parking[g.mounted].p=start+V{1200,0};g.storyTick(1/60.);
   check(g.chapter==Game::Chase&&(g.me().p-start).len()<1&&g.rewindUntil>g.s.time,"the wrong way rewinds to the start");
@@ -577,6 +589,8 @@ int tests(bool images){
   g.parking[g.mounted].cargo.push_back({Snub,3,7,2,1});
   g.me().p=g.parking[g.mounted].p=g.roadblockAt+V{700,0};g.storyTick(1/60.);
   check(g.chapter==Game::Roadblock&&g.arrowDown,"a roadblock stops the run part way");
+  g.me().p=g.parking[g.mounted].p=g.spikeAt;g.storyTick(1/60.);
+  check(g.parking[g.mounted].flat,"the spike strip flattens tires");
   int west=0,east=0;
   for(auto &car:g.traffic)if(car.roadblockQueue)(car.way<0?west:east)++;
   check(west>=3&&east>=3,"the roadblock creates civilian queues on both approaches");
@@ -676,7 +690,29 @@ int tests(bool images){
   }
   check(!g.readSave(3)&&g.me().money==88,"a truncated new save leaves the current game unchanged");
   fs::remove_all(g.saveDir);g.saveDir.clear();g.worldClock=0;
-  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
+  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();g.kitDriving=false;
+  // The side jobs run from their own vehicles at Mangrove Cove.
+  {
+   int ran=0;
+   for(int i=0;i<int(g.parking.size());i++){
+    g.mounted=i;int kind=g.jobVehicle();
+    if(!kind){g.mounted=-1;continue;}
+    g.me().p=g.parking[i].p;g.toggleJob();
+    if(g.job.kind!=kind){g.mounted=-1;continue;}
+    const int money=g.me().money;
+    for(int step=0;step<600&&!g.job.done;step++){
+     g.s.time+=1/60.;g.parking[i].speed=kind==Game::VigilanteJob?100:0;
+     g.parking[i].p=g.job.p;g.jobTick(1/60.);
+     if(kind==Game::VigilanteJob)g.s.time+=.1;
+    }
+    if(g.job.done&&g.me().money>money)ran|=1<<kind;
+    g.toggleJob();g.mounted=-1;
+   }
+   check(ran==((1<<Game::TaxiJob)|(1<<Game::VigilanteJob)|(1<<Game::FireJob)),
+    "taxi, vigilante and fire jobs can each be completed and pay");
+  }
+  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();g.kitDriving=false;
+  g.autopilot=g.hasDestination=false;
   for(V town:{V{222,213},V{725,302},V{463,383},V{481,711}})
    check(g.planRoute(imageMapOrigin()+town*imageScale),"autopilot routes from the start to each region");
   // Enter the drags, cross the line first and collect the prize.
@@ -710,7 +746,7 @@ int tests(bool images){
    check(g.bog>.6,"spinning wheels bog down in mud");
    car.speed=car.lateral=0;g.bog=0;g.ruts.clear();
   }
-  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();
+  g.startEdit();g.playDraft();g.chapter=Game::NoStory;g.cops.clear();g.kitDriving=false;
   // Drive the whole way to the city through live traffic.
   g.planRoute(imageMapOrigin()+V{725,302}*imageScale);
   for(int i=0;i<60*600&&g.autopilot;i++)g.blankUpdate({},1/60.);

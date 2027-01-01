@@ -112,6 +112,7 @@ struct Game {
  #include "gps.inc"
  #include "race.inc"
 #include "handling.inc"
+#include "jobs.inc"
  void init(unsigned seed=79){
   *this=Game{};s.seed=seed;
   if(terrainOnly){
@@ -301,7 +302,7 @@ struct Game {
    view=4;pins=-1;aim=0;return;}
   view=2;
  }
- void job(){
+ void takeDelivery(){
   if(me().job>=0){me().job=-1;note("JOB RETURNED TO DISPATCH");}
   else if(destination()>=0)note("FINISH YOUR RIDE FIRST");
   else{
@@ -350,7 +351,7 @@ struct Game {
    p.breakTime=0;
    if(file().yielded){file().yielded=false;file().cuffs=0;note("RESISTING ARREST");}
   }
-  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,kitDriving(c,dt),dt);else stride(c,dt);
+  if(belt().dead>0||file().busted>0||file().yielded){}else if(afloat())sail(c,dt);else if(p.car>=0)drive(p,kitSteering(c,dt),dt);else stride(c,dt);
   streetPreTick(dt);
   for(int i=0;i<s.count;i++)if(s.cars[i].traffic)trafficTick(i,dt);
   streetTick(dt);
