@@ -6,7 +6,9 @@ The creative direction is original top-down pixel art and a grounded, morally gr
 
 ## Terrain-only build
 
-The retro title screen leads to the builder: press **Enter** or click to start. The title plays **80's Synth Wave** by Alex McCulloch (Pro Sensory), used under [CC0](https://creativecommons.org/publicdomain/zero/1.0/); gameplay uses original synthesized music. Both play offline, and **F8** toggles music without muting sound effects. The builder opens with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
+The retro title screen leads to the builder: press **Enter** or click to start. The title plays **80's Synth Wave** by Alex McCulloch (Pro Sensory). The city plays **Funked Up**, Cypress Crossing **Jazzy blues**, the swamp **Plomo** and the islands **Reggae**; all are [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings, credited in `licenses/`. Music plays offline. **F8** toggles music without muting sound effects; **F9** cycles automatic, city, country, swamp and island music. Automatic music follows the original map geography, including its 7.125-times scale; a wiped map defaults to city music. Custom towns do not automatically create music boundaries, so use F9 to choose a track for them.
+
+The builder opens with the original terrain and water at 7.125 times the original distances, surrounded on all sides by additional ocean. The canvas is 237,120 by 525,312 world units (7,410 by 16,416 editor cells). No roads, bridges, towns, vehicles, missions or population spawn. Previous saves and world layers are preserved.
 
 Use **+ / -** or the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Click **SET START**, then click open land or road and choose **PLAYTEST**. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
 
@@ -132,7 +134,7 @@ To play, run this separately.
 cd "$HOME/DKLab/Projects/Project Vice" && ./ProjectVice
 ```
 
-Keep `lib/`, `county.map`, `voices.pvs` and `title.wav` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
+Keep `lib/`, `county.map`, `voices.pvs`, `title.wav`, `city.wav`, `country.wav`, `swamp.wav` and `island.wav` alongside the executable. The game runs offline after cloning. Target: x86-64 desktop Linux with glibc 2.38 or later and standard desktop audio, window and input libraries. The executable includes the C++ runtime. SDL2 and libsamplerate ship alongside it. The game can run silently if an audio device is unavailable.
 
 ### First night
 

@@ -56,29 +56,61 @@ int tests(bool images){
    audible&=!track.empty()&&energy>static_cast<long long>(track.size())*100;
    quietSeams&=!track.empty()&&abs(int(track.front()))<20&&abs(int(track.back()))<20;
   }
-  check(audible&&music.tracks[0]!=music.tracks[1],"title and gameplay have distinct audible music");
-  check(music.tracks[0].size()>Music::rate*200*2&&music.tracks[1].size()>Music::rate*30,
-   "the full title track and gameplay arrangement are loaded");
+  check(audible&&music.tracks[0]!=music.tracks[1]&&music.tracks[1]!=music.tracks[2]&&
+   music.tracks[2]!=music.tracks[3]&&music.tracks[3]!=music.tracks[4],
+   "title and regional recordings are distinct and audible");
+  bool fullTracks=music.tracks[0].size()>Music::rate*200*2;
+  for(size_t i=1;i<music.tracks.size();i++)fullTracks&=music.tracks[i].size()>Music::rate*30*2;
+  check(fullTracks,"the full title and regional tracks are loaded");
   check(quietSeams,"music loops begin and end quietly");
   size_t frame=Music::rate*10;
   bool stereoOk=false;
   if(music.tracks[0].size()>frame*2+1){
-   music.playing=1;music.cursor=frame;auto stereo=music.sample(1);
+   music.playing=1;music.gain=Music::fadeFrames;music.cursor=frame;auto stereo=music.sample(1);
    stereoOk=stereo.first==int(music.tracks[0][frame*2])*3/8&&stereo.second==int(music.tracks[0][frame*2+1])*3/8;
   }
   check(stereoOk,"title music preserves both stereo channels");
+  if(music.tracks[Music::Country-1].size()>frame*2+1){
+   auto &country=music.tracks[Music::Country-1];
+   music.playing=Music::Country;music.gain=Music::fadeFrames;music.cursor=frame;
+   auto stereo=music.sample(Music::Country);
+   check(stereo.first==int(country[frame*2])*3/8&&stereo.second==int(country[frame*2+1])*3/8,
+    "regional music preserves both stereo channels");
+  }else check(false,"regional music preserves both stereo channels");
   if(!music.tracks[0].empty()){music.playing=1;music.cursor=music.tracks[0].size()/2-1;music.sample(1);}
   check(!music.tracks[0].empty()&&music.cursor==0,"title music loops after its final stereo frame");
-  music.playing=0;
+  music.playing=0;music.gain=0;
   music.selected=1;array<int16_t,4096> audio{};sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback mixes the title music");
-  auto titleAudio=audio;
-  music.selected=2;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
-  check(audio!=titleAudio&&any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback switches to gameplay music");
+  music.selected=Music::Country;
+  for(int i=0;i<Music::fadeFrames*2+1;i++)music.sample(Music::Country);
+  check(music.playing==Music::Country&&music.gain==Music::fadeFrames,"regional changes fade out and in");
+  fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback mixes regional music");
   music.selected=0;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
+  for(int i=0;i<Music::fadeFrames;i++)music.sample(Music::Off);
+  fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
   check(all_of(audio.begin(),audio.end(),[](int16_t sample){return sample==0;}),"music can be switched off independently");
   motor=100;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));motor=0;
   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"sound effects remain audible with music off");
+  Music missing;
+  check(!missing.loadTrack(Music::Country,"/nonexistent-race-and-chase-music.wav")&&
+   !missing.available(Music::Country)&&missing.sample(Music::Country)==pair<int,int>{0,0},
+   "missing regional music is reported and does not play another track");
+  check(regionalMusic({9680,2720})==Music::City&&regionalMusic({3540,5980})==Music::Country&&
+   regionalMusic({5000,15000})==Music::Swamp&&regionalMusic(parrotCoveCenter)==Music::Island&&
+   regionalMusic({5000,11499})==Music::City&&regionalMusic({5000,11500})==Music::Swamp&&
+   regionalMusic({5000,19749})==Music::Swamp&&regionalMusic({5000,19750})==Music::Island,
+   "city, country town, swamp and islands select their own tracks");
+  terrainOnly=true;
+  check(regionalMusic(terrainWorld({3540,5980}))==Music::Country&&
+   regionalMusic(terrainWorld({5000,15000}))==Music::Swamp&&
+   regionalMusic(terrainWorld(parrotCoveCenter))==Music::Island,
+   "regional music follows scaled terrain geography");
+  worldWiped=true;
+  check(regionalMusic(terrainWorld(parrotCoveCenter))==Music::City,
+   "wiped maps do not inherit old region locations");
+  worldWiped=false;terrainOnly=false;
   titleScreen(0,true,{20,20},true);
   check(buf[375*W+267]==mint&&std::count(buf.begin(),buf.end(),pink)>1000,"title screen draws its neon artwork and start control");
   auto titlePixels=buf;

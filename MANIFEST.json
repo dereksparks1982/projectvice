@@ -10,6 +10,10 @@
   "county.map",
   "voices.pvs",
   "title.wav",
+  "city.wav",
+  "country.wav",
+  "swamp.wav",
+  "island.wav",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
@@ -17,6 +21,7 @@
   "licenses/SDL2.txt",
   "licenses/libsamplerate.txt",
   "licenses/80s-synth-wave.txt",
+  "licenses/regional-music.txt",
   "vendor/box2d/LICENSE",
   "vendor/carphysics2d/LICENSE",
   "vendor/tracy/LICENSE",

@@ -318,7 +318,7 @@ int run(bool smoke){
  }
  g.startEdit();g.workingView();
  if(!smoke&&world.path.empty())g.editStatus="INVALID LAYER / SAVE DISABLED";
- bool loop=true,full=false,title=true,musicEnabled=true;int frames=0;
+ bool loop=true,full=false,title=true,musicEnabled=true;int frames=0,manualMusic=0,missingMusic=0;
  auto started=steady_clock::now(),before=started;double lag=0;
  int result=0;
  while(loop){
@@ -330,6 +330,10 @@ int run(bool smoke){
   if(smoke&&(frames==1||frames==2||frames==3)){
    Event key{};key.type=0x300;
    if(frames==3)key.key=13;else key.scan=65;
+   if(SDL_PushEvent(&key)!=1)result=7;
+  }
+  if(smoke&&((frames>=4&&frames<=7)||frames==9)){
+   Event key{};key.type=0x300;key.scan=66;
    if(SDL_PushEvent(&key)!=1)result=7;
   }
   if(smoke&&frames==8){
@@ -367,6 +371,12 @@ int run(bool smoke){
     if(!title){if(g.view==8)g.editStatus=musicEnabled?"MUSIC ON":"MUSIC OFF";else g.note(musicEnabled?"MUSIC ON":"MUSIC OFF");}
     continue;
    }
+   if(ev.scan==66&&!title){
+    manualMusic=nextMusicOverride(manualMusic);
+    const char* names[]={"MUSIC AUTO","","MUSIC CITY","MUSIC COUNTRY","MUSIC SWAMP","MUSIC ISLAND"};
+    if(g.view==8)g.editStatus=names[manualMusic];else g.note(names[manualMusic]);
+    continue;
+   }
    if(ev.scan==67){g.film=!g.film;g.note(g.film?"FILM EFFECT ON":"FILM EFFECT OFF");continue;}
    if(ev.scan==68){full=!full;SDL_SetWindowFullscreen(window,full?0x1001:0);continue;}
    if(title){if(ev.key==13||ev.key==' ')title=false;else if(ev.key==27||ev.key=='q')loop=false;continue;}
@@ -385,6 +395,10 @@ int run(bool smoke){
   if(smoke&&(frames==10||frames==11)&&g.film!=(frames==11)){
    cerr<<"SDL film toggle check failed"<<endl;result=7;
   }
+  if(smoke&&((frames>=4&&frames<=7)||frames==9)&&
+     manualMusic!=(frames==9?0:frames-2)){
+   cerr<<"SDL music selection check failed"<<endl;result=7;
+  }
   if(smoke&&frames<=3&&(title!=(frames<3)||musicEnabled!=(frames!=1))){
    cerr<<"SDL title or music toggle check failed"<<endl;result=7;
   }
@@ -394,7 +408,14 @@ int run(bool smoke){
   {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
-  music.selected=musicEnabled?(title?1:2):0;
+  int chosen=title?Music::Title:manualMusic?manualMusic:regionalMusic(g.view==8?g.camera:g.me().p);
+  music.selected=musicEnabled?chosen:Music::Off;
+  if(!title&&musicEnabled&&!music.available(chosen)){
+   if(missingMusic!=chosen){
+    if(g.view==8)g.editStatus="MUSIC FILE MISSING";else g.note("MUSIC FILE MISSING");
+    missingMusic=chosen;
+   }
+  }else missingMusic=0;
   {ZoneScopedN("Draw");if(title)titleScreen(duration<double>(t-started).count(),musicEnabled,g.mouse.at,titleMusicReady);else draw(g);}
   {ZoneScopedN("Present");
    if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
