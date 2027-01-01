@@ -652,7 +652,7 @@ struct MapRider{
  bool stopped=false,boarding=false;
 };
 vector<MapRider> riders;
-struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false,associate=false;double recovery=0;int company=-1;};
+struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U color=0xe9864d;int hp=6;bool mine=false,police=false;double idle=0;vector<StoredWeapon> cargo{};bool barricade=false;double lateral=0,shift=0;int gear=0;bool flat=false,associate=false;double recovery=0;int company=-1;bool chopTarget=false;unsigned plate=0,model=0;};
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
@@ -703,7 +703,10 @@ void mountStreetVehicle(){
   if(abs(v.speed)>12){note("STOP FIRST");return;}
   for(int side:{1,-1}){
    V exit=p.p+dir(v.angle).left()*(side*28);
-   if(walk(exit)&&!serviceSolid(exit)){p.p=exit;v.speed=0;mounted=-1;return;}
+   if(walk(exit)&&!serviceSolid(exit)){
+    if(v.color==camaroBlue){hotrodStation=radioStation;hotrodRadioOn=radioOn;writeSettings();}
+    p.p=exit;v.speed=0;mounted=-1;return;
+   }
   }
   note("EXIT BLOCKED");return;
  }
@@ -714,6 +717,8 @@ void mountStreetVehicle(){
  }
  if(mounted<0){if(!takeTrafficCar())note("MOVE CLOSER TO A DOOR OR VEHICLE");return;}
  auto &vehicle=parking[mounted];
+ if(vehicle.color==camaroBlue&&vehicle.mine)radioEntry=2;
+ else if(!vehicle.mine)radioEntry=1;
  if(taxiCompany>=0&&!vehicle.mine&&!vehicle.police&&!vehicle.cab&&vehicle.type==ParkedCar){
   vehicle.associate=true;vehicle.company=taxiCompany;vehicle.recovery=worldClock+30;
  }
@@ -1150,7 +1155,9 @@ void blankUpdate(Controls c,double dt){
  for(int n=0;n<simulationSpeed;n++){s.time+=dt;rideTick(dt);cityTick(dt);}
  if(terrainOnly&&simulationSpeed)checkIncomingCall();
  auto &p=me();
- if(s.time<arrestedUntil){camera=camera+(p.p-camera)*min(1.,dt*6);return;}
+ if(s.time<arrestedUntil||(terrainOnly&&s.time<rayDownUntil)){
+  camera=camera+(p.p-camera)*min(1.,dt*6);return;
+ }
  if(file().yielded){
   if(c.x||c.y||c.fast){file().yielded=false;pinned=0;note("RESISTING ARREST");}
   else return;
@@ -1165,7 +1172,7 @@ void blankUpdate(Controls c,double dt){
 // Keys that cannot reach a built-in service, character or landmark.
 void blankKey(int key){
  syncWorld();
- if(s.time<arrestedUntil)return;
+ if(s.time<arrestedUntil||(terrainOnly&&s.time<rayDownUntil))return;
  if(terrainOnly&&routeMapKey(key))return;
  if(terrainOnly&&view==6){if(key==27)clickWheel(false);return;}
  if(terrainOnly&&view==7){storageKey(key);return;}
@@ -1184,7 +1191,7 @@ void blankKey(int key){
  if(key==27){view=view?0:1;menuPage=menuRow=0;confirmNew=false;return;}
  if(terrainOnly){
   if(key==1073741893)startEdit();
-  if(!view&&key=='f'&&!surrenderStreet()&&!pickWeapon()&&(mounted>=0||!useDoor()))mountStreetVehicle();
+  if(!view&&key=='f'&&!enterPrologueHome()&&!surrenderStreet()&&!pickWeapon()&&(mounted>=0||!useDoor()))mountStreetVehicle();
   if(!view&&key=='t')raceAction();
   if(!view&&key=='b')nextMudEvent();
   if(!view&&key=='p')callExchange();

@@ -12,7 +12,7 @@ struct RoadLine{vector<V> p;vector<double> at;int kind=1;bool track=false;
 };
 struct RoadNode{V p;int road;double s;vector<int> links;};
 struct RoadCross{V p;int a,b;double sa,sb;};
-struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;double stuck=0;};
+struct TrafficAuto{int road,way;double s,v=0,want=190,angle=0;V p;U color;int hp=6;bool roadblockQueue=false;double stuck=0;unsigned model=0;};
 // A look is all a witness can give: clothes, and the vehicle if there was one.
 struct Look{int coat=0,vehicle=-1;U paint=0;};
 struct Person{int id,kind;V p,goal;int hp=1;double angle=0,steps=0,sawAt=-1e9;V sawFrom;Look saw;int caseSeen=0;bool hired=false;int weapon=Fists;bool mobile=false;double down=0;};
@@ -30,7 +30,8 @@ double shotReady=0,kitReady=0,rewindUntil=0,arrowFrom=-1e9,autoStuck=0;
 int kitShots=0;
 V kitAt;
 double kitAngle=0,kitSteps=0;
-double kitDownUntil=0;
+double kitDownUntil=0,rayDownUntil=0;
+int rayHospitalPending=0;
 vector<RoadLine> lines;
 vector<RoadNode> nodes;
 vector<RoadCross> roadCrosses;
@@ -111,7 +112,7 @@ void buildStreets(){
 void beginCity(){
  traffic.clear();people.clear();reports.clear();hunters.clear();knownCoats.clear();knownCars.clear();gpsLine.clear();
  hasDestination=autopilot=feud=feudOver=bossOut=false;autoSpeed=0;health=100;huntAt=-1;sceneTime=-1e9;
- nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;kitDownUntil=0;chapter=NoStory;cops.clear();
+ nextWave=populateAt=0;caseId=crewDown=0;nextPerson=1;cityRng=1983;kitWith=false;kitDownUntil=rayDownUntil=0;rayHospitalPending=homeConversation=radioEntry=0;chapter=NoStory;cops.clear();
  shots.clear();shotReady=kitReady=rewindUntil=autoStuck=0;kitShots=0;arrowFrom=-1e9;mouse.held=false;
  groundWeapons.clear();cashDrops.clear();race={};looseRoads.clear();ruts.clear();bog=0;sceneCrew=false;wheelTab=wheelToggle=false;belt().weapon=Pistol;bag().carried|=bit(Pistol);
  arrestedUntil=0;queuedTraffic=kitDriving=spikesDown=false;job={};casualties.clear();medical={};nextCasualty=1;medicalCenters.clear();
@@ -170,6 +171,7 @@ void startInCamaro(){
  if(!openAt(at,14))return;
  StreetVehicle camaro{ParkedCar,at,angle};camaro.color=camaroBlue;camaro.mine=true;
  parking.push_back(camaro);mounted=int(parking.size())-1;
+ radioEntry=2;
  me().p=camera=kitAt=at;me().a=angle;me().car=-1;kitWith=true;streetCameraPending=true;
  if(!startSet)beginStory();
 }
@@ -219,6 +221,7 @@ void spawnTraffic(V around){
  for(auto &car:traffic)if((car.p-node.p).len()<150)return;
  constexpr U paints[]={0x4fb8aa,0x6496cc,0xbb81b5,0xeee2ca,0x90ba63,0xffba54};
  TrafficAuto car{node.road,cityRoll()<.5?1:-1,node.s,0,150+cityRoll()*80,0,node.p,paints[int(cityRoll()*6)%6]};
+ car.model=1+unsigned(cityRoll()*5);
  V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);car.v=car.want*.6;
  if(any_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){return carsTouch(car.p,car.angle,v.p,v.angle);})||
     any_of(cops.begin(),cops.end(),[&](const Cop &c){return !c.foot&&carsTouch(car.p,car.angle,c.p,c.angle);}))return;
@@ -285,16 +288,36 @@ bool carBlocks(V from,V to,double angle,const void *self){
  if(medical.active&&&medical!=self&&hit(medical.p,medical.angle))blocked=true;
  return blocked;
 }
-void hitKit(V from,V to,double angle,double speed){
- if(!kitWith||mounted>=0||s.time<kitDownUntil||(to-from).len()<.001)return;
- V forward=dir(angle),side=forward.left(),offset=kitAt-from,move=to-from;
+static bool vehicleHitsPerson(V from,V to,double angle,V person){
+ V forward=dir(angle),side=forward.left(),offset=person-from,move=to-from;
+ if(move.len()<.001)return false;
  double along=offset.dot(forward),across=offset.dot(side);
  double travel=move.dot(forward),drift=move.dot(side);
- if(along<min(0.,travel)-42||along>max(0.,travel)+42||
-    across<min(0.,drift)-24||across>max(0.,drift)+24)return;
+ return along>=min(0.,travel)-42&&along<=max(0.,travel)+42&&
+        across>=min(0.,drift)-24&&across<=max(0.,drift)+24;
+}
+void hitKit(V from,V to,double angle,double speed){
+ if(!kitWith||mounted>=0||s.time<kitDownUntil||!vehicleHitsPerson(from,to,angle,kitAt))return;
  kitDownUntil=s.time+2;
  kitAngle=angle;
  note(abs(speed)>65?"KIT: WATCH WHERE YOU'RE DRIVING!":"KIT: HEY! WATCH IT!",3);
+}
+bool hitRay(V from,V to,double angle,double speed){
+ if(mounted>=0||me().car>=0||s.time<rayDownUntil||abs(speed)<5||
+    !vehicleHitsPerson(from,to,angle,me().p))return false;
+ rayDownUntil=s.time+1.5;
+ double impact=abs(speed),previousHealth=health;
+ health-=clamp(impact*.2,5.,50.);
+ if(health<=0)rayHospitalPending=2;
+ else if(impact>=65){
+  double fatalChance=clamp((impact-65)/350+(100-previousHealth)/160,0.,.9);
+  rayHospitalPending=cityRoll()<fatalChance?2:1;
+ }
+ V pushed=me().p+(to-from).unit()*30;
+ if(walk(pushed)&&!serviceSolid(pushed))me().p=pushed;
+ me().a=angle;
+ note(rayHospitalPending==2?"WASTED":rayHospitalPending==1?"KNOCKED OUT":"HIT BY A CAR",2);
+ return true;
 }
 void trafficTick(double dt){
  for(auto &car:traffic){
@@ -320,6 +343,7 @@ void trafficTick(double dt){
   car.p=step.len()>reach?car.p+step.unit()*reach:target;
   car.angle+=remainder(atan2(heading.y,heading.x)-car.angle,2*PI)*min(1.,dt*8);
   if(carBlocks(old.p,car.p,car.angle,&car)){car=old;car.v=0;continue;}
+  if(hitRay(old.p,car.p,car.angle,car.v))car.v*=.45;
   hitKit(old.p,car.p,car.angle,car.v);
   for(auto &person:people)if(person.hp>0&&car.v>65&&(person.p-car.p).len()<24)injurePerson(person);
   if(mounted>=0){
@@ -474,15 +498,30 @@ void stepToward(V &p,V goal,double speed,double dt,double &angle,double &steps){
  n=p+V{0,d.y*speed*dt};if(openAt(n)&&!serviceSolid(n))p=n;
  steps+=dt*speed/10;
 }
-void downed(){
- health=100;me().money/=2;autopilot=false;mounted=-1;
+void downed(bool fatal=true){
+ if(chapter>=Chase&&chapter<=HeadHome){
+  rayDownUntil=0;rayHospitalPending=0;health=100;
+  rewind("THE PROLOGUE ISN'T OVER / TRY AGAIN");
+  return;
+ }
+ V hospital=me().p;
+ if(!medicalCenters.empty()){
+  hospital=medicalCenters.front();
+  for(V center:medicalCenters)if((center-me().p).len()<(hospital-me().p).len())hospital=center;
+  hospital=dryGround(hospital+V{0,70});
+ }else{
+  cerr<<"No hospital available for recovery; using nearby dry ground.\n";
+  hospital=dryGround(hospital);
+ }
+ int fee=min(max(0,me().money),fatal?500:100);
+ me().money=max(0,me().money-fee);
+ health=100;rayDownUntil=0;rayHospitalPending=0;autopilot=false;mounted=-1;
  for(size_t i=0;i<parking.size();)if(parking[i].mine){
   StreetVehicle car=parking[i];removeVehicle(i);impound(car,nearestYard(car.p));
  }else i++;
- V home=startSet?playStart:kitWith?coveAt:terrainWorld({8320,6144});
- me().p=camera=kitAt=home;
+ me().p=camera=kitAt=hospital;
  hunters.clear();nextWave=s.time+huntDelay;
- note("PATCHED UP / HALF YOUR CASH IS GONE",5);
+ note(string(fatal?"WASTED":"KNOCKED OUT")+" / HOSPITAL / $"+to_string(fee),5);
 }
 void huntTick(double dt){
  if(!feud||s.time<huntAt)return;
@@ -512,6 +551,7 @@ void huntTick(double dt){
 }
 void cityTick(double dt){
  if(!cityLive)return;
+ if(rayHospitalPending&&s.time>=rayDownUntil)downed(rayHospitalPending==2);
  V p=me().p;
  if(s.time>=populateAt){
   populateAt=s.time+.25;
@@ -633,7 +673,7 @@ void hurtCop(Cop &c){
 }
 // A bullet flies toward the chosen spot and stops at the first thing in its way.
 void shoot(V aim){
- if(!cityLive||!simulationSpeed||s.time<shotReady||s.time<arrestedUntil||file().yielded)return;
+ if(!cityLive||!simulationSpeed||s.time<shotReady||s.time<arrestedUntil||s.time<rayDownUntil||file().yielded)return;
  if(kitDriving){
   // Ray's shots go wide every time.
   V p=me().p,d=aim-p;if(d.len()<20)return;
@@ -676,7 +716,7 @@ void shoot(V aim){
    shots.push_back({p,q,s.time+.08});
    auto &car=traffic[i];car.v=0;
    if(--car.hp<=0){
-    StreetVehicle wreck{ParkedCar,car.p,car.angle};wreck.color=car.color;wreck.hp=0;
+    StreetVehicle wreck{ParkedCar,car.p,car.angle};wreck.color=car.color;wreck.model=car.model;wreck.hp=0;
     parking.push_back(wreck);traffic.erase(traffic.begin()+i);note("CAR WRECKED",2);
    }
    return;
@@ -724,9 +764,10 @@ void pullOut(const StreetVehicle &car,int side){
 bool takeTrafficCar(){
  for(size_t i=0;i<traffic.size();i++)if((traffic[i].p-me().p).len()<64){
   auto &car=traffic[i];
-  StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;v.hp=car.hp;v.mine=true;
+  StreetVehicle v{ParkedCar,car.p,car.angle};v.color=car.color;v.model=car.model;v.hp=car.hp;v.mine=true;
   if(taxiCompany>=0){v.associate=true;v.company=taxiCompany;v.recovery=worldClock+30;}
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
+  radioEntry=1;
   traffic.erase(traffic.begin()+i);streetCameraPending=true;
   pullOut(v,-1);
   if(cityRoll()<.35){pullOut(v,1);if(kitWith)note("KIT PULLS OUT THE PASSENGER",3);}

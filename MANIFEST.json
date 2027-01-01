@@ -16,6 +16,7 @@
   "island.wav",
   "assets/sounds/engine-v8.wav",
   "assets/sounds/police-siren.wav",
+  "assets/cars.bmp",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
@@ -25,6 +26,7 @@
   "licenses/80s-synth-wave.txt",
   "licenses/regional-music.txt",
   "licenses/fx-sounds-cc0.txt",
+  "licenses/kenney-racing-pack.txt",
   "vendor/box2d/LICENSE",
   "vendor/carphysics2d/LICENSE",
   "vendor/tracy/LICENSE",

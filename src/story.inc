@@ -4,6 +4,7 @@ enum Chapter{NoStory,Chase,Roadblock,Swamp,HeadHome,Impound,StoryDone};
 struct Cop{V p;double angle=0,steps=0;bool foot=false;int hp=8;bool swat=false;double fireAt=0;};
 
 int chapter=NoStory;
+int homeConversation=0;
 vector<Cop> cops;
 V roadblockAt,swampAt,coveAt,impoundAt,copsLook;
 double pinned=0,hidden=0,closest=0,backupAt=0;
@@ -59,6 +60,7 @@ void queueRoadblockTraffic(){
   TrafficAuto car{};car.road=road;car.way=-side;car.s=clamp(nodes[n].s+side*(160+i*110.),0.,lines[road].length());
   V heading;car.p=lanePoint(car,&heading);car.angle=atan2(heading.y,heading.x);
   car.color=array<U,4>{0x718b55,0xdb9a3c,0x748f9c,0xc5ba8a}[i%4];car.roadblockQueue=true;
+  car.model=1+unsigned(i%5);
   if(none_of(traffic.begin(),traffic.end(),[&](const TrafficAuto &other){return carsTouch(car.p,car.angle,other.p,other.angle);})&&
     none_of(parking.begin(),parking.end(),[&](const StreetVehicle &other){return carsTouch(car.p,car.angle,other.p,other.angle);}))
    traffic.push_back(car);
@@ -67,7 +69,7 @@ void queueRoadblockTraffic(){
 }
 V storyGoal(){
  // First find the buggy, then head home in it.
- if(chapter==HeadHome&&(mounted<0||parking[mounted].type!=SwampBuggy))
+ if(chapter==HeadHome&&(me().p-coveAt).len()>=160&&(mounted<0||parking[mounted].type!=SwampBuggy))
   for(auto &v:parking)if(v.type==SwampBuggy)return v.p;
  return chapter==Chase||chapter==Roadblock?roadblockAt:chapter==Swamp?swampAt:chapter==Impound?impoundAt:coveAt;
 }
@@ -76,7 +78,9 @@ string storyObjective(){
  if(chapter==Chase)task=kitDriving?"KIT IS DRIVING / CLICK TO SHOOT":"OUTRUN THE COPS TO MANGROVE COVE";
  else if(chapter==Roadblock)task="ROADBLOCK / F TO DITCH THE CAMARO";
  else if(chapter==Swamp)task="HIDE IN THE SWAMP";
- else if(chapter==HeadHome)task=mounted>=0&&parking[mounted].type==SwampBuggy?
+ else if(chapter==HeadHome)task=(me().p-coveAt).len()<160?
+  (mounted>=0?"F / GET OUT AT THE SAFE HOUSE":"F / ENTER THE SAFE HOUSE"):
+  mounted>=0&&parking[mounted].type==SwampBuggy?
   "CUT THROUGH THE SWAMP TO MANGROVE COVE":"F / TAKE THE SWAMP BUGGY";
  else if(chapter==Impound){
   if((me().p-impoundAt).len()<80)return "E  BUY BACK THE CAMARO / $"+to_string(impoundFee);
@@ -116,22 +120,14 @@ void busted(){
 void storyTick(double dt){
  if(arrestedUntil){
   if(s.time<arrestedUntil)return;
-  if(chapter==NoStory||chapter>=HeadHome){
+  if(chapter==NoStory||chapter>HeadHome){
    arrestedUntil=0;streetStars=0;streetSurrenderAsked=false;file().yielded=false;cops.clear();pinned=0;
    me().p=camera=referenceCanvas()?impoundAt:dryGround(yards.empty()?me().p:yards.front()+V{96,0});
    note("RELEASED / PROPERTY RETURNED",5);return;
   }
   rewind("ESCAPE THE COPS / KIT: LET'S TRY THAT AGAIN");return;
  }
- if(chapter==NoStory||chapter>=HeadHome){
-  if(chapter==HeadHome&&(me().p-coveAt).len()<90){
-   // Too late to claim it if the yard already crushed it.
-   bool waiting=any_of(towed.begin(),towed.end(),[](const Towed &t){return t.color==camaroBlue;});
-   chapter=waiting?Impound:StoryDone;health=100;
-   note("MANGROVE COVE / RAY: HOME. NOBODY HERE TALKS TO COPS.",8);autosave();
-  }
-  return;
- }
+ if(chapter==NoStory||chapter>=HeadHome)return;
  V p=me().p;
  if(chapter<=Roadblock&&!queuedTraffic&&(p-roadblockAt).len()<1800)queueRoadblockTraffic();
  if(chapter<=Roadblock){
@@ -189,6 +185,7 @@ void storyTick(double dt){
  if(hidden>0&&hidden<=dt)note("KIT: STAY DOWN. DON'T MOVE.",5);
  if(hidden<6)return;
  chapter=HeadHome;cops.clear();streetStars=0;streetSurrenderAsked=false;
+ reports.erase(remove_if(reports.begin(),reports.end(),[](const Report &r){return !r.crew;}),reports.end());
  vector<StoredWeapon> cargo;
  for(auto &car:parking)if(car.color==camaroBlue)cargo=car.cargo;
  parking.erase(remove_if(parking.begin(),parking.end(),[](const StreetVehicle &v){
@@ -196,4 +193,21 @@ void storyTick(double dt){
  if(yards.size()>1)towed.push_back({1,ParkedCar,camaroBlue,true,worldClock+crushAfter,move(cargo)});
  arrowFrom=s.time;arrowDown=false;
  note("KIT: SWAMP BUGGY HERE! FOLLOW THE ARROW, CUT THROUGH THE SWAMP.",7);autosave();
+}
+bool enterPrologueHome(){
+ if(chapter!=HeadHome||mounted>=0||(me().p-coveAt).len()>120)return false;
+ if(none_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){
+  return v.type==SwampBuggy&&v.mine&&(v.p-coveAt).len()<200;
+ })){note("BRING THE SWAMP BUGGY TO THE SAFE HOUSE FIRST",4);return true;}
+ homeConversation=0;view=17;mouse.held=false;
+ return true;
+}
+void advanceHomeConversation(){
+ if(++homeConversation<5)return;
+ for(auto &car:parking)if(car.type==SwampBuggy&&car.mine&&(car.p-coveAt).len()<200){
+  car.color=0x8e4249;car.plate=100000+unsigned(cityRoll()*900000);break;
+ }
+ bool waiting=any_of(towed.begin(),towed.end(),[](const Towed &t){return t.color==camaroBlue;});
+ chapter=waiting?Impound:StoryDone;health=100;view=0;
+ note("NEW PAINT AND PLATES / Y HERE FOR CHOP SHOP JOBS",6);autosave();
 }

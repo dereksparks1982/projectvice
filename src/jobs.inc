@@ -1,7 +1,8 @@
 // Included inside Game. The classic side jobs: taxi fares, vigilante and fire calls.
-enum JobKind{NoJob,TaxiJob,VigilanteJob,FireJob};
+enum JobKind{NoJob,TaxiJob,VigilanteJob,FireJob,ChopJob};
 static constexpr U taxiYellow=0xf2c230,fireRed=0xd8262f;
-struct Job{int kind=NoJob,stage=0,done=0,hits=0,node=-1;V p;double angle=0,until=0,work=0,bumped=0;} job;
+struct Job{int kind=NoJob,stage=0,done=0,hits=0,node=-1;V p;double angle=0,until=0,work=0,bumped=0;int paint=0,type=0;} job;
+static constexpr const char *chopColors[]={"BLACK","BLUE","GREEN","RED","YELLOW"};
 
 int jobVehicle()const{
  if(mounted<0)return NoJob;
@@ -23,6 +24,7 @@ int jobNode(double nearest,double furthest){
 }
 void endJob(const char *why){
  for(auto &car:parking)if(car.associate)car.recovery=worldClock+30;
+ for(auto &car:parking)car.chopTarget=false;
  note(string(why)+" / "+to_string(job.done)+" COMPLETED",5);job={};
 }
 void jobTarget(double nearest,double furthest){
@@ -33,6 +35,25 @@ void jobTarget(double nearest,double furthest){
 }
 void toggleJob(){
  if(job.kind){endJob("JOB OVER");return;}
+ if(mounted<0&&referenceCanvas()&&(me().p-coveAt).len()<150){
+  if((chapter>=Chase&&chapter<=HeadHome)||streetStars||feud||race.track>=0){note("NOT RIGHT NOW");return;}
+  const int types[]={ParkedCar,ParkedPickup,ParkedVan,ParkedMotor};
+  const U paints[]={0x303030,0x3569a0,0x4c8b49,0xb63e3e,0xe3c73c};
+  for(int tries=0;tries<100;tries++){
+   int n=jobNode(1000,12000);
+   if(n<0||(nodes[n].p-me().p).len()<1000)continue;
+   V heading;lines[nodes[n].road].point(nodes[n].s,&heading);
+   V target=dryGround(nodes[n].p+heading.left()*100);
+   StreetVehicle car{types[int(cityRoll()*4)%4],target,atan2(heading.y,heading.x)};
+   int paint=int(cityRoll()*5)%5;
+   car.color=paints[paint];car.model=1+unsigned(cityRoll()*5);car.chopTarget=true;
+   if(!rideGround(target,car.type,14)||carBlocks(target,target,car.angle,nullptr))continue;
+   parking.push_back(car);job={};job.kind=ChopJob;job.node=n;job.p=target;job.paint=paint;job.type=car.type;
+   note("CHOP SHOP / "+jobTask(),6);
+   return;
+  }
+  note("CHOP SHOP / NO CLEAR TARGET FOUND",5);return;
+ }
  int kind=jobVehicle();
  if(!kind&&taxiCompany>=0&&mounted>=0&&
     (parking[mounted].type==ParkedCar||parking[mounted].type==ParkedVan)&&!parking[mounted].mine)
@@ -61,6 +82,9 @@ void recoverTaxiCars(){
  }
 }
 string jobTask()const{
+ if(job.kind==ChopJob)return job.stage?"DELIVER STOLEN VEHICLE":
+  string("STEAL ")+chopColors[job.paint]+" "+
+  (job.type==ParkedVan?"VAN":job.type==ParkedPickup?"PICKUP":job.type==ParkedMotor?"MOTORCYCLE":"CAR");
  if(job.kind==TaxiJob)return job.stage?"DROP OFF FARE":"PICK UP FARE";
  return job.kind==FireJob?"PUT OUT FIRE":"STOP SUSPECT";
 }
@@ -70,6 +94,19 @@ void jobPaid(int pay){
 }
 void jobTick(double dt){
  if(!job.kind)return;
+ if(job.kind==ChopJob){
+  auto target=find_if(parking.begin(),parking.end(),[](const StreetVehicle &v){return v.chopTarget;});
+  if(target==parking.end()||target->hp<=0){endJob("TARGET LOST");return;}
+  bool driving=mounted>=0&&&parking[mounted]==&*target;
+  if(driving&&job.stage==0){job.stage=1;note("BRING IT TO THE CHOP SHOP",5);}
+  job.p=driving?coveAt:target->p;
+  if(driving&&(target->p-coveAt).len()<120&&abs(target->speed)<15){
+   int pay=250+int(cityRoll()*251);
+   me().money+=pay;removeVehicle(mounted);job={};
+   note("CHOP SHOP / $"+to_string(pay)+" / Y FOR ANOTHER JOB",6);autosave();
+  }
+  return;
+ }
  if(jobVehicle()!=job.kind){endJob("YOU LEFT THE VEHICLE");return;}
  if(s.time>job.until){endJob("TOO SLOW");return;}
  auto &car=parking[mounted];
@@ -109,10 +146,10 @@ void jobTick(double dt){
 void placeJobCars(){
  if(!referenceCanvas())return;
  const StreetVehicle fleet[]={{ParkedCar,coveAt+V{-128,96},0,0,0,false,taxiYellow},
-  {ParkedCar,coveAt+V{128,96},0,0,0,false,0x24293d,6,false,true},{ParkedVan,coveAt+V{0,176},0,0,0,false,fireRed}};
+  {ParkedCar,impoundAt+V{128,96},0,0,0,false,0x24293d,6,false,true},{ParkedVan,coveAt+V{0,176},0,0,0,false,fireRed}};
  for(auto car:fleet){
   if(any_of(parking.begin(),parking.end(),[&](const StreetVehicle &v){
-   return v.color==car.color&&v.police==car.police&&!v.barricade&&(v.p-coveAt).len()<600;}))continue;
+   return v.color==car.color&&v.police==car.police&&!v.barricade&&(v.p-car.p).len()<600;}))continue;
   car.p=dryGround(car.p);parking.push_back(car);
  }
 }

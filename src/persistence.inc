@@ -7,7 +7,7 @@ static constexpr double crushAfter=24*gameHourSeconds,wreckWait=20,abandonWait=1
 static constexpr int impoundFee=150,saveSlots=3;
 static constexpr const char *yardNames[3]={"COVE TOWING","PEN CITY TOWING","CAYO TOWING"};
 
-struct Towed{int yard,type;U color;bool mine;double due;vector<StoredWeapon> cargo{};};
+struct Towed{int yard,type;U color;bool mine;double due;vector<StoredWeapon> cargo{};unsigned plate=0,model=0;};
 struct TowJob{bool active=false,hooked=false;V p,from;double angle=0;vector<V> path;size_t step=0;
  StreetVehicle car{ParkedCar,{},0};};
 
@@ -48,7 +48,7 @@ void removeVehicle(size_t i){
 }
 void impound(const StreetVehicle &v,int yard){
  // The police collect their own cruisers.
- if(!v.police)towed.push_back({yard,v.type,v.color,v.mine,worldClock+crushAfter,v.cargo});
+ if(!v.police)towed.push_back({yard,v.type,v.color,v.mine,worldClock+crushAfter,v.cargo,v.plate,v.model});
  if(v.mine)note(string("YOUR CAR WAS TOWED TO ")+yardNames[yard],6);
 }
 void damageVehicle(StreetVehicle &v,int amount=1){
@@ -69,6 +69,7 @@ bool claimTowed(){
  me().money-=impoundFee;
  Towed record=towed[i];towed.erase(towed.begin()+i);
  StreetVehicle car{record.type,yards[record.yard]+V{0,48},PI};car.color=record.color;car.mine=true;
+ car.plate=record.plate;car.model=record.model;
  car.cargo=move(record.cargo);
  parking.push_back(car);
  if(chapter==Impound&&car.color==camaroBlue)chapter=StoryDone;
@@ -130,17 +131,18 @@ void towTick(double dt){
 }
 
 string savePath(int slot)const{return saveDir+"/save-"+to_string(slot)+".rc9";}
-bool canSave()const{return cityLive&&!saveDir.empty()&&(chapter==NoStory||chapter>=HeadHome);}
+bool canSave()const{return cityLive&&!saveDir.empty()&&!rayHospitalPending&&(chapter==NoStory||chapter>=HeadHome);}
 static void writeStreetVehicle(ostream &out,const StreetVehicle &v){
  out<<v.type<<' '<<v.p.x<<' '<<v.p.y<<' '<<v.angle<<' '<<v.color<<' '
   <<v.cab<<' '<<v.hp<<' '<<v.mine<<' '<<v.police<<' '<<v.barricade<<' '
-  <<v.flat<<' '<<v.associate<<' '<<v.recovery<<' '<<v.company<<'\n';writeStored(out,v.cargo);
+  <<v.flat<<' '<<v.associate<<' '<<v.recovery<<' '<<v.company<<' '<<v.plate<<' '<<v.model<<'\n';writeStored(out,v.cargo);
 }
 static bool readStreetVehicle(istream &in,StreetVehicle &v,int version){
  if(!(in>>v.type>>v.p.x>>v.p.y>>v.angle>>v.color>>v.cab>>v.hp>>v.mine>>v.police))return false;
  if(version>=4&&!(in>>v.barricade))return false;
  if(version>=7&&(!(in>>v.flat>>v.associate>>v.recovery>>v.company)||!isfinite(v.recovery)||
     v.recovery<0||v.company<-1||v.company>2))return false;
+ if(version>=9&&(!(in>>v.plate>>v.model)||v.model>5))return false;
  if(version>=3&&!readStored(in,v.cargo))return false;
  return v.type>=0&&v.type<ToolsCount&&isfinite(v.p.x)&&isfinite(v.p.y)&&isfinite(v.angle)&&inMap(v.p);
 }
@@ -151,16 +153,16 @@ bool writeSave(int slot){
  {
   std::ofstream out(temporary);out.precision(17);
   const Hero &hero=me();
-  out<<"RC9SAVE 8 "<<int(countyBase)<<'\n'
+  out<<"RC9SAVE 9 "<<int(countyBase)<<'\n'
    <<worldClock<<' '<<hero.money<<' '<<bag().coat<<' '<<health<<' '<<chapter<<'\n'
    <<hero.p.x<<' '<<hero.p.y<<' '<<hero.a<<' '<<mounted<<' '<<kitWith<<'\n';
   out<<parking.size()<<'\n';
   for(auto &v:parking)writeStreetVehicle(out,v);
   auto records=towed;
   if(tow.active&&tow.hooked&&!tow.car.police)
-   records.push_back({nearestYard(tow.p),tow.car.type,tow.car.color,tow.car.mine,worldClock+crushAfter,tow.car.cargo});
+   records.push_back({nearestYard(tow.p),tow.car.type,tow.car.color,tow.car.mine,worldClock+crushAfter,tow.car.cargo,tow.car.plate,tow.car.model});
   out<<records.size()<<'\n';
-  for(auto &t:records){out<<t.yard<<' '<<t.type<<' '<<t.color<<' '<<t.mine<<' '<<t.due<<'\n';writeStored(out,t.cargo);}
+  for(auto &t:records){out<<t.yard<<' '<<t.type<<' '<<t.color<<' '<<t.mine<<' '<<t.due<<' '<<t.plate<<' '<<t.model<<'\n';writeStored(out,t.cargo);}
   out<<feud<<' '<<feudOver<<' '<<bossOut<<' '<<crewDown<<' '<<(huntAt-s.time)<<' '
    <<lastKnown.x<<' '<<lastKnown.y<<'\n';
   out<<knownCoats.size();for(int coat:knownCoats)out<<' '<<coat;
@@ -207,7 +209,7 @@ bool readSave(int slot){
  std::ifstream in(savePath(slot));
  string tag;int version=0,base=0,money=0,coat=0,part=0,ride=-1,kit=0;
  double clock=0,life=0,angle=0;V at;
- if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>8)||base!=int(countyBase))return false;
+ if(!(in>>tag>>version>>base)||tag!="RC9SAVE"||(version<1||version>9)||base!=int(countyBase))return false;
  in>>clock>>money>>coat>>life>>part>>at.x>>at.y>>angle>>ride>>kit;
  size_t n=0;
  vector<StreetVehicle> cars;vector<Towed> records;vector<int> coats;
@@ -221,6 +223,7 @@ bool readSave(int slot){
  if(!(in>>n)||n>4096)return false;
  for(size_t i=0;i<n&&in;i++){
   Towed t{};in>>t.yard>>t.type>>t.color>>t.mine>>t.due;
+  if(version>=9&&(!(in>>t.plate>>t.model)||t.model>5))return false;
   if(t.yard<0||t.yard>2)return false;
   if(version>=3&&!readStored(in,t.cargo))return false;
   records.push_back(t);
@@ -324,6 +327,8 @@ bool readSave(int slot){
  beginRidePreview();
  if(!yards.size()&&!records.empty())return false;
  worldClock=clock;me().money=money;bag().coat=clamp(coat,0,3);health=life;chapter=part;cops.clear();
+ rayDownUntil=0;rayHospitalPending=0;
+ radioEntry=0;
  parking=move(cars);towed=move(records);mounted=ride;kitWith=kit;
  // Rebuilding the city restarted the opening; drop its live state.
  kitDriving=autopilot=hasDestination=spikesDown=false;gpsLine.clear();placeJobCars();
@@ -360,12 +365,18 @@ void readSettings(){
   cerr<<"INVALID RADIO SETTINGS / "<<saveDir<<"/settings.rc9\n";return;
  }
  radioVolume=volume;radioStation=move(station);radioOn=playing;
+ hotrodStation=radioStation;hotrodRadioOn=radioOn;
+ in>>ws;
+ if(!in.eof()&&(!(in>>quoted(hotrodStation)>>hotrodRadioOn)||hotrodStation.size()>512)){
+  cerr<<"INVALID HOTROD RADIO SETTINGS / "<<saveDir<<"/settings.rc9\n";
+  hotrodStation=radioStation;hotrodRadioOn=radioOn;
+ }
 }
 bool writeSettings(){
  if(saveDir.empty())return true;
  error_code ec;std::filesystem::create_directories(saveDir,ec);
  std::ofstream out(saveDir+"/settings.rc9");
- out<<autosaveOn<<' '<<radioVolume<<' '<<quoted(radioStation)<<' '<<radioOn<<'\n';
+ out<<autosaveOn<<' '<<radioVolume<<' '<<quoted(radioStation)<<' '<<radioOn<<' '<<quoted(hotrodStation)<<' '<<hotrodRadioOn<<'\n';
  if(ec||!out.flush()){cerr<<"COULD NOT SAVE SETTINGS / "<<saveDir<<'\n';note("COULD NOT SAVE RADIO SETTINGS",5);return false;}
  return true;
 }
@@ -420,7 +431,7 @@ void chooseMenu(){
  if(menuRow==0)closeMenu();
  else if(menuRow==1){
   if(canSave()){menuPage=1;menuRow=0;}
-  else{closeMenu();note("YOU CANNOT SAVE IN THE MIDDLE OF A CHASE",4);}
+  else{closeMenu();note(rayHospitalPending?"YOU CANNOT SAVE BEFORE HOSPITAL RECOVERY":"YOU CANNOT SAVE IN THE MIDDLE OF A CHASE",4);}
  }else if(menuRow==2){menuPage=2;menuRow=0;}
  else if(menuRow==3)toggleAutosave();
  else if(menuRow==5){

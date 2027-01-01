@@ -4,6 +4,9 @@ vector<GroundWeapon> groundWeapons;
 bool sceneCrew=false;
 bool radioOn=false;
 string radioStation;
+string hotrodStation;
+bool hotrodRadioOn=false;
+int radioEntry=0;
 int radioVolume=70;
 // The station banner only flashes up after tuning or changing the volume.
 static constexpr double radioBannerTime=4;
@@ -75,7 +78,7 @@ void grenadeTick(){
  }
  grenadeBlasts.erase(remove_if(grenadeBlasts.begin(),grenadeBlasts.end(),[&](const Shot &blast){return s.time>=blast.until;}),grenadeBlasts.end());
 }
-bool gpsActive(){return job.kind||hasDestination||(chapter>=Chase&&chapter<=Impound);}
+bool gpsActive(){return job.kind||hasDestination||(chapter>=Chase&&chapter<=HeadHome);}
 V gpsTarget(){return job.kind?job.p:hasDestination?gpsGoal:storyGoal();}
 string gpsTask(){
  if(job.kind)return jobTask();
@@ -233,6 +236,7 @@ void reportTick(double dt){
    Report done=r;reports.erase(reports.begin()+i);
    if(done.crew&&!feudOver)crewLearns(done);
    if(!done.crew){
+    if(chapter==HeadHome)continue;
     streetStars=max(streetStars,1);
     note("POLICE HAVE A WITNESS DESCRIPTION",4);lastKnown=done.scene;
     if(chapter==NoStory||chapter>=HeadHome){
@@ -271,6 +275,7 @@ void dropWeapon(){
 bool safeHouse(){
  if(!referenceCanvas()||(me().p-coveAt).len()>120)return false;
  if(chapter!=NoStory&&chapter<HeadHome){note("LOSE THE COPS FIRST");return true;}
+ if(chapter==HeadHome){note(mounted>=0?"F TO GET OUT":"F TO ENTER THE SAFE HOUSE",3);return true;}
  if(!cops.empty()||feud){note("NOT SAFE WHILE YOU ARE BEING HUNTED");return true;}
  if(mounted>=0){note("F TO PARK AND GET OUT");return true;}
  health=100;view=1;menuPage=menuRow=0;
@@ -305,7 +310,7 @@ void civicTick(double dt){
  });
  if(requested&&!streetSurrenderAsked)note("POLICE / STOP AND PRESS F TO SURRENDER",4);
  streetSurrenderAsked=requested;
- if(chapter!=NoStory&&chapter<HeadHome)return;
+ if(chapter!=NoStory&&chapter<=HeadHome)return;
  bool caught=false,visible=false;
  for(auto &cop:cops)if(cop.hp>0){
   bool seen=(cop.p-me().p).len()<sightRange&&sightLine(cop.p,me().p);

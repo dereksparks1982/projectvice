@@ -33,7 +33,7 @@ void parkedArt(int type,V p,double angle,double travel,bool mounted,U color=0xe9
   return;
  }
  if(type==SwampBuggy||type==Airboat){
-  Stamp k(p,angle);k.r(-30,-18,60,36,ink);k.r(-26,-14,52,28,type==Airboat?cream:0x82934b);
+  Stamp k(p,angle);k.r(-30,-18,60,36,ink);k.r(-26,-14,52,28,type==Airboat?cream:color==0xe9864d?0x82934b:color);
   if(type==SwampBuggy)for(int x:{-24,16})for(int y:{-23,13})k.r(x,y,12,10,ink);
   else{k.r(-30,-15,15,30,0x6a7882);k.r(-29,-2,13,4,ink);}
   k.r(3,-11,13,22,ice);k.r(-7,-8,9,16,gold);return;

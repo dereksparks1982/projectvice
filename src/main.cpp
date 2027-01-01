@@ -92,6 +92,16 @@ bool loadSave(Game &g,string path){
 #include "title.hpp"
 #include "vehicle_audio.hpp"
 atomic<int> fx{};atomic<bool> silent{};
+void tuneEntryRadio(Game &g){
+ int entry=g.radioEntry;g.radioEntry=0;
+ if(!entry)return;
+ if(entry==2){g.radioStation=g.hotrodStation;g.radioOn=g.hotrodRadioOn;return;}
+ if(radio.stations.empty()){g.radioOn=false;return;}
+ if(g.cityRoll()<.1){g.radioOn=false;return;}
+ int station=min(int(g.cityRoll()*radio.stations.size()),int(radio.stations.size())-1);
+ if(!radio.start(size_t(station))){g.radioOn=false;g.note(radio.error,5);return;}
+ g.radioStation=radio.stations[station].name;g.radioOn=true;g.showRadioBanner();
+}
 void sound(void*,uint8_t* data,int n){
  static int tick=0,kind=0;static unsigned rand=387;
  if(int t=fx.exchange(0)){tick=0;kind=t;}
@@ -124,7 +134,9 @@ void action(Game&g,int key){
   return;
  }
  if(terrainOnly&&!g.view&&g.mounted>=0&&(key=='r'||key==1073741903||key==1073741904)){
-  if(key=='r'&&g.radioOn){g.radioOn=false;radio.enabled=false;if(g.writeSettings())g.note("RADIO OFF");return;}
+  if(key=='r'&&g.radioOn){g.radioOn=false;radio.enabled=false;
+   if(g.parking[g.mounted].color==Game::camaroBlue){g.hotrodStation=g.radioStation;g.hotrodRadioOn=false;}
+   if(g.writeSettings())g.note("RADIO OFF");return;}
   int station=radio.find(g.radioStation);
   if(key!= 'r')station=radio.stations.empty()?-1:
    (station<0?(key==1073741903?0:int(radio.stations.size())-1):
@@ -132,10 +144,15 @@ void action(Game&g,int key){
   else if(g.radioStation.empty())station=radio.stations.empty()?-1:0;
   if(station<0||!radio.start(size_t(station))){g.radioOn=false;g.note(radio.error.empty()?"NO STATIONS IN ~/Music/Radio Stations":radio.error,5);return;}
   g.radioOn=true;g.radioStation=radio.stations[station].name;g.showRadioBanner();
+  if(g.parking[g.mounted].color==Game::camaroBlue){g.hotrodStation=g.radioStation;g.hotrodRadioOn=true;}
   if(g.writeSettings())g.note("RADIO / "+g.radioName(),4);
   return;
  }
  if(g.visit>0)return;
+ if(terrainOnly&&g.view==17){
+  if(key==13||key=='e'||key=='f'||key==' ')g.advanceHomeConversation();
+  return;
+ }
  if(terrainOnly&&g.view==15){g.propertyOfferKey(key);return;}
  if(g.view>=13){if(key==27||key==13||key=='p')g.view=0;return;}
  if(g.view==12){g.paperKey(key);return;}
@@ -490,6 +507,7 @@ int run(bool smoke){
    (k[225]||k[229]||((g.me().car>=0||g.afloat())&&k[44]))};
   if(smoke){lag=step;if(frames==40)action(g,'v');if(frames==90)action(g,1073741893);}
   {ZoneScopedN("Simulation");while(lag>=step){if(!title)g.update(c,step);lag-=step;}}
+  tuneEntryRadio(g);
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
   auto vehicleSound=vehicleSoundState(g,!title&&g.view!=8);
@@ -538,6 +556,10 @@ int main(int argc,char**argv){
  terrainOnly=cmd!="--test";
  setup();
  if(cmd=="--version"){cout<<"Race and Chase 9 v0.0.13"<<endl;return 0;}
+ auto carAtlas=countyFile(CountyBase::Reference).parent_path()/"assets"/"cars.bmp";
+ if(!readReferenceBmp(carAtlas.string(),vehicleAtlas)||vehicleAtlas.width!=160||vehicleAtlas.height!=80){
+  cerr<<"Missing or invalid vehicle atlas: "<<carAtlas<<endl;return 9;
+ }
  if(cmd=="--test")return tests(false);
  auto imagePath=countyFile(CountyBase::Reference).parent_path()/"assets"/"reference-layout.bmp";
  if(!readReferenceBmp(imagePath.string(),imageMap)){cerr<<"Missing or invalid map layout: "<<imagePath<<endl;return 9;}

@@ -1,4 +1,16 @@
 #pragma once
+ReferenceImage vehicleAtlas;
+int vehiclePalette(U color){
+ const U shades[]={0x303030,0x3569a0,0x4c8b49,0xb63e3e,0xe3c73c};
+ int best=0,distance=INT_MAX;
+ for(int i=0;i<5;i++){
+  int r=int((color>>16)&255)-int((shades[i]>>16)&255);
+  int g=int((color>>8)&255)-int((shades[i]>>8)&255);
+  int b=int(color&255)-int(shades[i]&255),d=r*r+g*g+b*b;
+  if(d<distance){distance=d;best=i;}
+ }
+ return best;
+}
 void playerLights(Game &g){
  bool car=g.inVehicle();
  if(car?!g.headlightsOn:!g.flashlightOn)return;
@@ -13,6 +25,14 @@ void playerLights(Game &g){
 void vehicle(const Car&a,bool flash,bool night){
  if(!visible(a.p))return;
  Stamp t(a.p,a.a);U f=a.color;auto r=[&](int x,int y,int w,int h,U c){t.r(x,y,w,h,c);};
+ if(a.type>=101&&a.type<=105&&vehicleAtlas.width==160&&vehicleAtlas.height==80){
+  int ox=(a.type-101)*32,oy=vehiclePalette(f)*16;
+  for(int y=0;y<16;y++)for(int x=0;x<32;x++){
+   U pixel=vehicleAtlas.pixels[(oy+y)*160+ox+x];
+   if(pixel!=0xff00ff)r(x*2-32,y*2-16,2,2,pixel);
+  }
+  return;
+ }
  if(a.type==Dozer){
   for(int y:{-17,10}){r(-28,y,57,8,ink);r(-24,y+2,49,4,0x645b4b);}
   r(-25,-12,48,24,0xd9a329);r(-8,-9,21,18,0x805f3b);r(-3,-7,15,14,ice);
@@ -210,7 +230,7 @@ void blankScene(Game &g){
   // Cars waiting to be claimed stand in the lot.
   int slot=0;
   for(auto &t:g.towed)if(t.yard==int(i)&&slot<3)
-   vehicle({at+V{-44.+44*slot++,-4},-PI/2,0,t.color,t.color==Game::camaroBlue?ClassicCamaro:0},false,false);
+   vehicle({at+V{-44.+44*slot++,-4},-PI/2,0,t.color,t.color==Game::camaroBlue?ClassicCamaro:t.model?100+int(t.model):0},false,false);
  }
  for(auto &r:g.riders)drawRider(r.type,r.p,r.heading*PI/2,r.travel);
  for(V at:g.medicalCenters)if(visible(at,100)){
@@ -232,6 +252,7 @@ void blankScene(Game &g){
    Stamp sign(v.p,v.angle);sign.r(-5,-9,10,18,ink);sign.r(-3,-7,6,14,cream);
   }else if(v.police)vehicle({v.p,v.angle,0,v.color,2},false,false);
   else if(v.type==ParkedCar&&v.color==Game::camaroBlue)vehicle({v.p,v.angle,0,v.color,ClassicCamaro},false,false);
+  else if(v.type==ParkedCar&&v.model)vehicle({v.p,v.angle,0,v.color,100+int(v.model)},false,false);
   else parkedArt(v.type,v.p,v.angle,v.travel,int(i)==g.mounted,v.color);
   if(v.police&&v.hp>0){Stamp lights(v.p,v.angle);lights.r(-3,-9,6,9,int(g.s.time*3)%2?red:blue);lights.r(-3,0,6,9,int(g.s.time*3)%2?blue:red);}
   if(v.hp<=2&&visible(v.p)){
@@ -252,7 +273,7 @@ void blankScene(Game &g){
   auto &t=g.tow;
   if(t.hooked){
    V behind=t.p-dir(t.angle)*46.;
-   vehicle({behind,t.angle,0,t.car.color,t.car.color==Game::camaroBlue?ClassicCamaro:0},false,false);
+   vehicle({behind,t.angle,0,t.car.color,t.car.color==Game::camaroBlue?ClassicCamaro:t.car.model?100+int(t.car.model):0},false,false);
   }
   Stamp truck(t.p,t.angle);
   truck.r(-26,-15,54,30,ink);truck.r(-23,-12,48,24,0xffd23f);truck.r(8,-10,12,20,0x45e6ff);
@@ -271,7 +292,7 @@ void blankScene(Game &g){
     for(int side:{-8,3}){seats.r(-8,side,7,6,ink);seats.r(-7,side+1,5,4,side<0?0x513449:pink);}
    }
   }
-  for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,0},false,false);
+  for(auto &car:g.traffic)vehicle({car.p,car.angle,0,car.color,car.model?100+int(car.model):0},false,false);
   for(auto &w:g.people){
    if(w.hp<=0)continue;
    U shirt=w.kind==Game::CallGirl?pink:w.kind==Game::Fisher?gold:w.kind==Game::Wealthy?mint:cream;
@@ -328,7 +349,7 @@ void blankScene(Game &g){
    else if(!g.job.stage)person(q,gold,0,g.s.time,1);
    box(int(q.x)-4,int(q.y)-44,9,9,gold,ink,2);
   }
-  if(g.chapter>=Game::Swamp&&g.chapter<=Game::Impound&&visible(g.storyGoal())){
+  if(g.chapter>=Game::Swamp&&g.chapter<=Game::HeadHome&&visible(g.storyGoal())){
    V q=g.storyGoal();box(int(q.x)-18,int(q.y)-18,36,36,mint,ink,3);
   }
   if(g.hasDestination&&visible(g.gpsGoal))box(int(g.gpsGoal.x)-10,int(g.gpsGoal.y)-10,20,20,gold,ink,3);
@@ -357,8 +378,12 @@ void blankScene(Game &g){
  for(int i:{1-s.active,s.active}){
   if(terrainOnly&&i!=s.active)continue;
   auto &h=s.h[i];
-  if(g.mounted<0&&s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type)))
-   person(h.p,i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat],h.a,h.car>=0?0:h.steps,i);
+  if(g.mounted<0&&s.coast.trip[i].boat<0&&(h.car<0||bike(s.cars[h.car].type))){
+   U shirt=i&&!s.county.kit[i].coat?pink:cloth[s.county.kit[i].coat];
+   if(terrainOnly&&s.time<g.rayDownUntil){
+    if(visible(h.p)){Stamp body(h.p,h.a);body.r(-20,-6,42,12,ink);body.r(-18,-4,15,8,0x343448);body.r(-2,-5,17,10,shirt);body.r(15,-4,7,8,0xd69c78);}
+   }else person(h.p,shirt,h.a,h.car>=0?0:h.steps,i);
+  }
   V a=h.p-V{0,h.car>=0?44.:27.};
   if(s.active==i)for(int j=0;j<7;j++)b(a.x-7+j,a.y+j,15-2*j,2,colors[i]);
   else if(visible(a,0))txt(names[i],a.x,a.y,2,colors[i]);
@@ -609,6 +634,28 @@ void streetWorld(Game &g){
  }
 }
 void blankDraw(Game &g){
+ if(terrainOnly&&g.view==17){
+  origin();fill(buf.begin(),buf.end(),0x594638);
+  box(60,40,840,360,0x80634d,ink,4);
+  box(90,65,780,45,0x5d493f);txt("MANGROVE COVE / SAFE HOUSE",480,87,2,cream);
+  box(100,135,150,110,0x345368,ink,4);box(710,135,150,110,0x345368,ink,4);
+  box(380,140,200,75,0x574b3e,ink,4);box(400,155,160,40,0x946f48,ink,2);
+  person({310,285},cloth[0],0,0,0);
+  person({480,275},pink,0,0,1);
+  person({650,285},gold,PI,0,2);
+  txt("RAY",310,325,1,cream);txt("KIT",480,315,1,pink);txt("OLD FRIEND",650,325,1,gold);
+  box(40,405,880,115,ink,ice,3);
+  const char *lines[]={
+   "OLD FRIEND: RAY! COME INSIDE. YOU TWO ARE SAFE HERE.",
+   "RAY: WE NEED SOMEWHERE TO LIE LOW WHILE WE FIGURE THIS OUT.",
+   "OLD FRIEND: STAY HERE AS LONG AS YOU NEED. THIS PLACE IS YOURS.",
+   "OLD FRIEND: I'LL REPAINT THE BUGGY AND GET YOU NEW PLATES.",
+   "OLD FRIEND: STEAL CARS FOR MY CHOP SHOP?  RAY: COUNT ME IN."
+  };
+  txt(lines[clamp(g.homeConversation,0,4)],480,445,2,cream);
+  txt("ENTER / CONTINUE",480,495,1,gold);
+  return;
+ }
  if(terrainOnly&&g.view==3){routeMap(g);crosshair(g.mouse.at);return;}
  if(g.view==8||!terrainOnly){blankScene(g);if(g.view==8)return;}
  if(terrainOnly){
@@ -620,11 +667,13 @@ void blankDraw(Game &g){
    string task=g.claimable()>=0?"E  CLAIM YOUR CAR / $"+to_string(Game::impoundFee):"";
    int weapon=g.nearestWeapon();
    if(weapon>=0){auto &drop=g.groundWeapons[weapon];task="F PICK UP / "+gunName(drop.weapon,drop.finish,drop.part);}
-   else if(referenceCanvas()&&(g.me().p-g.coveAt).len()<120)task="E RAY'S SAFE HOUSE / SAVE AND REST";
+   else if(referenceCanvas()&&(g.me().p-g.coveAt).len()<120)task="E SAFE HOUSE / Y CHOP SHOP";
    int property=g.nearbyProperty();
    if(property>=0){auto &home=g.properties[property];task="E "+home.name+(home.owned?" / USE":" / BUY $"+to_string(home.price));}
    if(g.nearExchange()&&g.mounted<0)task="E STOCK EXCHANGE";
    if(int pal=g.nearbyFriend();pal>=0)task=string("E TALK TO ")+Game::friendNames[pal];
+   if(g.chapter==Game::HeadHome&&(g.me().p-g.coveAt).len()<160)
+    task=g.mounted>=0?"F GET OUT / SAFE HOUSE":"F ENTER THE SAFE HOUSE";
    if(!task.empty())meter(task,110,84,740,mint);
    if(g.streetStars){
     box(754,148,194,36,ink,pink,1);
@@ -637,7 +686,8 @@ void blankDraw(Game &g){
    meter("DAY "+to_string(g.gameDay())+"  "+Game::clockName(g.gameHour()),444,50,232,gold);
    meter("HEALTH "+to_string(int(g.health))+"  "+g.money(g.me().money)+(g.autopilot?"  AUTO":""),682,50,270,g.health<40?pink:cream);
    if(string racing=g.raceStatus();!racing.empty())meter(racing,220,412,728,ice);
-   if(g.job.kind)meter(g.jobTask()+" / "+to_string(max(0,int(g.job.until-g.s.time)))+" SECONDS / Y QUIT",220,380,728,gold);
+   if(g.job.kind)meter(g.jobTask()+(g.job.kind==Game::ChopJob?" / Y QUIT":
+    " / "+to_string(max(0,int(g.job.until-g.s.time)))+" SECONDS / Y QUIT"),220,380,728,gold);
    if(g.radioOn&&g.mounted>=0&&g.radioBannerShowing())meter("RADIO / "+g.radioName()+" / "+to_string(g.radioVolume)+"%",220,116,728,gold);
   }
   if(!g.view&&g.phoneOpen){

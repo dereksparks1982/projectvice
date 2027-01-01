@@ -1,5 +1,9 @@
 # Businesses, public phones, weapons and refuge
 
+- Traffic can hit Ray on foot. Serious impacts can knock him out or kill him; recovery at the nearest hospital costs up to $100 or $500 respectively, without debt.
+- The prologue now ends inside the safe house with Ray's old friend offering shelter; free roam begins afterward. Prologue failure rewinds without hospital fees, and no police are waiting at the safe house.
+- The friend repaints and replates the buggy, and offers repeatable chop-shop vehicle theft jobs. Five CC0 car models come in five colors.
+- Stolen cars usually tune a random radio station; the Camaro remembers its own station.
 - Added engine sounds for nearby traffic and the player's car, plus distance-based sirens for active police cars.
 - Traffic no longer guarantees braking for Ray: some drivers yield, others keep going. Vehicle impacts knock Kit down briefly before she resumes following.
 - Town buildings are now several tiles across, much bigger than cars.

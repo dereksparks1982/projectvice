@@ -48,6 +48,14 @@ int tests(bool images){
  auto check=[&](bool ok,string t){count++;if(!ok){cout<<"FAIL: "<<t<<endl;failed++;}};
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
  {
+  check(vehicleAtlas.width==160&&vehicleAtlas.height==80,"the 25-variant vehicle atlas loads");
+  origin(center-g.me().p);fill(buf.begin(),buf.end(),0);
+  vehicle({g.me().p,0,0,0x3569a0,101},false,false);auto first=buf;
+  fill(buf.begin(),buf.end(),0);vehicle({g.me().p,0,0,0x3569a0,102},false,false);
+  check(first!=buf,"different traffic models render distinct cars");
+  origin();
+ }
+ {
   check(music.prepare(),"bundled title music loads in the expected stereo format");
   bool audible=true,quietSeams=true;
   for(const auto &track:music.tracks){
@@ -178,7 +186,7 @@ int tests(bool images){
   check(g.radioName()=="Emotion 98.3","radio display uses only the station folder, not collection or track names");
   action(g,1073741903);
   check(!g.radioOn,"the radio cannot be tuned on foot");
-  g.mounted=0;
+  g.parking.push_back({ParkedCar,g.me().p,0});g.mounted=0;
   action(g,1073741903);
   check(g.radioOn&&g.radioStation=="GTA V/Flash FM"&&g.radioName()=="Flash FM","right arrow tunes the next station and wraps");
   action(g,1073741904);
@@ -189,9 +197,18 @@ int tests(bool images){
   check(g.radioVolume==0,"down arrow lowers volume without going below zero");
   check(radio.sample()==pair<int,int>{0,0},"zero radio volume silences both channels");
   action(g,'r');check(!g.radioOn&&!radio.enabled,"R turns off radio independently");
+  int on=0,off=0;unordered_set<string> heard;
+  for(int i=0;i<100;i++){
+   g.radioEntry=1;tuneEntryRadio(g);
+   if(g.radioOn){on++;heard.insert(g.radioStation);}else off++;
+  }
+  check(on>70&&off>0&&off<30&&heard.size()==2,"stolen cars usually tune a random station, but sometimes have the radio off");
+  g.hotrodStation="GTA V/Flash FM";g.hotrodRadioOn=true;g.radioEntry=2;tuneEntryRadio(g);
+  check(g.radioOn&&g.radioStation=="GTA V/Flash FM","the hotrod restores its last station after other cars");
   g.saveDir=(root/"settings").string();g.radioVolume=40;g.radioOn=true;
-  g.writeSettings();g.radioVolume=0;g.radioStation.clear();g.radioOn=false;g.readSettings();
-  check(g.radioVolume==40&&g.radioOn&&g.radioName()=="Emotion 98.3","radio preferences retain station folder, volume and on/off");
+  g.radioStation="GTA Vice City/Emotion 98.3";g.writeSettings();g.radioVolume=0;g.radioStation.clear();g.hotrodStation.clear();g.radioOn=false;g.readSettings();
+  check(g.radioVolume==40&&g.radioOn&&g.radioName()=="Emotion 98.3"&&g.hotrodStation=="GTA V/Flash FM",
+   "radio preferences and the hotrod's own station survive a restart");
   ofstream(root/"Broken"/"bad.mp3")<<"invalid mp3";
   check(radio.scan(root)&&!radio.start(size_t(radio.find("Broken")))&&!radio.error.empty(),
    "a station with corrupt audio is rejected with an explicit error");
@@ -658,7 +675,8 @@ int tests(bool images){
    check(g.traffic.empty(),"a hopelessly jammed driver leaves instead of driving through cars");
    g.mounted=-1;g.kitWith=true;g.traffic={jammed};g.me().p=jammed.p;g.cityRng=0;
    while(true){unsigned seed=g.cityRng;if(g.cityRoll()<.35){g.cityRng=seed;break;}}
-   check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER",
+   jammed.model=4;g.traffic[0].model=4;
+   check(g.takeTrafficCar()&&g.people.size()==2&&g.traffic.empty()&&g.info=="KIT PULLS OUT THE PASSENGER"&&g.parking[g.mounted].model==4,
     "carjacking drags the driver out and Kit drags out the passenger");
    g.mounted=-1;g.cashDrops.clear();
    auto &victim=g.people[0];victim.weapon=Knife;V where=victim.p;size_t weapons=g.groundWeapons.size();
@@ -685,6 +703,27 @@ int tests(bool images){
     "a car crossing Kit knocks her down and pauses following");
    g.kitDownUntil=g.s.time-.1;g.me().p=where+V{200,0};g.kitTick(.1);
    check((g.kitAt-fallen).len()>0,"Kit resumes following after recovering from an impact");
+   double health=g.health,rayDown=g.rayDownUntil;int heroCar=g.me().car,pending=g.rayHospitalPending;
+   auto cops=g.cops;g.cops.clear();g.kitWith=false;g.me().car=-1;g.rayDownUntil=0;
+   jammed.color=0;jammed.roadblockQueue=false;jammed.way=1;
+   jammed.s=g.lines[jammed.road].length()*.5;jammed.v=150;jammed.want=180;jammed.stuck=0;
+   V heading;jammed.p=g.lanePoint(jammed,&heading);jammed.angle=atan2(heading.y,heading.x);
+   g.me().p=jammed.p+heading*40;g.traffic={jammed};
+   g.trafficTick(1/60.);
+   check(g.health<health&&g.rayDownUntil>g.s.time&&g.traffic[0].v<75,
+    "a moving traffic car hits Ray, knocks him down and slows on impact");
+   double afterHit=g.health;V prone=g.me().p;
+   g.hitRay(jammed.p,jammed.p+heading*100,jammed.angle,150);
+   check(g.health==afterHit,"a single impact cannot repeatedly damage Ray while he is down");
+   int speed=g.simulationSpeed;g.simulationSpeed=0;g.blankUpdate({1,0},1/60.);g.simulationSpeed=speed;
+   check((g.me().p-prone).len()<.01,"Ray cannot walk while knocked down");
+   g.rayDownUntil=g.s.time-.1;g.me().p=jammed.p+heading*40+heading.left()*80;
+   g.hitRay(jammed.p,jammed.p+heading*100,jammed.angle,150);
+   check(g.health==afterHit&&g.rayDownUntil<g.s.time,"cars missing Ray do not cause damage");
+   g.mounted=0;g.me().p=jammed.p+heading*40;
+   g.hitRay(jammed.p,jammed.p+heading*100,jammed.angle,150);
+   check(g.health==afterHit,"Ray is not treated as a pedestrian while inside a vehicle");
+   g.mounted=-1;g.health=health;g.rayDownUntil=rayDown;g.rayHospitalPending=pending;g.me().car=heroCar;g.cops=cops;
    g.kitAt=kitAt;g.kitDownUntil=down;
    g.roadCrosses=crosses;
    g.traffic=traffic;g.people=people;g.parking=parking;g.mounted=ride;g.cityRng=rng;g.me().p=at;g.kitWith=kit;
@@ -726,7 +765,61 @@ int tests(bool images){
    }
   }
   g.me().p=g.coveAt;g.storyTick(1/60.);
-  check(g.chapter==Game::Impound,"Mangrove Cove is the hideout");
+  check(g.chapter==Game::HeadHome&&g.cops.empty(),"arriving at the safe house does not end the prologue or bring cops");
+  {
+   auto reports=g.reports;g.reports.clear();
+   Game::Report report{};report.witness=99999;report.due=g.s.time;report.scene=g.coveAt;report.crew=false;
+   g.reports.push_back(report);g.reportTick(0);
+   check(g.cops.empty()&&g.streetStars==0,"a delayed police report cannot send cops to the prologue safe house");
+   g.reports=reports;
+  }
+  check(none_of(g.parking.begin(),g.parking.end(),[&](const auto &v){
+   return v.police&&!v.barricade&&(v.p-g.coveAt).len()<600;
+  }),"the starter police cruiser is not parked at the safe house");
+  g.mounted=0;
+  check(!g.enterPrologueHome()&&g.chapter==Game::HeadHome,"Ray must get out before entering the safe house");
+  g.mounted=-1;
+  auto homeBuggy=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.type==SwampBuggy;});
+  check(homeBuggy!=g.parking.end(),"the swamp buggy is available for the safe house");
+  if(homeBuggy!=g.parking.end()){homeBuggy->p=g.coveAt+V{80,0};homeBuggy->mine=true;}
+  action(g,'f');draw(g);
+  check(g.view==17&&g.chapter==Game::HeadHome,"entering the safe house begins the conversation indoors");
+  action(g,27);
+  check(g.view==17&&g.chapter==Game::HeadHome,"the mandatory conversation cannot be skipped");
+  action(g,13);action(g,13);
+  check(g.view==17&&g.chapter==Game::HeadHome,"free roam waits until the friend offers Ray a place to stay");
+  action(g,13);action(g,13);action(g,13);
+  check(g.view==0&&g.chapter==Game::Impound&&!g.gpsActive(),"the conversation opens free roam without requiring impound recovery");
+  homeBuggy=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.type==SwampBuggy;});
+  check(homeBuggy!=g.parking.end()&&homeBuggy->plate>=100000&&homeBuggy->color==0x8e4249,
+   "Ray's friend repaints and replates the buggy");
+  int completed=0;
+  for(int attempt=0;attempt<2;attempt++){
+   g.me().p=g.coveAt;g.mounted=-1;g.toggleJob();
+   auto target=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.chopTarget;});
+   if(g.job.kind!=Game::ChopJob||target==g.parking.end())break;
+   int previous=g.me().money;g.mounted=int(target-g.parking.begin());g.jobTick(0);
+   if(g.job.stage!=1)break;
+   g.parking[g.mounted].p=g.coveAt;g.parking[g.mounted].speed=0;g.jobTick(0);
+   if(g.job.kind==Game::NoJob&&g.me().money>previous)completed++;
+  }
+  check(completed==2,"the chop shop repeatedly offers a target and pays on vehicle delivery");
+  auto parkingBeforeChopChecks=g.parking;
+  g.me().p=g.coveAt;g.mounted=-1;g.toggleJob();
+  auto target=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.chopTarget;});
+  check(g.job.kind==Game::ChopJob&&target!=g.parking.end(),"another chop shop request can be started");
+  if(target!=g.parking.end()){
+   g.parking.push_back({ParkedCar,g.coveAt,0});g.mounted=int(g.parking.size())-1;g.jobTick(0);
+   check(g.job.kind==Game::ChopJob&&g.job.stage==0,"a different vehicle cannot complete the chop shop request");
+   g.mounted=-1;g.toggleJob();
+   check(g.job.kind==Game::NoJob&&none_of(g.parking.begin(),g.parking.end(),[](const auto &v){return v.chopTarget;}),
+    "cancelling the request clears its target");
+  }
+  g.toggleJob();target=find_if(g.parking.begin(),g.parking.end(),[](const auto &v){return v.chopTarget;});
+  if(target!=g.parking.end())target->hp=0;
+  g.jobTick(0);
+  check(g.job.kind==Game::NoJob&&g.info.find("TARGET LOST")!=string::npos,"a destroyed target ends the chop shop request");
+  g.parking=move(parkingBeforeChopChecks);
   g.health=40;
   check(g.safeHouse()&&g.view==1&&g.health==100,"Ray's safe house provides rest and a save menu");
   g.menuRow=5;g.chooseMenu();
@@ -797,7 +890,7 @@ int tests(bool images){
    g.view=0;g.propertyLocker();
    check(g.view==7&&g.storageLocker==1000000000,"owned home has a separate persistent weapon locker");g.view=0;
    g.me().p=g.properties[2].p;g.propertyInteract();g.propertyOfferKey(13);
-   Game::StreetVehicle stored{ParkedCar,g.me().p,0};stored.color=0x123456;stored.mine=true;
+   Game::StreetVehicle stored{ParkedCar,g.me().p,0};stored.color=0x123456;stored.mine=true;stored.plate=123456;stored.model=3;
    stored.cargo.push_back({Snub,3,7,2,1});g.parking.push_back(stored);g.mounted=int(g.parking.size())-1;
    g.propertyInteract();
    check(g.mounted<0&&g.properties[2].cars.size()==1&&g.properties[2].cars[0].cargo.size()==1,
@@ -892,7 +985,8 @@ int tests(bool images){
    check(g.writeSave(2),"property and associate save succeeds");
    g.properties[0].owned=false;g.properties[2].cars.clear();g.taxiCompany=-1;
    check(g.readSave(2)&&g.properties[0].owned&&g.properties[2].cars.size()==1&&
-    g.properties[2].cars[0].cargo[0].finish==2&&g.taxiCompany==2,"deeds, garage cargo and taxi contract persist");
+    g.properties[2].cars[0].cargo[0].finish==2&&g.properties[2].cars[0].plate==123456&&
+    g.properties[2].cars[0].model==3&&g.taxiCompany==2,"deeds, vehicle identity, garage cargo and taxi contract persist");
    auto &home=g.properties[2];g.me().p=home.p;g.mounted=-1;
    // Clear the driveway without disturbing the stored vehicle.
    for(auto &car:g.parking)if((car.p-home.p).len()<160)car.p=car.p+V{512,0};
@@ -982,6 +1076,9 @@ int tests(bool images){
   g.planRoute(imageMapOrigin()+V{725,302}*imageScale);
   for(int i=0;i<60*600&&g.autopilot;i++)g.blankUpdate({},1/60.);
   check(!g.autopilot&&!g.hasDestination&&(g.me().p-g.gpsGoal).len()<80,"autopilot drives the Camaro into Pen City");
+  g.chapter=Game::HeadHome;g.me().money=500;g.downed(true);
+  check(g.chapter==Game::Chase&&g.me().money==500&&g.health==100,
+   "being downed during the mandatory prologue restarts it without hospital charges");
   fs::remove(templateFile);
   imageGround={};imageMap={};referenceWater.clear();referenceTemplate={};terrainImage={};roadPaths.clear();world={};applyTerrain({});
  }
@@ -1517,6 +1614,27 @@ int tests(bool images){
    person.mobile=true;
    g.people.push_back(person);
   };
+  scene();
+  g.medicalCenters={p+V{300,0},p+V{1000,0}};g.health=100;g.me().money=600;
+  unsigned seed=0;
+  do{g.cityRng=seed++;}while(g.cityRoll()<.1);
+  g.cityRng=seed-1;V nearest=g.dryGround(g.medicalCenters[0]+V{0,70});
+  g.hitRay(p-V{100,0},p+V{100,0},0,100);
+  check(g.rayHospitalPending==1&&g.rayDownUntil>g.s.time,"a nonfatal fast collision knocks Ray out before hospital recovery");
+  g.s.time=g.rayDownUntil+.01;g.cityTick(0);
+  check(g.rayHospitalPending==0&&g.health==100&&g.me().money==500&&(g.me().p-nearest).len()<1,
+   "a knockout costs $100 and respawns Ray at the nearest hospital");
+  scene();
+  g.medicalCenters={p+V{300,0},p+V{1000,0}};g.health=10;g.me().money=600;
+  nearest=g.dryGround(g.medicalCenters[0]+V{0,70});
+  g.hitRay(p-V{100,0},p+V{100,0},0,100);
+  check(g.rayHospitalPending==2,"a serious hit can kill Ray when his health is low");
+  g.s.time=g.rayDownUntil+.01;g.cityTick(0);
+  check(g.health==100&&g.me().money==100&&(g.me().p-nearest).len()<1,
+   "death costs $500 and respawns Ray at the nearest hospital");
+  scene();g.medicalCenters={p+V{300,0}};g.health=1;g.me().money=0;
+  g.hitRay(p-V{100,0},p+V{100,0},0,100);g.s.time=g.rayDownUntil+.01;g.cityTick(0);
+  check(g.me().money==0&&g.health==100,"hospital fees never put Ray into debt");
   scene();g.bag().carried&=~bit(Baton);g.people[0].weapon=Knife;action(g,'q');
   check(g.groundWeapons.size()==1&&g.groundWeapons[0].weapon==Knife,"armed people drop their weapon when killed");
   g.killPerson(g.people[0]);
