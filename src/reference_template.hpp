@@ -383,6 +383,7 @@ bool prepareReferenceTemplate(){
    }
   }
  }
+ vector<V> phones;
  auto lot=[&](V p,V inward){
   V q=(p-imageMapOrigin())*(1./imageScale);
   int x=int(q.x),y=int(q.y);
@@ -424,11 +425,12 @@ bool prepareReferenceTemplate(){
     built.insert(terrainKey(vehicle));deliveryVehicles[region]++;
    }
   }
-  // Plenty of blue public telephones, but never in the carriageway.
+  // A few blue public telephones, spread well apart and never in the carriageway.
   if(roll%8==0){
    V phone=p-inward*32.;
-   if(!built.count(terrainKey(phone))&&!pavement.count(terrainKey(phone))){
-    referenceTemplate.objects.push_back({PhoneBooth,phone,0,6});built.insert(terrainKey(phone));
+   if(!built.count(terrainKey(phone))&&!pavement.count(terrainKey(phone))&&
+      none_of(phones.begin(),phones.end(),[&](V other){return (other-phone).len()<phoneSpacing;})){
+    referenceTemplate.objects.push_back({PhoneBooth,phone,0,6});built.insert(terrainKey(phone));phones.push_back(phone);
    }
   }
  };

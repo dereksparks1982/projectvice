@@ -89,6 +89,7 @@ ReferenceImage imageGround;
 vector<unsigned char> referenceWater;
 // World units covered by one pixel of the reference layout.
 constexpr double imageScale=192;
+constexpr double phoneSpacing=3000;
 V imageMapOrigin(){
  return {MX*.5-imageMap.width*imageScale*.5,MY*.5-imageMap.height*imageScale*.5};
 }

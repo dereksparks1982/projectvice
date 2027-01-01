@@ -464,16 +464,22 @@ int tests(bool images){
   for(size_t i=6;i<fresh.roads.size();i++)
    for(V p:roadCurve(fresh.roads[i]))drowned+=!referenceLand(p);
   check(village>50&&fishingPiers.size()==3,"Mangrove Cove's fishing village reaches the cove");
-  int phones=0,wideBusinesses=0;
+  int wideBusinesses=0;
+  vector<V> phones;
+  bool crowded=false;
   unordered_set<int> commercialCells;
   for(auto &a:fresh.objects){
-   phones+=a.type==PhoneBooth;
+   if(a.type==PhoneBooth){
+    for(V other:phones)crowded|=(a.p-other).len()<phoneSpacing;
+    phones.push_back(a.p);
+   }
    if(businessTool(a.type))commercialCells.insert(terrainKey(a.p));
   }
   for(auto &a:fresh.objects)if(businessTool(a.type)&&a.type!=SafeHouse)
    wideBusinesses+=commercialCells.count(terrainKey(a.p+V{32,0}))&&
     commercialCells.count(terrainKey(a.p+V{0,32}))&&commercialCells.count(terrainKey(a.p+V{32,32}));
-  check(phones>100&&wideBusinesses>20,"towns contain public phones and businesses spanning multiple rows");
+  cout<<"public phones "<<phones.size()<<'\n';
+  check(phones.size()>=3&&!crowded&&wideBusinesses>20,"public phones are spread out and businesses span multiple rows");
   check(drowned==0,"no town street runs into the water");
   {
    int labels=0;

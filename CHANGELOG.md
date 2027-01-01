@@ -1,5 +1,6 @@
 # Businesses, public phones, weapons and refuge
 
+- Far fewer pay phones: they are now spread well apart.
 - Three friends with favours, perks and permanent betrayal.
 - One stock market, traded at the Pen City exchange or by phone (bought, gifted, or stolen and later cut off).
 - Four mud racing events (**B** to pick).
