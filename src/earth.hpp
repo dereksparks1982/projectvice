@@ -46,6 +46,14 @@ inline const EarthCell* earthCell(const EarthState &e,V p){
 }
 inline int baseSurface(V p){
  if(editedRoad(p))return SurfaceHard;
+ if(terrainOnly&&p.x>=0&&p.y>=0&&p.x<MX&&p.y<MY){
+  int color=terrainImage.get(terrainKey(p));
+  if(color==GrassInk||color==LandInk)return SurfaceGrass;
+  if(color==SandInk)return SurfaceSand;
+  if(color==DirtInk)return SurfaceDirt;
+  if(color==RockInk)return SurfaceGravel;
+  if(color==SwampInk)return SurfaceMud;
+ }
  if(worldWiped)return SurfaceGrass;
  if(p.y>=shoreY*(terrainOnly?terrainScale:1.)){
   auto t=terrain(p);

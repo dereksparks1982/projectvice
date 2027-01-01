@@ -110,6 +110,7 @@ void decor(int type,V p,double t){
 }
 U editorGround(V p){
  if(editedRoad(p))return road;
+ if(terrainOnly)if(int color=terrainImage.get(terrainKey(p)))return inkColors[color];
  if(worldWiped||terrainOverride(p)==1)return 0xc0b47c;
  V q=terrainOnly?p*(1./terrainScale):p;
  if(q.y<shoreY)return mainlandGround(q);
@@ -121,10 +122,22 @@ U editorGround(V p){
  void editorScene(Game &g){
   origin();fill(buf.begin(),buf.end(),0x158aa6);
   double scale=g.editorScale();
-  for(int y=40;y<458;y+=3)for(int x=184;x<744;x+=3){
-   V p=g.camera+(V{x+1.5,y+1.5}-center)*(1/scale);
+  int stride=g.editZoom>=4&&g.editZoom<=5?1:3;
+  for(int y=40;y<458;y+=stride)for(int x=184;x<744;x+=stride){
+   V p=g.camera+(V{x+stride*.5,y+stride*.5}-center)*(1/scale);
    if(land(p)){
-    b(x,y,3,3,editorGround(p));
+    b(x,y,stride,stride,editorGround(p));
+   }
+  }
+  if(terrainOnly&&terrainImage.painted&&g.editZoom>5){
+   int step=1<<(g.editZoom-5);
+   int x0=int(round(center.x-g.camera.x*scale)),y0=int(round(center.y-g.camera.y*scale));
+   for(int y=max(40,y0);y<min(458,y0+(terrainHeight()+step-1)/step);y++){
+    auto &row=terrainImage.overviewRow(y-y0,step);
+    for(int x=max(184,x0);x<min(744,x0+int(row.size()));x++){
+     int color=row[x-x0];
+     if(color&&buf[y*W+x]!=road)buf[y*W+x]=inkColors[color];
+    }
    }
   }
   auto point=[&](V p){return (p-g.camera)*scale+center;};
@@ -196,6 +209,7 @@ void cityLayer(Game &g,double t){
  if(g.s.motors.accepted)label("LOOKOUT",g.s.motors.meet-V{0,46},gold);
 }
 void brushIcon(int type,int x,int y){
+ if(int color=terrainInk(type)){box(x-19,y-15,38,30,inkColors[color],cream,1);return;}
  if(studioTool(type)){studioArt({type,{double(x),double(y)},0,type==PhoneBooth?6:5});return;}
  if(type==LandPaint||type==WaterPaint||type==RoadPaint||type==ClearNature){
   box(x-16,y-16,32,32,type==WaterPaint?0x158aa6:type==LandPaint?0xc0b47c:type==RoadPaint?road:0x517b52);
@@ -248,6 +262,16 @@ void studioCatalogue(Game &g){
   b(x+70,y+4,16,15,g.favorites[type]?gold:deep);
   txt(g.favorites[type]?"-":"+",x+78,y+11,1,g.favorites[type]?ink:cream);
   txt(brushes[type],x+46,y+47,1,active?mint:cream);
+ }
+ if(g.terrainPanel()){
+  auto button=[&](int y,string name,U color){
+   b(4,y,176,31,color);txt(name,92,y+15,1,color==road?cream:ink);
+  };
+  button(310,"PENCIL / 1 CELL",!g.bucket&&g.editMode==EditPaint&&!g.brushRadius?mint:road);
+  button(345,"BUCKET FILL",g.bucket?mint:road);
+  button(380,"WIPE MAP",pink);
+  if(worldWiped)button(417,"RESTORE ORIGINAL",road);
+  return;
  }
  for(int i=0;i<2;i++)b(4+92*i,425,84,28,road);
  txt("< PREV",46,439,1,g.paletteTop?cream:0x9292a6);
@@ -373,6 +397,7 @@ void builderPanel(Game &g){
     if(screen.x>=184&&screen.x<744&&screen.y>=40&&screen.y<458)preview(p,tile.kind?gold:mint);
    }
   }
+  else if(g.bucket)preview(q,inkColors[terrainInk(g.brush)]);
   else if(g.editMode==EditPaint||g.editMode==EditErase)brushFootprint(g,q);
   else if(g.editMode==EditPolygon){
    auto screen=[&](V p){return (p-g.camera)*g.editorScale()+center;};
@@ -384,8 +409,14 @@ void builderPanel(Game &g){
    if(g.editAnchorSet){
     V a=(g.editAnchor-g.camera)*g.editorScale()+center,z=(q-g.camera)*g.editorScale()+center;
     line(a,{z.x,a.y},2,gold);line({z.x,a.y},z,2,gold);line(z,{a.x,z.y},2,gold);line({a.x,z.y},a,2,gold);
-   }else if(g.blockCopy.empty())preview(q,mint);
-   else for(auto &a:g.blockCopy)preview(q+a.p,mint);
+   }else{
+    if(g.blockCopy.empty())preview(q,mint);
+    for(auto &a:g.blockCopy)preview(q+a.p,mint);
+    for(auto &run:g.blockInk){
+     preview(q+run.start,mint);
+     if(run.length>1)preview(q+run.start+run.step*(run.length-1),mint);
+    }
+   }
   }
   else if(g.editAnchorSet){
    auto cells=g.shapeCells(q);
@@ -411,8 +442,9 @@ void builderPanel(Game &g){
  for(int i=0;i<EditModes;i++){
   int y=toolTop+i*toolHeight+toolHeight/2;
   U accent=i==EditErase?pink:gold;
-  b(752,y-11,200,22,g.editMode==i?accent:road);
-  txt(to_string(i+1)+"  "+editModes[i],762,y,2,g.editMode==i?ink:i==EditErase?pink:cream,-1);
+  bool active=!g.bucket&&g.editMode==i;
+  b(752,y-11,200,22,active?accent:road);
+  txt(to_string(i+1)+"  "+editModes[i],762,y,2,active?ink:i==EditErase?pink:cream,-1);
  }
  txt("LAYERS   H TOGGLE",760,295,1,mint,-1);
  for(int i=0;i<4;i++){
@@ -435,7 +467,7 @@ void builderPanel(Game &g){
   }
   txt(overlay+"   CAPACITY "+to_string(g.residents)+" RESIDENTS / "+to_string(g.jobs)+" JOBS   TAB NEXT VIEW",14,486,1,ice,-1);
  }else txt("TAB CITY VIEWS   Y BUILD ZONES   / FIND   P SAMPLE   Z CITY Q PLACE   F REF   B IMPORT   E EXPORT   ESC DISCARD",14,486,1,ice,-1);
- txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(g.draft.size())+" OF "+to_string(LayerLimit)+" RECORDS",14,500,1,cream,-1);
+ txt(string(g.editMode==EditErase?"ERASER":brushes[g.brush])+" / "+to_string(g.brushRadius*64+32)+" UNITS / ZOOM 1:"+to_string(1<<g.editZoom)+" / "+to_string(terrainImage.painted)+" PAINTED CELLS / "+to_string(g.draft.size())+" OBJECTS",14,500,1,cream,-1);
  txt(worldWiped?"0 RESTORE MAP":"0 WIPE MAP",946,500,1,pink,1);
  for(int i=0;i<int(size(studioActions));i++){
   int x=i*actionWidth;
@@ -445,7 +477,7 @@ void builderPanel(Game &g){
  }
  if(g.wipeConfirm){
   box(130,130,700,280,ink,pink,4);
-  if(wipedList(g.draft)){
+  if(wipedList(g.draft)&&!g.forceWipe){
    txt(terrainOnly?"RESTORE TERRAIN?":"RESTORE THE ORIGINAL MAP?",480,185,3,mint);
    txt("YOUR PAINT AND PLACED OBJECTS STAY ON TOP OF IT.",480,260);
   }else{
@@ -456,24 +488,36 @@ void builderPanel(Game &g){
    txt("PAINT LAND THEN PRESS T TO PLACE YOURSELF.",480,305);
    txt("U UNDOES. ESC DISCARDS. 0 RESTORES LATER.",480,335,2,ice);
   }
-  txt("Y  CONFIRM      N  CANCEL",480,380,2,cream);
+  for(auto r:{g.confirmWipeButton,g.cancelWipeButton}){
+   bool confirm=r.x==g.confirmWipeButton.x;
+   U color=confirm?gold:mint;
+   box(r.x,r.y,r.w,r.h,r.covers(g.mouse.at)?color:deep,color,2);
+   txt(confirm?"Y  CONFIRM":"N / ESC  CANCEL",r.x+r.w/2,r.y+r.h/2,2,r.covers(g.mouse.at)?ink:color);
+  }
  }
  if(g.paintPrompt()){
   shade(98);
   box(172,174,616,192,ink,gold,3);
-  txt(g.pendingErase?"REMOVE LAND UNDER OBJECTS?":g.brush==WaterPaint?"PAINT WATER UNDER OBJECTS?":"PAINT ROAD UNDER OBJECTS?",480,208,2,gold);
-  txt("THIS EDIT OVERLAPS A ROAD OR PLACED OBJECT.",480,245,2,cream);
-  txt("CANCEL SKIPS THE PENDING PAINT. YOUR EARLIER WORK STAYS.",480,269,1,ice);
+  if(g.fillJob.target){
+   auto &job=g.fillJob;
+   txt(!job.seeds.empty()?"CHECKING FILL...":job.edge?"FILL REACHES THE MAP EDGE":"FILL UNDER OBJECTS?",480,208,2,gold);
+   txt(to_string(job.count)+" CELLS"+(job.obstacle?" / OVERLAPS OBJECTS":""),480,245,2,cream);
+   txt(job.edge?"CHECK YOUR OUTLINE FOR GAPS. CANCEL TO KEEP THE MAP UNCHANGED.":"CANCEL TO KEEP THE MAP UNCHANGED.",480,269,1,ice);
+  }else{
+   txt(g.pendingErase?"REMOVE LAND UNDER OBJECTS?":g.brush==WaterPaint?"PAINT WATER UNDER OBJECTS?":"PAINT ROAD UNDER OBJECTS?",480,208,2,gold);
+   txt("THIS EDIT OVERLAPS A ROAD OR PLACED OBJECT.",480,245,2,cream);
+   txt("CANCEL SKIPS THE PENDING PAINT. YOUR EARLIER WORK STAYS.",480,269,1,ice);
+  }
   auto button=[&](Rect r,string text,U color){
    bool hover=r.covers(g.mouse.at);
    box(r.x,r.y,r.w,r.h,hover?color:deep,color,2);
    txt(text,r.x+r.w/2,r.y+r.h/2,2,hover?ink:color);
   };
-  button(g.acceptPaint,"Y  APPLY",gold);
+  if(g.fillJob.seeds.empty())button(g.acceptPaint,"Y  APPLY",gold);
   button(g.cancelPaint,"N / ESC  CANCEL",mint);
  }
  if(g.editCanvas()&&!g.paintPrompt()){
-  if((g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
+  if(!g.bucket&&(g.editMode==EditPaint||g.editMode==EditErase)&&!g.panHeld&&!g.cityConfirm&&!g.wipeConfirm&&!g.importConfirm&&g.pendingWater.empty())
    brushSizeTag(g);
   cursor(g);
  }

@@ -202,6 +202,14 @@ void pointerEvent(Game&g,const Event& ev){
    }
    return;
   }
+  if(g.wipeConfirm&&ev.type>=0x400&&ev.type<=0x402){
+   int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+   if(ev.type==0x401&&(ev.scan&255)==1){
+    if(g.confirmWipeButton.covers(g.mouse.at))g.editKey('y');
+    else if(g.cancelWipeButton.covers(g.mouse.at))g.editKey('n');
+   }
+   g.panHeld=g.editDragging=false;return;
+  }
   if(g.importConfirm||g.wipeConfirm||g.cityConfirm){
    g.panHeld=g.editDragging=false;return;
   }
@@ -219,7 +227,7 @@ void pointerEvent(Game&g,const Event& ev){
      if(ev.type==0x402)g.panHeld=false;
     }
    }else if(ev.type==0x401&&button==1){
-    g.editDragging=g.editCanvas()&&(g.editMode==EditErase||g.editMode==EditPaint);
+    g.editDragging=!g.bucket&&g.editCanvas()&&(g.editMode==EditErase||g.editMode==EditPaint);
     g.editDragRecorded=false;g.erasedCells.clear();g.editDragLast=g.spot();
     g.paint(false);
    }else if((ev.type==0x400||(ev.type==0x402&&button==1))&&g.editDragging&&g.editCanvas()){
@@ -292,6 +300,7 @@ int run(bool smoke){
   int rawx=0,rawy=0;float mx=0,my=0;
   SDL_GetMouseState(&rawx,&rawy);SDL_RenderWindowToLogical(renderer,rawx,rawy,&mx,&my);
   g.mouse.at={mx,my};
+  if(!g.fillJob.seeds.empty())g.advanceBucket();
   if(smoke&&frames==8){
    // Feed window pixels through SDL's own logical scaling and event queue.
    Event wheel{};wheel.type=0x403;wheel.key=-1;

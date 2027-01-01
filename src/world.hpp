@@ -12,6 +12,54 @@ vector<Building> sites;
 #include <unordered_map>
 #include <unordered_set>
 constexpr int TerrainCell=32;
+enum TerrainInk:unsigned char {NaturalInk,WaterInk,LandInk,GrassInk,SandInk,DirtInk,RockInk,SwampInk};
+constexpr U inkColors[]={0,0x158aa6,0xc0b47c,0x619e6b,0xffdf97,0x985635,0x858592,0x717a32};
+int terrainWidth(){return MX/TerrainCell;}
+int terrainHeight(){return MY/TerrainCell;}
+// One byte per painted pixel. Undo shares untouched rows with the current image.
+struct TerrainImage {
+ using Row=vector<unsigned char>;
+ vector<shared_ptr<Row>> rows;
+ vector<shared_ptr<Row>> overviewRows;
+ int overviewStep=0;
+ int painted=0;
+ int get(int key)const{
+  if(key<0||rows.empty())return NaturalInk;
+  int y=key/terrainWidth();
+  return y<int(rows.size())&&rows[y]?int((*rows[y])[key%terrainWidth()]):int(NaturalInk);
+ }
+ void set(int key,int color){
+  if(get(key)==color)return;
+  if(rows.empty())rows.resize(terrainHeight());
+  auto &row=rows[key/terrainWidth()];
+  if(!row)row=make_shared<Row>(terrainWidth());
+  else if(!row.unique())row=make_shared<Row>(*row);
+  auto &pixel=(*row)[key%terrainWidth()];
+  painted+=(color!=NaturalInk)-(pixel!=NaturalInk);pixel=color;
+  if(overviewStep)overviewRows[key/terrainWidth()/overviewStep].reset();
+ }
+ // When a pixel spans several cells, keep thin island outlines visible over water.
+ const Row& overviewRow(int y,int step){
+  if(step!=overviewStep){
+   overviewStep=step;overviewRows.assign((terrainHeight()+step-1)/step,nullptr);
+  }
+  auto &cached=overviewRows[y];
+  if(!cached){
+   cached=make_shared<Row>((terrainWidth()+step-1)/step);
+   for(int j=y*step;j<min((y+1)*step,terrainHeight());j++)if(rows[j]){
+    const auto &row=*rows[j];
+    for(int x=0;x<terrainWidth();x+=step){
+     auto &pixel=(*cached)[x/step];
+     if(pixel>WaterInk)continue;
+     for(int i=x;i<min(x+step,terrainWidth());i++)if(row[i]){
+      pixel=row[i];if(pixel>WaterInk)break;
+     }
+    }
+   }
+  }
+  return *cached;
+ }
+} terrainImage;
 unordered_map<int,bool> terrainEdits;
 unordered_set<int> roadEdits;
 unordered_set<int> clearedNature;
@@ -25,6 +73,10 @@ bool builderWorld(){return terrainOnly||worldWiped;}
 int terrainKey(V p){return int(p.y)/TerrainCell*(MX/TerrainCell)+int(p.x)/TerrainCell;}
 int terrainOverride(V p){
  if(p.x<0||p.y<0||p.x>=MX||p.y>=MY)return -1;
+ if(terrainOnly){
+  int color=terrainImage.get(terrainKey(p));
+  if(color)return color!=WaterInk;
+ }
  auto i=terrainEdits.find(terrainKey(p));
  return i==terrainEdits.end()?-1:int(i->second);
 }
@@ -345,11 +397,12 @@ void street(int x,int y,int w,bool island){
 #include "coast_art.hpp"
 #include "glades.hpp"
 void paintedTerrain(){
- if(terrainEdits.empty()&&roadEdits.empty())return;
+ if(terrainEdits.empty()&&roadEdits.empty()&&!terrainImage.painted)return;
  for(int y=max(0,-oy/TerrainCell)*TerrainCell;y<min(MY,H-oy);y+=TerrainCell)
   for(int x=max(0,-ox/TerrainCell)*TerrainCell;x<min(MX,W-ox);x+=TerrainCell){
    int key=terrainKey({double(x),double(y)});
    if(roadEdits.count(key))b(x,y,TerrainCell,TerrainCell,road);
+   else if(terrainOnly&&terrainImage.get(key))b(x,y,TerrainCell,TerrainCell,inkColors[terrainImage.get(key)]);
    else if(auto it=terrainEdits.find(key);it!=terrainEdits.end())
     b(x,y,TerrainCell,TerrainCell,it->second?0xc0b47c:0x158aa6);
   }

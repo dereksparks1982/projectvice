@@ -230,6 +230,52 @@ int tests(bool images){
  terrainOnly=true;world.objects.clear();applyTerrain(world.objects);setup();g.init();g.startEdit();
  check(sites.empty()&&highway.empty()&&g.s.count==0&&g.draft.empty(),"terrain workspace starts empty");
  {
+  auto click=[&](V p){point(0x401,1,p);point(0x402,1,p);};
+  auto finishFill=[&](){while(!g.fillJob.seeds.empty())g.advanceBucket();};
+  check(g.palette()==vector<int>{WaterPaint,LandPaint,Grass,Sand,DirtPaint,RockPaint,SwampPaint},"terrain opens with only labeled ground colors");
+  click({120,20});auto roads=g.palette();
+  check(g.brush==RoadPaint&&find(roads.begin(),roads.end(),Grass)==roads.end(),"roads replace the terrain tools");
+  click({40,20});click({60,395});click({600,376});
+  check(!worldWiped&&!g.wipeConfirm&&g.history.empty(),"cancel wipe leaves draft untouched");
+  click({60,395});click({340,376});
+  g.mouse.at=center;V p=g.spot();
+  check(worldWiped&&!land(p)&&g.brush==LandPaint,"wipe opens an ocean with the land pencil");
+  for(V d:{V{32,0},V{-32,0},V{0,32},V{0,-32}})click(center+d);
+  click({44,153});click({80,360});click(center);finishFill();
+  check(terrainImage.painted==5&&terrainOverride(p)==1&&baseSurface(p)==SurfaceGrass&&!land(p+V{32,32}),"four-connected bucket stays inside diagonal shores");
+  g.editKey('u');check(!land(p)&&terrainImage.painted==4,"bucket undoes separately from the outline");
+  g.editKey('r');g.editKey('9');g.blockClick(p);g.blockClick(p+V{32,0});g.editKey('y');g.blockClick(p+V{128,0});
+  check(terrainImage.get(terrainKey(p+V{128,0}))==GrassInk&&land(p+V{128,32}),"rotated terrain copy preserves colors");
+  click({60,395});click({340,376});
+  check(worldWiped&&!terrainImage.painted,"wipe works again on a custom island");
+  g.editKey('u');check(land(p),"undo repeated wipe restores custom terrain");g.editKey('r');
+  click({80,360});click(center);g.advanceBucket();g.editKey(27);
+  check(!g.paintPrompt()&&!terrainImage.painted,"cancel an in-progress ocean fill without partial paint");
+  click(center);finishFill();draw(g);
+  int area=terrainWidth()*terrainHeight();
+  check(g.fillJob.edge&&g.fillJob.count==area&&!terrainImage.painted,"open outline warns before filling the whole map");
+  click({340,314});click({44,95});click(center);finishFill();click({340,314});
+  check(terrainImage.painted==area&&terrainImage.get(0)==WaterInk&&terrainImage.get(area-1)==WaterInk&&g.draft.size()==1,"full canvas water consumes no object records");
+  g.editKey('u');check(land(p),"full water undo restores land");g.editKey('r');
+  click({120,20});click(center);g.pickBrush(Crate);g.editCells({p+V{64,0}});
+  check(editedRoad(p)&&g.propAt(p+V{64,0})>=0&&g.draft.size()==3,"road and object placement still work after full canvas water");
+  string path=file+".ocean";
+  check(world.write(g.draft,path)&&fs::file_size(path)<300000,"uniform ocean exports compactly");
+  g.toggleWipe();g.pickBrush(Sand);g.editCells({p+V{32,0}});
+  check(g.importDraft(path)&&terrainImage.painted==area&&editedRoad(p)&&!land(p+V{32,0}),"full map imports with bridge and water");
+  g.editKey('u');check(baseSurface(p+V{32,0})==SurfaceSand&&editedRoad(p),"import undo restores the previous terrain without replacing the road");
+  g.editKey('r');g.playDraft();g.startEdit();
+  check(terrainImage.painted==area&&editedRoad(p),"playtest preserves the raster");
+  {ofstream bad(path);bad<<"PEN7 0 "<<terrainWidth()<<" "<<terrainHeight()<<"\n0 "<<terrainWidth()+1<<" 1\n-1\n";}
+  check(!g.importDraft(path)&&terrainImage.painted==area&&editedRoad(p),"reject malformed row without changing active map");
+  {ofstream old(path);old<<"PEN6 1000000\n";
+   for(int k=0;k<999999;k++)old<<WaterPaint<<" "<<k%terrainWidth()*32+16<<" "<<k/terrainWidth()*32+16<<" 0 5\n";
+   old<<Grass<<" 16 16 0 5\n";}
+  check(g.importDraft(path)&&terrainImage.painted==999999&&g.draft.size()==1&&g.draft[0].type==Grass&&!land({16,16}),"migrate a full legacy map without losing surface overlays");
+  g.discardDraft();check(!terrainImage.painted&&!worldWiped&&world.objects.empty(),"discard restores original map after playtest and import");
+  fs::remove(path);fs::remove(tmp);g.init();g.startEdit();
+ }
+ {
   g.camera=g.me().p;g.mouse.at=center;V originCell=g.spot(),obstacle=originCell+V{64,0};
   g.brush=Crate;g.editCells({obstacle});g.brush=WaterPaint;
   auto dragToCrate=[&](){
@@ -250,7 +296,7 @@ int tests(bool images){
    for(int x=1;x<=48;x++)point(0x400,0,center+V{double(x),double(i*12)});
    point(0x402,1,center+V{48.,double(i*12)});draw(g);
   }
-  check(!g.paintPrompt()&&!g.editDragging&&g.draft.size()>100000,"dense overview water strokes finish without locking the editor");
+  check(!g.paintPrompt()&&!g.editDragging&&terrainImage.painted>100000&&g.draft.empty(),"dense water strokes use no object records");
   point(0x401,1,{805,201});point(0x402,1,{805,201});
   check(g.editMode==EditErase,"tools still respond after large water drags");
   g.init();g.startEdit();

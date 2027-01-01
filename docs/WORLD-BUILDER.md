@@ -6,7 +6,11 @@ The game opens in the builder on terrain and water only. The original geography 
 
 ## The workspace
 
-Scroll to **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** at the bottom of the catalogue. Place riders on open land or a painted road using the Props layer. In **V** playtest they follow connected road cells, turning back at dead ends, or ride across open ground. Each playtest starts at the saved or draft placements. Officers ride without pursuing the player.
+The category bar stays visible. **Terrain** opens first: blue Water, tan Land, green Grass, yellow Sand, brown Dirt, gray Rock and olive Swamp. These colors change playable ground. **Nature** contains trees and individual rocks; **Roads** contains streets, tarmac and paving. Use **Transport** for bus routes and stops, **Vehicles** for cars and parked rides, and **People** for pedestrians and riders.
+
+To draw an island, choose **Terrain → Wipe Map**, then confirm. Zoom in and trace a closed shore with **Land** and **Pencil / 1 Cell**. Choose **Grass**, click **Bucket Fill**, then click inside. The bucket follows matching ground up, down, left and right, not through diagonal corners. If the fill reaches the map edge, check for gaps before applying. **Esc** cancels a running or pending fill. Choose **Paint** to return to brushing.
+
+Place a **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** on open land or a painted road using the Props layer. In **V** playtest they follow connected road cells, turning back at dead ends, or ride across open ground. Each playtest starts at the saved or draft placements. Officers ride without pursuing the player.
 
 The top tabs switch departments. Click a thumbnail on the left to paint, or its **+** to pin it to **Favorites** for the current session. **-** unpins it. Scroll the catalogue or use **Prev / Next**. Click the search field or press **/** to search all departments. Click a result or press Enter to use the first match. The lower toolbar provides undo, redo, brush size, zoom, overview, planning views, save and playtest.
 
@@ -41,7 +45,7 @@ The centre shows the world; at zoomed-out scales it uses a simplified overview. 
 | **Q** | Preview the selected layout at the pointer; **Y** places it, **N** cancels |
 | **0** | Wipe the entire map, or restore the built-in map (asks **Y / N**) |
 
-A drag, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. The complete layer holds up to 1,000,000 records.
+A drag, bucket fill, line, box or polygon is one undo operation. Large maps retain fewer undo steps to limit memory use. Boxes are limited to 4,096 cells and polygon bounding boxes to 20,000 cells. Use Bucket Fill for large areas. All 30,410,640 terrain cells can be painted independently of object placement. The shared million-record ceiling is gone.
 Polygon cell membership uses Clipper2 integer geometry; boundary cells retain the editor's existing half-open fill rule.
 
 Choose **LAND** or **WATER** to change the playable shoreline, or **ROAD** to paint a road or bridge. Terrain, roads, surface paint and decoration occupy separate slots, so painting land or grass does not delete a tree. If water reaches a road or object, or a road reaches a building or prop, the stroke stops and a warning appears. Click **Apply** (**Y**) or **Cancel** (**N** or **Esc**). Cancelling skips only the pending segment. **U** undoes the completed stroke, including any confirmed segment. The edit does not move or delete the object.
@@ -56,7 +60,7 @@ The wiped world is open water. Paint land, point at it and press **T** to move t
 
 Saving a wipe over an existing world layer first copies that file to `terrain.world.bak`, or the first free numbered backup. If the copy fails, the wipe is not saved. Press **0** to restore terrain or replace `terrain.world` with a backup to recover previous edits.
 
-A wiped map is stored as a reserved PEN6 record (type 1000). Builds without this feature reject such files.
+**Wipe Map** always starts over, even on a custom ocean map. **Restore Original** restores the built-in geography beneath your edits. A wiped map uses reserved record type 1000.
 
 ## Place a city or town
 
@@ -72,14 +76,14 @@ The reference is a translucent editor guide only. It does not change the terrain
 
 ## Rooms and decoration
 
-1. In **Build**, choose Wood Floor, Tile Floor or Carpet, then use **Box** on clear land. Build on the map itself, not inside a solid preset building.
+1. In **Buildings**, choose Wood Floor, Tile Floor or Carpet, then use **Box** on clear land. Build on the map itself, not inside a solid preset building.
 2. Draw walls with **Line**. A Wall, Window or Fence blocks one full cell in playtest. Replace a segment with a Doorway or Gate to make a passage. Use **T** to move the player out of the construction area first.
-3. In **Interiors** or **Deco**, choose a thumbnail. Use **Rotate** or **O** for quarter turns and pick one of nine swatches or press **- / =**. At full zoom the pointer previews the finished item. A floor and a furnishing can share a cell. Furniture and outdoor decorations are visual props, not interactive appliances.
+3. In **Interiors**, choose a thumbnail. Use **Rotate** or **O** for quarter turns and pick one of nine swatches or press **- / =**. At full zoom the pointer previews the finished item. A floor and a furnishing can share a cell. Furniture and outdoor decorations are visual props, not interactive appliances.
 4. Use **Select** on a placed item to change its properties. Arrow keys nudge furniture and decorations, **D** duplicates at the pointer, and **P** samples the item, rotation and finish. **Block Copy** can repeat an entire furnished room. **Save** and **Export** preserve finishes and orientation.
 
 **Automatic roofs.** Fill the interior with floor tiles and enclose all four sides with walls, windows and at least one exterior doorway. Leave clear land on both sides of each door. In playtest, stand one cell beside the doorway and press **F** to cross it. The roof lifts for that building only, including rooms joined by internal doors. Leave through an exterior doorway to restore the roof. Gates stay open and do not enclose roofs. The editor always shows the layout.
 
-**Blue phones.** Place **Deco → Phone Booth**. On foot, **E** talks to a nearby pedestrian or officer, or uses a nearby phone. Dial **1** to summon a driveable cab to a clear road within eight cells, **2** for directions to the nearest civic facility, or **3** to relay a message to another booth for $5. With two booths, a nearby phone may ring: **E** accepts a relay job, or ignore the call. Calls, jobs and cabs are playtest-only.
+**Blue phones.** Place **Services → Phone Booth**. On foot, **E** talks to a nearby pedestrian or officer, or uses a nearby phone. Dial **1** to summon a driveable cab to a clear road within eight cells, **2** for directions to the nearest civic facility, or **3** to relay a message to another booth for $5. With two booths, a nearby phone may ring: **E** accepts a relay job, or ignore the call. Calls, jobs and cabs are playtest-only.
 
 ## City tools
 
@@ -125,7 +129,7 @@ The working layer is stored in `$XDG_DATA_HOME/projectvice/terrain.world` (norma
 ~/Documents/ProjectVice/Peninsula-City.pvmap
 ```
 
-The `.pvmap` file is plain text in the validated PEN6 format. It records terrain, road, building and vegetation overrides as well as placed objects, world positions, operators and prices. PEN1 through PEN5 layers still load. Older versions of the game cannot read PEN6 files; export a backup before updating. You can attach the exported file to a conversation; export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
+The `.pvmap` file is plain text. Maps with painted terrain use PEN7, which stores runs of matching colors separately from objects. Maps without terrain paint still use PEN6. PEN1 through PEN6 maps load without rewriting the original file. Older builds cannot read PEN7. Export does not replace the active layer. To import a shared map, place it at the path above, open F12, press **B**, and confirm with **Y**. Import replaces the draft, not the saved layer; undo it with **U** or discard it with **Esc**. Invalid maps leave the draft unchanged.
 
 To share the whole local project, run `sh tools/export-project.sh` from the project directory. It creates `~/Documents/ProjectVice/ProjectVice-local.tgz`; give a different output path as an argument to keep multiple exports. It includes tracked files and non-ignored untracked files, including uncommitted changes. Review untracked files first with `git ls-files --others --exclude-standard`: they may be included. Ignored game saves, editor drafts and Git history are excluded; export the map separately with **E**. Existing archives are not overwritten.
 

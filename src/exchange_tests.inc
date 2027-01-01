@@ -309,8 +309,9 @@
  Canvas large;string largePath=file+".large";
  check(world.write(g.draft,largePath)&&large.read(largePath)&&large.objects.size()==g.draft.size(),"expanded map saves and reloads");
  fs::remove(largePath);g.editKey('u');
- g.draft.resize(LayerLimit,{LandPaint,cityOrigin,0,5});applyTerrain(g.draft);
- check(!g.generateCity(cityOrigin,0)&&g.draft.size()==LayerLimit&&roadEdits.empty(),"city refuses an over-capacity draft atomically");
+ g.draft.resize(1000000,{LandPaint,cityOrigin,0,5});applyTerrain(g.draft);
+ check(g.generateCity(cityOrigin,0)&&g.draft.size()>1000000&&!roadEdits.empty(),"city can grow past a million existing records");
+ g.editKey('u');
  g.draft.resize(baseline);applyTerrain(g.draft);
  for(int i=1;i<int(size(cityPresets));i++){
   bool placed=g.generateCity(cityOrigin,i);

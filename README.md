@@ -10,13 +10,13 @@ The game starts in the builder with just the original terrain and water at 7.125
 
 Use the wheel to zoom, **WASD** to pan, **M** for the overview and **K** for the southern island. Point at land and press **T**, then **V** to walk there. **F12** returns to editing. **S** saves the layer to `terrain.world`. Earlier release notes and campaign controls below describe older builds.
 
-Choose a department across the top or search with **/**. **Build** has floors, walls and openings; **Interiors** and **Deco** have furniture and outdoor decorations. Click a thumbnail, choose a finish and rotation on the right, then place it. Click **+** on a card to keep it in **Favorites** for this session. See [Rooms and decoration](docs/WORLD-BUILDER.md#rooms-and-decoration).
+Choose a department across the top or search with **/**. **Buildings** has floors, walls and openings; **Interiors** has furniture. Click a thumbnail, choose a finish and rotation on the right, then place it. Click **+** on a card to keep it in **Favorites** for this session. See [Rooms and decoration](docs/WORLD-BUILDER.md#rooms-and-decoration).
 
 **7** draws curves, **8** draws rings and **9** copies whole blocks. Use **Tab** for planning overlays. **Y** develops eligible painted zones only when requested. Press **T** to set a start position, then **V** to playtest. **F** crosses doors or enters and exits vehicles. **E** talks to pedestrians or uses a blue phone booth. See the [city tools guide](docs/WORLD-BUILDER.md#city-tools) for roads, bus routes, connected utilities and simulation speed.
 
 ## Editor and driving playtest
 
-The F12 builder can paint land, water and drivable roads, clear generated plants, place city layouts, use adjustable brushes and polygons, zoom, and trace a supplied BMP image or show a stylised Parrot Cove guide. Shorelines, roads, buildings, vegetation edits and decorations save together in a PEN6 map export. **0** wipes the entire built-in map after a **Y/N** confirmation, leaving a blank water world to build on; it can be undone or restored. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
+To draw your own islands, open **Terrain → Wipe Map** and confirm. Outline a shore with the **Land** pencil, choose **Grass → Bucket Fill**, then click inside. **U** undoes the fill or wipe. Roads and trees have separate **Roads** and **Nature** tabs. Terrain colors save as a compact image alongside placed objects, so painting the whole map no longer uses up space for buildings. See the [builder guide](docs/WORLD-BUILDER.md) for controls and sharing a local project.
 
 Driving uses tire slip and axle load inspired by the MIT-licensed `spacejack/carphysics2d` project, tuned for steadier rear grip at speed; car spacing uses Box2D's segment-distance code. These are not a complete rigid-body collision simulation. Source versions and licenses are in `vendor/`.
 
