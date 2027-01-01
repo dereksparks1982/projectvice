@@ -1,6 +1,6 @@
 #pragma once
 
-void titleScreen(double time,bool musicEnabled,V mouse){
+void titleScreen(double time,bool musicEnabled,V mouse,bool titleMusicReady){
  origin();
  for(int y=0;y<H;y++){
   int fade=clamp(y*150/340,0,150);
@@ -32,7 +32,8 @@ void titleScreen(double time,bool musicEnabled,V mouse){
  box(267,375,426,63,deep,mint,2);
  txt("ENTER OR CLICK TO START",480,397,3,mint);
  txt(musicEnabled?"F8  MUSIC ON":"F8  MUSIC OFF",480,456,2,cream);
- if(int(time*2)%2==0)txt("A NEW DECADE AWAITS",480,493,2,0xf0a9c5);
+ if(!titleMusicReady)txt("TITLE MUSIC UNAVAILABLE",480,474,1,pink);
+ if(int(time*2)%2==0)txt("LESS CORPORATE. MORE CORRUPT.",480,493,2,0xf0a9c5);
  line(mouse,mouse+V{0,15},2,ink);line(mouse,mouse+V{10,10},2,ink);
  line(mouse+V{1,1},mouse+V{1,12},1,cream);line(mouse+V{1,1},mouse+V{8,8},1,cream);
 }

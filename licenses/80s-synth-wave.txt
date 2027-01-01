@@ -1,0 +1,7 @@
+80's Synth Wave
+Artist: Alex McCulloch (Pro Sensory)
+Source: https://opengameart.org/content/80s-synth-wave
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The supplied MP3 was converted to stereo IMA ADPCM WAV for playback.

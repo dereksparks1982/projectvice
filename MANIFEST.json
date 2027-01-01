@@ -9,12 +9,14 @@
  "runtime": [
   "county.map",
   "voices.pvs",
+  "title.wav",
   "lib/libSDL2-2.0.so.0",
   "lib/libsamplerate.so.0"
  ],
  "notices": [
   "licenses/SDL2.txt",
   "licenses/libsamplerate.txt",
+  "licenses/80s-synth-wave.txt",
   "vendor/box2d/LICENSE",
   "vendor/carphysics2d/LICENSE",
   "vendor/tracy/LICENSE",

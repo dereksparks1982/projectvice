@@ -88,7 +88,8 @@ void sound(void*,uint8_t* data,int n){
  if(line>=0){voice=line;cursor=0;}
  int left=voices.left,right=voices.right,track=music.selected;
  for(int i=0;i<n/4;i++,k++){
- double sample=music.sample(track);
+ auto [musicLeft,musicRight]=music.sample(track);
+ double sample=0;
  rand=rand*1664525u+1013904223u;
  double noise=(int(rand>>16)-32768)/32768.;
  if(engine){
@@ -102,8 +103,8 @@ void sound(void*,uint8_t* data,int n){
  else sample+=(kind==4?noise:sin(t*2*PI*freq))*2550*exp(-14*t);}
  int clip=0;
  if(voice>=0&&cursor/4<voices.pcm[voice].size())clip=voices.pcm[voice][cursor++/4];
- dest[i*2]=mute?0:int16_t(clamp(int(sample)+clip*left/256,-32768,32767));
- dest[i*2+1]=mute?0:int16_t(clamp(int(sample)+clip*right/256,-32768,32767));
+ dest[i*2]=mute?0:int16_t(clamp(int(sample)+musicLeft+clip*left/256,-32768,32767));
+ dest[i*2+1]=mute?0:int16_t(clamp(int(sample)+musicRight+clip*right/256,-32768,32767));
  }
 }
 void action(Game&g,int key){
@@ -308,7 +309,7 @@ int run(bool smoke){
  auto tex=SDL_CreateTexture(renderer,0x16161804,1,W,H);
  if(!tex){cerr<<SDL_GetError()<<endl;SDL_Quit();return 4;}
  if(!voices.load())cerr<<"Missing speech bank. Captions enabled."<<endl;
- music.prepare();
+ bool titleMusicReady=music.prepare();
  SDL_ShowCursor(0);Audio spec{44100,0x8010,2,0,1024,0,0,sound,nullptr};
  bool audio=!SDL_InitSubSystem(0x10)&&!SDL_OpenAudio(&spec,nullptr);if(audio)SDL_PauseAudio(0);
  Game g;g.init(time(nullptr));
@@ -394,7 +395,7 @@ int run(bool smoke){
   if(g.tone){fx=g.tone;g.tone=0;}
   silent=g.muted||g.view==1;
   music.selected=musicEnabled?(title?1:2):0;
-  {ZoneScopedN("Draw");if(title)titleScreen(duration<double>(t-started).count(),musicEnabled,g.mouse.at);else draw(g);}
+  {ZoneScopedN("Draw");if(title)titleScreen(duration<double>(t-started).count(),musicEnabled,g.mouse.at,titleMusicReady);else draw(g);}
   {ZoneScopedN("Present");
    if(SDL_UpdateTexture(tex,nullptr,buf.data(),W*4)||SDL_RenderClear(renderer)||SDL_RenderCopy(renderer,tex,nullptr,nullptr)){cerr<<SDL_GetError()<<endl;result=5;break;}
    SDL_RenderPresent(renderer);
@@ -415,7 +416,7 @@ int main(int argc,char**argv){
  setup();
  if(cmd=="--version"){cout<<"Race and Chase 9 v0.0.13"<<endl;return 0;}
  if(cmd=="--test")return tests(false);
- if(cmd=="--screens"){titleScreen(0,true,{-100,-100});captureBuffer("title");Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
+ if(cmd=="--screens"){titleScreen(0,true,{-100,-100},true);captureBuffer("title");Game g;g.init();g.startEdit();g.overview();capture(g,"terrain");return 0;}
  if(cmd=="--smoke"){setenv("SDL_VIDEODRIVER","dummy",1);setenv("SDL_AUDIODRIVER","dummy",1);return run(true);}
  if(!cmd.empty()){cerr<<"Options: --version --test --smoke --screens\n";return 1;}
  return run(false);

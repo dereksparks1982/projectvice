@@ -48,7 +48,7 @@ int tests(bool images){
  auto check=[&](bool ok,string t){count++;if(!ok){cout<<"FAIL: "<<t<<endl;failed++;}};
  auto run=[&](double seconds,Controls c={}){for(int i=0;i<round(seconds*60);i++)g.update(c,step);};
  {
-  music.prepare();
+  check(music.prepare(),"bundled title music loads in the expected stereo format");
   bool audible=true,quietSeams=true;
   for(const auto &track:music.tracks){
    long long energy=0;
@@ -56,10 +56,20 @@ int tests(bool images){
    audible&=!track.empty()&&energy>static_cast<long long>(track.size())*100;
    quietSeams&=!track.empty()&&abs(int(track.front()))<20&&abs(int(track.back()))<20;
   }
-  check(audible&&music.tracks[0]!=music.tracks[1],"title and gameplay have distinct audible original music");
-  check(music.tracks[0].size()>Music::rate*15&&music.tracks[1].size()>Music::rate*30,
-   "music arrangements have room to develop before looping");
+  check(audible&&music.tracks[0]!=music.tracks[1],"title and gameplay have distinct audible music");
+  check(music.tracks[0].size()>Music::rate*200*2&&music.tracks[1].size()>Music::rate*30,
+   "the full title track and gameplay arrangement are loaded");
   check(quietSeams,"music loops begin and end quietly");
+  size_t frame=Music::rate*10;
+  bool stereoOk=false;
+  if(music.tracks[0].size()>frame*2+1){
+   music.playing=1;music.cursor=frame;auto stereo=music.sample(1);
+   stereoOk=stereo.first==int(music.tracks[0][frame*2])*3/8&&stereo.second==int(music.tracks[0][frame*2+1])*3/8;
+  }
+  check(stereoOk,"title music preserves both stereo channels");
+  if(!music.tracks[0].empty()){music.playing=1;music.cursor=music.tracks[0].size()/2-1;music.sample(1);}
+  check(!music.tracks[0].empty()&&music.cursor==0,"title music loops after its final stereo frame");
+  music.playing=0;
   music.selected=1;array<int16_t,4096> audio{};sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));
   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"audio callback mixes the title music");
   auto titleAudio=audio;
@@ -69,8 +79,11 @@ int tests(bool images){
   check(all_of(audio.begin(),audio.end(),[](int16_t sample){return sample==0;}),"music can be switched off independently");
   motor=100;fill(audio.begin(),audio.end(),0);sound(nullptr,reinterpret_cast<uint8_t*>(audio.data()),int(audio.size()*sizeof(int16_t)));motor=0;
   check(any_of(audio.begin(),audio.end(),[](int16_t sample){return sample!=0;}),"sound effects remain audible with music off");
-  titleScreen(0,true,{20,20});
+  titleScreen(0,true,{20,20},true);
   check(buf[375*W+267]==mint&&std::count(buf.begin(),buf.end(),pink)>1000,"title screen draws its neon artwork and start control");
+  auto titlePixels=buf;
+  titleScreen(0,true,{20,20},false);
+  check(buf!=titlePixels,"title screen visibly reports unavailable title music");
  }
  fill(buf.begin(),buf.end(),0x808080);
  filmGrade(0,0);U day=buf[0];
