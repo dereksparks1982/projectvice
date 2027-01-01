@@ -776,7 +776,7 @@ bool takeTrafficCar(){
   if(taxiCompany>=0&&(v.type==ParkedCar||v.type==ParkedVan)){v.associate=true;v.company=taxiCompany;v.recovery=worldClock+30;}
   parking.push_back(v);mounted=int(parking.size())-1;me().p=v.p;me().a=v.angle;
   radioEntry=1;
-  traffic.erase(traffic.begin()+i);streetCameraPending=true;
+  traffic.erase(traffic.begin()+i);streetCameraPending=true;streetCameraRoadAligned=true;
   pullOut(v,-1);
   if(cityRoll()<.35){pullOut(v,1);if(kitWith)note("KIT PULLS OUT THE PASSENGER",3);}
   if(!phoneKind&&cityRoll()<.1){givePhone(StolenPhone);note("PHONE IN THE GLOVEBOX / P CALLS THE EXCHANGE",6);}

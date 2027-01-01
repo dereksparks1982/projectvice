@@ -1502,6 +1502,42 @@ int tests(bool images){
   g.streetCameraAngle=PI/2;
   rotatedStreet(g,[](Game &){fill(buf.begin(),buf.end(),mint);origin();});
   check(std::count(buf.begin(),buf.end(),mint)==W*H,"a turned view is filled to the corners at normal size");
+  {
+   auto oldRoad=roadPaths.back();
+   int oldMounted=g.mounted;g.mounted=int(g.parking.size())-1;
+   roadPaths.back()={1,{p+V{2800,2800},p+V{3000,2800},p+V{3400,3200}}};applyTerrain(g.draft);
+   const auto &segments=vice_road_detail::centerlines;
+   auto segment=find_if(segments.begin(),segments.end(),[&](const auto &s){
+    return s.road==roadPaths.size()-1&&s.a.x>p.x+3150;
+   });
+   if(segment!=segments.end()){
+    V at=(segment->a+segment->b)*.5;
+    g.me().p=g.parking[g.mounted].p=at;g.parking[g.mounted].speed=0;
+    g.streetCameraRoadAligned=true;g.streetCameraTarget=0;
+    double axis=0;bool found=roadAngleAt(at,g.parking[g.mounted].angle,axis);
+    g.blankUpdate({},step);
+    check(found&&abs(remainder(g.streetCameraTarget-axis,PI))<1e-6,
+     "road-aligned camera updates its target when the road bends");
+    g.streetCameraAngle=g.streetCameraTarget;
+    rotatedStreet(g,[](Game &scene){
+     fill(buf.begin(),buf.end(),0);drawNetworkRoads(scene.camera,1.);
+    });
+    int top=H,bottom=0;
+    for(int x=W/2-100;x<=W/2+100;x+=100){
+     int first=-1,last=-1;
+     for(int y=H/2-100;y<=H/2+100;y++)if(buf[y*W+x]==road){
+      if(first<0)first=y;
+      last=y;
+     }
+     if(first>=0){int middle=(first+last)/2;top=min(top,middle);bottom=max(bottom,middle);}
+    }
+    check(top<H&&bottom-top<5,"road-aligned rendering keeps a curved-road tangent horizontal");
+    g.blankKey(']');double manual=g.streetCameraTarget;g.blankUpdate({},step);
+    check(!g.streetCameraRoadAligned&&g.streetCameraTarget==manual,
+     "manual camera rotation stays fixed until road alignment is restored");
+   }else check(false,"curved-road camera test has a road segment");
+   g.mounted=oldMounted;roadPaths.back()=oldRoad;applyTerrain(g.draft);
+  }
   roadPaths.pop_back();applyTerrain(g.draft);
   g.startEdit();
   check(roadPaths.size()==4&&editedRoad(p),"road network survives playtest and return");
@@ -1738,6 +1774,12 @@ int tests(bool images){
  g.pickBrush(SpriteCar);g.vehicleSprite=118;g.editCells({room+V{128,0}});
  check(g.draft.size()==1&&g.draft[0].type==SpriteCar&&g.draft[0].price==118,
   "the vehicle catalogue places the selected city sprite");
+ origin();fill(buf.begin(),buf.end(),0);
+ g.editZoom=0;g.chooseTool(EditPaint);g.brushRadius=0;
+ brushFootprint(g,room);
+ bool modelPreview=count_if(buf.begin(),buf.end(),[](U color){return color!=0&&color!=mint;})>100;
+ check(modelPreview,"full-zoom vehicle brush previews the chosen sprite before placement");
+ g.selected=0;
  g.editKey(editAdjustDown);
  check(g.draft[0].price==117,"the model inspector changes a selected vehicle");
  g.editKey('u');

@@ -667,7 +667,7 @@ struct StreetVehicle{int type;V p;double angle,speed=0,travel=0;bool cab=false;U
 vector<StreetVehicle> parking;
 int mounted=-1,simulationSpeed=1;
 double streetCameraAngle=0,streetCameraTarget=0;
-bool streetCameraPending=false;
+bool streetCameraPending=false,streetCameraRoadAligned=true;
 V streetCameraVector(V v)const{
  double c=cos(streetCameraAngle),s=sin(streetCameraAngle);
  return {v.x*c-v.y*s,v.x*s+v.y*c};
@@ -697,7 +697,8 @@ bool alignStreetCamera(){
 #include "medical.inc"
 bool walkingPath(int surface){return surface==Sidewalk||surface==Crosswalk;}
 void beginRidePreview(){
- riders.clear();parking.clear();trafficVisits.clear();mounted=-1;simulationSpeed=1;streetCameraPending=false;
+ riders.clear();parking.clear();trafficVisits.clear();mounted=-1;simulationSpeed=1;streetCameraPending=false;streetCameraRoadAligned=true;
+ streetCameraAngle=streetCameraTarget=0;
  if(terrainOnly)prepareInteriors();
  if(terrainOnly)for(auto &a:world.objects)if(actorTool(a.type)&&rideGround(a.p,a.type)){
   if(parkedTool(a.type)){
@@ -754,7 +755,7 @@ void mountStreetVehicle(){
  if(taxiCompany>=0&&!vehicle.mine&&!vehicle.police&&!vehicle.cab&&vehicle.type==ParkedCar){
   vehicle.associate=true;vehicle.company=taxiCompany;vehicle.recovery=worldClock+30;
  }
- p.p=vehicle.p;p.a=vehicle.angle;vehicle.mine=true;streetCameraPending=true;
+ p.p=vehicle.p;p.a=vehicle.angle;vehicle.mine=true;streetCameraPending=true;streetCameraRoadAligned=true;
 }
 void streetDrive(Controls c,double dt){
  if(s.time<arrestedUntil)return;
@@ -1198,7 +1199,9 @@ void syncWorld(){
 void blankUpdate(Controls c,double dt){
  if(phoneOpen)return;
  if(terrainOnly){
-  if(streetCameraPending&&mounted>=0)alignStreetCamera();
+  if(mounted>=0&&(streetCameraPending||streetCameraRoadAligned)&&
+     parking[mounted].type!=Helipad&&parking[mounted].type!=ParkedHelicopter&&parking[mounted].type!=ParkedPlane)
+   alignStreetCamera();
   streetCameraAngle+=remainder(streetCameraTarget-streetCameraAngle,2*PI)*min(1.,dt*6);
  }
  ttl-=dt;
@@ -1257,11 +1260,11 @@ void blankKey(int key){
   if(!view&&key=='h')toggleLights();
   if(!view&&key=='y')toggleJob();
   if(!view&&(key=='['||key==']')){
-   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;
+   streetCameraTarget+=key==']'?PI/2:-PI/2;streetCameraPending=false;streetCameraRoadAligned=false;
    note("CAMERA ROTATED / C ALIGNS TO ROAD");
   }
   if(!view&&key=='c'){
-   streetCameraPending=false;
+   streetCameraPending=false;streetCameraRoadAligned=true;
    note(alignStreetCamera()?"CAMERA ALIGNED TO ROAD":"MOVE ONTO A ROAD TO ALIGN");
   }
   if(!view&&key==' ')simulationSpeed=simulationSpeed?0:1;

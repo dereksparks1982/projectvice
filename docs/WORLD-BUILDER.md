@@ -20,7 +20,7 @@ Choose **Select** and drag a road's points to reshape it. To remove a drawn road
 
 Road surfaces keep a consistent visual width on bends and diagonals at every editor zoom and in playtest. Driving and the traffic preview still use the existing cell-based road surface, which can extend slightly beyond the visible edge. Lane markings and widths do not yet give traffic lane-changing, intersection priority, or collision avoidance.
 
-In playtest, entering a vehicle aligns the camera once when it reaches a road. It stays fixed when you turn. Press **[ / ]** for quarter-turns, or **C** on a road to align it again. Walking and aiming follow the rotated view.
+In playtest, the camera follows the road's direction as it bends, not the vehicle's steering. Press **[ / ]** for a fixed manual quarter-turn, or **C** on a road to restore automatic road alignment. Walking and aiming follow the rotated view.
 
 Place a **Cyclist**, **Bicycle Cop**, **Motorcyclist** or **Motor Cop** on open land or a painted road using the Props layer. In **V** playtest they follow connected road cells, turning back at dead ends, or ride across open ground. Each playtest starts at the saved or draft placements. Officers ride without pursuing the player.
 
@@ -28,7 +28,7 @@ The top tabs switch departments. Click a thumbnail on the left to paint, or its 
 
 ### Vehicles and airports
 
-In **Vehicles**, select **CITY VEHICLE** and use the inspector's **- / + MODEL** buttons to choose one of the 118 existing sprites. **Rotate** or **O** changes its facing. Click the card again before changing the next placement; selecting an existing vehicle instead changes that placement. These sprites use ordinary car handling, even when a sprite depicts a different vehicle type.
+In **Vehicles**, select **CITY VEHICLE** and use the inspector's **- / + MODEL** buttons to choose one of the 118 existing sprites. At full zoom the pointer previews the chosen sprite before placement. **Rotate** or **O** changes its facing. Click the card again before changing the next placement; selecting an existing vehicle instead changes that placement. These sprites use ordinary car handling, even when a sprite depicts a different vehicle type.
 
 Use **HELICOPTER** or **SMALL PLANE** in Vehicles, **HELIPAD** in Transport, and **RUNWAY MARK** in Roads. Runway marks need a road beneath them; use **6 LANE** or another road to draw the runway. Aircraft must be placed on clear land. In playtest, approach and press **F** to board; **W/S** changes speed and **A/D** turns. Stop over clear ground and press **F** to exit. Both use simplified flight: planes do not yet require a runway or simulate altitude, fuel or takeoff.
 

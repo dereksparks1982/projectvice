@@ -487,6 +487,8 @@ void brushFootprint(Game &g,V q){
  }
  if(!g.editZoom&&g.editMode==EditPaint&&studioTool(g.brush))
   studioArt({g.brush,middle,g.brushFacing,g.finish});
+ if(!g.editZoom&&g.editMode==EditPaint&&g.brush==SpriteCar)
+  planArt({SpriteCar,middle,g.operatorId,g.vehicleSprite},0,true);
 }
 void brushSizeTag(Game &g){
  int diameter=2*g.brushRadius+1;
