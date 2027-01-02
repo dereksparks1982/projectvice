@@ -305,6 +305,13 @@ void pointerEvent(Game&g,const Event& ev){
  }
  if(g.visit>0||g.flight.kind||g.view==9||(builderWorld()&&g.view!=8))return;
  if(g.view==8){
+  if(g.vehicleBrowser){
+   if(ev.type>=0x400&&ev.type<=0x402){
+    int y=0;memcpy(&y,ev.tail,4);g.mouse.at={double(ev.key),double(y)};
+    if(ev.type==0x401&&(ev.scan&255)==1)g.paint(false);
+   }
+   g.panHeld=g.editDragging=g.roadDragActive=false;return;
+  }
   if(g.paintPrompt()){
    g.panHeld=g.editDragging=false;
    if(ev.type>=0x400&&ev.type<=0x402){

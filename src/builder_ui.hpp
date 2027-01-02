@@ -441,6 +441,7 @@ void studioInspector(Game &g){
   return;
  }
  if(a.type==SpriteCar){
+  b(753,402,110,19,road);txt("BROWSE MODELS",808,411,1,cream);
   b(870,402,80,19,road);txt("ROTATE "+to_string(90*a.owner),910,411,1,cream);
   b(753,421,95,30,road);b(854,421,96,30,road);
   txt("- MODEL "+to_string(a.price),800,436,1,cream);
@@ -758,7 +759,25 @@ void builderPanel(Game &g){
   if(g.fillJob.seeds.empty())button(g.acceptPaint,"Y  APPLY",gold);
   button(g.cancelPaint,"N / ESC  CANCEL",mint);
  }
- if(g.editCanvas()&&!g.paintPrompt()){
+ if(g.vehicleBrowser){
+  shade(150);box(150,55,660,405,ink,mint,3);
+  txt("CHOOSE A CITY VEHICLE",480,78,2,mint);
+  txt("CLICK A MODEL / ARROWS CHANGE PAGE / ESC CLOSE",480,99,1,cream);
+  for(int i=0;i<24;i++){
+   int model=g.vehiclePage*24+i+1;
+   if(model>int(citySpriteCount))break;
+   int x=168+(i%6)*104,y=110+(i/6)*72;
+   bool active=model==g.activeProp().price;
+   box(x+2,y+2,100,68,deep,active?gold:road,active?2:1);
+   vehicle({V{double(x+52),double(y+30)},0,0,0xe9864d,100+int(cityModelOffset)+model},false,false);
+   txt(to_string(model),x+52,y+58,1,active?gold:cream);
+  }
+  box(168,410,182,38,road);txt("< PREVIOUS",259,429,1,cream);
+  box(390,410,180,38,road);txt("CLOSE",480,429,1,cream);
+  box(610,410,182,38,road);txt("NEXT >",701,429,1,cream);
+  txt("PAGE "+to_string(g.vehiclePage+1)+" / "+to_string((int(citySpriteCount)+23)/24),480,452,1,gold);
+ }
+ if(g.editCanvas()&&!g.paintPrompt()&&!g.vehicleBrowser){
   if(!insideMap){
    box(int(g.mouse.at.x)+12,int(g.mouse.at.y)+12,100,19,ink,pink,1);
    txt("OUTSIDE MAP",int(g.mouse.at.x)+18,int(g.mouse.at.y)+21,1,white,-1);

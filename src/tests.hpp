@@ -1802,6 +1802,25 @@ int tests(bool images){
   Event click{};click.type=0x401;click.key=x;click.scan=1;memcpy(click.tail,&y,4);
   pointerEvent(g,click);click.type=0x402;pointerEvent(g,click);
  };
+ g.pickBrush(SpriteCar);g.vehicleSprite=1;studioClick(800,411);draw(g);
+ check(g.vehicleBrowser&&g.vehiclePage==0,"vehicle browser opens from the inspector");
+ studioClick(701,429);check(g.vehiclePage==1,"vehicle browser pages through sprites");
+ studioClick(220,140);
+ check(!g.vehicleBrowser&&g.vehicleSprite==25&&g.draft.empty(),
+  "choosing a sprite configures the brush without placing it");
+ g.editCells({room+V{128,0}});studioClick(800,411);studioClick(324,140);
+ check(g.draft.size()==1&&g.draft[0].price==26,"browser can change an existing placed vehicle");
+ g.editKey('u');check(g.draft[0].price==25,"changing a placed vehicle through the browser is undoable");
+ studioClick(800,411);g.editKey(27);
+ check(!g.vehicleBrowser&&g.draft[0].price==25,"closing the browser leaves the selected vehicle unchanged");
+ g.pickBrush(SpriteCar);g.vehicleSprite=118;studioClick(800,411);
+ check(g.vehicleBrowser&&g.vehiclePage==4,"browser opens at the page containing the current model");
+ studioClick(740,365);
+ check(g.vehicleBrowser&&g.vehicleSprite==118&&g.draft.size()==1,
+  "empty cells on the last page cannot select invalid models or paint the map");
+ studioClick(532,365);
+ check(!g.vehicleBrowser&&g.vehicleSprite==118,"the last available vehicle can be selected");
+ g.editKey('u');g.pickBrush(LandPaint);
  for(int tab=0;tab<int(size(categories));tab++){
   studioClick(tab*tabWidth+30,20);draw(g);
   g.scrollPalette(100);draw(g);
