@@ -703,7 +703,12 @@ void beginRidePreview(){
  if(terrainOnly)for(auto &a:world.objects)if(actorTool(a.type)&&rideGround(a.p,a.type)){
   if(parkedTool(a.type)){
    StreetVehicle vehicle{a.type==SpriteCar?ParkedCar:a.type,a.p,a.owner*PI/2};
-   if(a.type==SpriteCar)vehicle.model=cityModelOffset+a.price;
+   if(a.type==SpriteCar){
+    vehicle.model=cityModelOffset+a.price;
+    for(const auto &design:cityVehicleDesigns)if(design.sprite==unsigned(a.price)){
+     vehicle.type=design.type;vehicle.color=design.color;break;
+    }
+   }
    parking.push_back(vehicle);
   }
   else riders.push_back({a.type,a.p,a.owner});

@@ -1,5 +1,6 @@
 # Businesses, public phones, weapons and refuge
 
+- City vehicles placed in the editor retain the traffic catalogue's pickup or van classification and color when playtested.
 - The driving camera realigns as the road bends; manual quarter-turns remain fixed until C restores road alignment. Vehicle selection now previews the chosen sprite.
 - The editor draws simplified road geometry at overview zoom and avoids rebuilding roads for ordinary decoration edits. Four backwards pickup sprites now face their direction of travel.
 - New reference maps include Pen City International, the Mangrove airstrip and a Keys airfield sharing the drag strip, with editable helipads, helicopters, planes and runway markings. Existing saved maps remain unchanged.

@@ -1786,10 +1786,16 @@ int tests(bool images){
  Prop placedSprite=g.draft[0];
  g.editKey('u');
  check(g.draft.empty(),"placing a city sprite is undoable");
- world.objects={placedSprite};g.beginRidePreview();
+ world.objects={placedSprite,{SpriteCar,room+V{192,0},0,51},
+  {SpriteCar,room+V{256,0},0,11}};g.beginRidePreview();
  check(any_of(g.parking.begin(),g.parking.end(),[](const auto &v){
   return v.type==ParkedCar&&v.model==cityModelOffset+118;
  }),"a placed city sprite retains its model in playtest");
+ check(any_of(g.parking.begin(),g.parking.end(),[](const auto &v){
+  return v.type==ParkedPickup&&v.color==0xb84336&&v.model==cityModelOffset+51;
+ })&&any_of(g.parking.begin(),g.parking.end(),[](const auto &v){
+  return v.type==ParkedVan&&v.color==0xe6e5df&&v.model==cityModelOffset+11;
+ }),"editor-placed pickups and vans retain their traffic classifications and colors");
  world.objects.clear();applyTerrain(world.objects);g.init();g.startEdit();
  g.camera=rideStart+V{160,0};g.mouse.at=center;
  auto studioClick=[&](int x,int y){
